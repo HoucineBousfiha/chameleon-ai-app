@@ -1,0 +1,225 @@
+# Chameleon AI: Incident Guide — v1 Plan
+
+> *Capture the moment. We'll guide you.*
+>
+> How to use this file: we work through the checklist one task at a time. A task is ticked `[x]` only after you confirm it's done. We don't move to the next task without asking.
+
+**Stack:** Expo SDK 58 (RN 0.88, React 19.3, Expo Router) · npm · Clerk · Neon (Postgres) · Sentry · Inngest · ImageKit · Gemini (paid tier) · RevenueCat (Test Store) · Resend · CodeRabbit
+
+---
+
+## Implementation checklist
+
+### Phase 0 — Foundations & setup
+- [x] Add `.env` to `.gitignore`
+- [ ] Create `.env.example` (variable names only), rename `GEMENI_API_KEY` → `GEMINI_API_KEY`
+- [ ] Split env vars into client-safe (`EXPO_PUBLIC_*`) and server-only, with a typed, validated env module
+- [ ] Clean template leftovers; set the app name, scheme, icon/splash colors (forest green / teal / ivory)
+- [ ] Folder structure: `src/app` (routes only), `src/components`, `src/lib`, `src/server`, `src/i18n`, `src/db`
+- [ ] Theme tokens (colors, typography, spacing) + base UI components
+- [ ] Lint + typecheck scripts pass (`npx expo lint`, `npx tsc --noEmit`)
+- [ ] Create GitHub repo, push, install CodeRabbit
+- [ ] First dev build (`npx expo run:ios` / `run:android`) running on device/simulator
+- [ ] **Spike:** confirm Gemini accepts a signed ImageKit URL for video/audio (size and format limits). If it doesn't, confirm a direct client → Gemini Files API resumable upload works.
+- [ ] **Spike:** confirm ImageKit private files + signed URLs work for video/audio, and originals are stored untransformed
+
+### Phase 1 — i18n & RTL
+- [ ] expo-localization + i18next setup with EN / FR / MSA / Darija (Arabic script)
+- [ ] RTL support (I18nManager, reload when switching LTR ↔ RTL)
+- [ ] Language picker (first launch + settings), persisted
+- [ ] Brand name and slogan in all 4 languages
+
+### Phase 2 — Database (Neon)
+- [ ] Drizzle ORM + Neon serverless driver setup, migrations in repo
+- [ ] Schema: `users`, `incidents`, `evidence_items`, `analyses`, `follow_up_questions`, `reports`
+- [ ] Schema: `procedures` (KB), `usage_periods`, `entitlements`, `push_tokens`, `evidence_access_log`
+- [ ] Run migrations on the Neon dev branch
+- [ ] Seed script for KB procedures (placeholder content, marked unverified)
+
+### Phase 3 — Auth (Clerk)
+- [ ] Clerk Expo SDK: Email OTP + Google + Apple sign-in screens
+- [ ] Secure token cache; sign-out; session restore
+- [ ] Server helper: verify Clerk session token in every API route
+- [ ] Clerk webhook (`user.created` / `user.deleted`) → `users` table (via tunnel locally)
+- [ ] "Record first, sign in to analyze" gate (no sign-in wall at launch)
+
+### Phase 4 — App shell & first launch
+- [ ] First launch: language pick → 2-screen intro + disclaimer → Home
+- [ ] Home: big **Record Incident** button + incident list
+- [ ] Permanent **emergency strip** (19 / 177 / 15 / 150, tap to call) on Home and Record
+- [ ] Settings screen (language, Wi-Fi-only video, account, delete account)
+
+### Phase 5 — Capture & local drafts
+- [ ] Camera: video (default, 60s free / 5 min Pro) + photo toggle
+- [ ] Voice note recording + typed description
+- [ ] Incident type picker (6 types + "Not sure" / Other)
+- [ ] Location permission at first record + reverse geocoding (recording still works if denied)
+- [ ] Local draft storage (expo-file-system + expo-sqlite), works offline and signed out
+- [ ] On-device SHA-256 hashing of each file at capture
+- [ ] Video compressed to 720p
+
+### Phase 6 — Upload & evidence (ImageKit)
+- [ ] API route: short-lived ImageKit upload auth (private files, per-user folder)
+- [ ] Direct client → ImageKit upload with progress + automatic retry
+- [ ] API route: register incident (idempotent by `client_id`) + evidence (file ID, size, client hash)
+- [ ] Server cross-check (size, MIME, ImageKit metadata); delete local copy only after confirmation
+- [ ] Inngest background job: streaming re-hash (photos/audio right away, video before PDF export)
+- [ ] Signed URLs for viewing evidence; thumbnails through ImageKit transformations
+- [ ] "Wi-Fi only for video" setting
+- [ ] Chain-of-custody events written to `evidence_access_log`
+
+### Phase 7 — Background pipeline (Inngest)
+- [ ] Inngest client + `/api/inngest` route + local Inngest Dev Server
+- [ ] `incident/submitted` function: steps, retries, idempotency by incident ID
+- [ ] Incident status transitions (`uploading` → `processing` → `needs_input` → `ready` / `failed`)
+- [ ] Status API route + progress screen (polling ~3s, step labels)
+- [ ] Failure state with retry action in the app
+
+### Phase 8 — AI analysis (Gemini)
+- [ ] Gemini client (server only) + structured JSON output schemas + validation
+- [ ] Media sent to Gemini without passing through our server (signed URL or direct client upload); Gemini file reference cached
+- [ ] Analysis prompt: confirmed vs assumed facts, uncertainties, danger flag, type reclassification
+- [ ] Follow-up questions: up to 3 cards, one round, quick-reply chips + text/voice + Skip
+- [ ] `incident/answers.submitted` → report generation
+- [ ] Curated KB injected for the 6 known types (FR canonical → output in user's language)
+- [ ] "Other" type: Google Search grounding with citations + "General guidance – not verified" badge
+- [ ] Token usage + cost tracked per analysis
+- [ ] Unit tests: AI output parsing/validation
+
+### Phase 9 — Report & incident management
+- [ ] Report screen: summary, facts, evidence list, uncertainties, options, steps, authorities
+- [ ] Danger flag moves the emergency strip to the top of the report
+- [ ] Incident detail: report + evidence + actions
+- [ ] Delete incident → Inngest cascade (Neon + ImageKit)
+- [ ] Delete account → full purge (Clerk + Neon + ImageKit)
+
+### Phase 10 — Notifications (Expo push + Resend)
+- [ ] expo-notifications: permission, token registration → `push_tokens`
+- [ ] Push "Report ready" from the pipeline; tapping it opens the report (deep link)
+- [ ] Resend: "report ready" email + subscription notices
+- [ ] Resend: email a report/PDF to self or another address
+
+### Phase 11 — Monetization (RevenueCat)
+- [ ] RevenueCat SDK with Test Store key; identify user with Clerk ID
+- [ ] Paywall from RevenueCat offerings (monthly / yearly), `pro` entitlement
+- [ ] RevenueCat webhook → `entitlements` table
+- [ ] Server-side quota: 2 analyses/month free, idempotent per incident (`usage_periods`)
+- [ ] Pro gates: unlimited analyses, 5-min clips, statement/complaint drafts, PDF export, 10GB
+- [ ] Test Store: successful purchase, failed purchase, cancel, restore
+- [ ] Unit tests: quota + entitlement logic + webhook handlers
+
+### Phase 12 — Pro features
+- [ ] Statement / complaint draft generation (Gemini, from report + KB)
+- [ ] PDF export (report + evidence list + hashes + timestamps) → native share sheet
+
+### Phase 13 — Observability & hardening
+- [ ] Sentry in app (+ source maps), API routes, and Inngest functions
+- [ ] Track: pipeline step failures, Gemini latency/cost, upload failures, purchase failures
+- [ ] Rate limits per user/IP on API routes
+- [ ] Empty states, error states, slow-network states on every screen
+
+### Phase 14 — QA & v1 "done"
+- [ ] Manual QA script: capture, offline drafts, upload, RTL in all 4 languages, push, purchases
+- [ ] Full end-to-end run locally (dev server + Inngest Dev Server + tunnel), with logs confirming no media passes through API routes
+- [ ] Lint + typecheck clean
+- [ ] Legal disclaimer + privacy/consent copy reviewed
+
+---
+
+## Spec summary
+
+**Product.** AI incident recording + guidance app for Morocco. Records evidence fast, preserves it with integrity, analyzes it with Gemini, and gives step-by-step next actions grounded in verified Moroccan procedures. It's not a judge, it doesn't assign fault, and it doesn't replace emergency services or lawyers.
+
+**Users.** People in Morocco facing accidents, theft, scams/fraud, harassment, disputes, property damage, or any other incident. Solo build, ~8–10 weeks.
+
+**Platforms.** iOS + Android. The web output is used only for API routes.
+
+**Languages.** EN, FR, MSA, Darija (Arabic-script output, input in Arabic script or Arabizi), all at launch, full RTL.
+
+### In scope (v1)
+- One-tap Record: video (default), photo, voice note, text. Works without sign-in, saved locally.
+- Permanent emergency strip (19 police, 177 gendarmerie, 15 ambulance, 150 fire).
+- GPS + address (asked at first record; optional).
+- Clerk sign-in (Email OTP + Google + Apple) required before upload/analysis.
+- Auto-upload with retry; local copy kept until the server confirms the SHA-256 hash; optional Wi-Fi-only video.
+- Inngest pipeline → one round of 1–3 follow-up cards → report.
+- Report: what appears to have happened, confirmed vs assumed facts, evidence, uncertainties, options, steps, authorities.
+- Curated KB (FR canonical) for accident, theft, scam/fraud, harassment, dispute, property damage. Any other type → Gemini + Google Search grounding, badged "General guidance – not verified".
+- Live progress (polling) + push when ready.
+- Freemium: Free = unlimited recording, 2 analyses/month, 60s clips, 500MB. Pro = unlimited analyses, 5-min clips, drafts, PDF export, 10GB.
+- PDF export via share sheet + email via Resend; Resend transactional emails.
+- Delete incident / account → cascading hard delete.
+
+### Out of scope (v1)
+Ongoing chat per incident (v2-ready data model), web app, public share links, data auto-expiry, staging env, E2E suite, lawyer marketplace, authority integrations, other countries.
+
+### Core flows
+1. **First launch:** language → intro + disclaimer → Home. No sign-in wall.
+2. **Record:** camera → optional voice/text → type → local draft.
+3. **Analyze:** sign in if needed → quota check → upload → verify → pipeline → follow-ups → report → push.
+4. **Act:** steps, authorities, (Pro) drafts → PDF / email.
+5. **Manage:** list → detail → delete.
+6. **Paywall:** on the 3rd analysis of the month or a Pro feature. Never blocks recording or emergency numbers.
+
+### Data model (Neon)
+- `users`: clerk_user_id (PK), email, locale, created_at
+- `incidents`: id, user_id, client_id (unique per user), type, status, title, occurred_at, lat/lng, address, city, locale, danger_flag, timestamps
+- `evidence_items`: id, incident_id, kind, imagekit_file_id, path, mime, size, duration, sha256_client, sha256_server, gemini_file_ref, captured_at, device metadata, upload_status
+- `analyses`: id, incident_id, version, model, status, output JSON, kb_procedure_ids, grounding_sources, is_verified_guidance, tokens/cost
+- `follow_up_questions`: id, analysis_id, question, options, answer, answered_at
+- `reports`: id, incident_id, analysis_id, locale, content JSON, drafts, pdf_file_id
+- `procedures`: id, incident_type, title, steps (FR), authorities, source_urls, last_verified_at, verified_by, version
+- `usage_periods`: user_id + month (unique), analyses_used
+- `entitlements`: user_id, is_pro, expires_at, last_rc_event_id
+- `push_tokens`: user_id, expo_token, platform
+- `evidence_access_log`: chain-of-custody events
+
+### Architecture
+- **App:** Expo Router screens in `src/app/`. Other code lives outside it. Drafts stay on the device until synced.
+- **Backend:** Expo Router API routes, served locally by the Expo dev server for now. Code stays host-agnostic; production hosting is decided later. Clerk token verified on every request.
+- **Local stack:** Expo dev server + Inngest Dev Server + dev build + tunnel for webhooks + Neon dev branch.
+- **Uploads:** compress to 720p + hash on the device → ImageKit auth from an API route → direct upload to ImageKit (private) → register metadata. Media never passes through our API routes.
+- **Gemini media:** a signed ImageKit URL lets Gemini fetch the file directly. Fallback: a server-opened Files API resumable session that the client uploads to. Each piece of evidence is sent to Gemini once; the file reference is cached.
+- **Integrity:** client hash at capture; server metadata cross-check; one streaming re-hash in the background, off the critical path.
+- **Inngest:** analysis pipeline, answers → report, delete cascades, PDF generation. Retries + idempotency.
+- **Webhooks:** Clerk, RevenueCat. Quota enforced server-side.
+- **Sentry:** app + API + Inngest. **CodeRabbit:** PR reviews.
+
+---
+
+## Assumptions
+1. Permanent emergency strip; AI-detected danger moves it to the top of the report.
+2. Drizzle ORM + Neon serverless driver.
+3. Local drafts in the app sandbox (expo-file-system + expo-sqlite), with OS-level encryption.
+4. expo-localization + i18next; switching LTR ↔ RTL reloads the app.
+5. Video compressed to 720p.
+6. Pro pricing / product IDs decided later; paywall driven by RevenueCat offerings.
+7. Free-tier limits kept in server config, so they can be tuned without a release.
+8. The incident type chosen by the user is a hint; the AI may suggest a different one.
+9. Polling (~3s), no websockets.
+10. Local development first; prod instances and EAS profiles set up when hosting is decided.
+11. Unit tests for AI parsing, quota/entitlements, webhooks; plus a manual QA script.
+12. Account deletion purges everything (no legal-hold requirement).
+
+## Open risks / unknowns
+1. **Production hosting deferred.** Because media never passes through the API, host limits matter less. Still to verify: Gemini's signed-URL media limits (fallback: direct client → Files API upload).
+2. **ImageKit for video:** private files/signed URLs for video and audio, plan costs, untransformed originals.
+3. **Legal accuracy:** the KB needs a Moroccan legal reviewer; disclaimers and terms need review.
+4. **Darija quality + RTL QA** need a native reviewer.
+5. **Privacy:** Law 09-08 / CNDP declaration, third parties filmed in evidence, cross-border transfer, store privacy labels.
+6. **Gemini cost** for video + grounding. Track per analysis and set a spend alert.
+7. **Abuse:** free-tier farming, uploads of non-incident content. Rate limits needed.
+8. **Store review:** "legal advice" sensitivity, recording-consent wording.
+9. **Timeline:** 4 languages + RTL + PDF + grounding in 8–10 weeks solo is tight.
+
+## Setup needed from you
+- [ ] Rename `GEMENI_API_KEY` → `GEMINI_API_KEY` and enable billing on the Gemini project
+- [ ] Inngest: `INNGEST_SIGNING_KEY`, `INNGEST_EVENT_KEY`
+- [ ] Sentry: org + project slugs (ideally separate app/server DSNs)
+- [ ] Clerk: enable Email OTP, Google, Apple (Apple Developer account)
+- [ ] RevenueCat: Test Store products, `pro` entitlement, offering
+- [ ] Resend: verified sending domain
+- [ ] GitHub repo + CodeRabbit app installed
+- [ ] Expo account + EAS project ID (needed for push tokens)
+- [ ] Tunnel option (Expo `--tunnel` or ngrok) for webhooks
+- [ ] Moroccan legal reviewer + native Darija/MSA reviewer
