@@ -112,14 +112,22 @@
 - [ ] Statement / complaint draft generation (Gemini, from report + KB)
 - [ ] PDF export (report + evidence list + hashes + timestamps) → native share sheet
 
-### Phase 13 — Observability & hardening
+### Phase 13 — Fast access to recording (outside the app)
+> Incidents happen without warning. Opening the app → Home → Record → start is too slow, so the user needs a way to start recording directly. Details (exact actions, platforms, native setup) will be defined when we reach this phase.
+- [ ] Deep link that opens the Record screen directly, ready to capture (shared by every entry point below)
+- [ ] App icon quick actions (long-press the icon): Record video, Take photo, Voice note, Emergency call
+- [ ] Home screen widgets: Record button + emergency actions (tap-to-call)
+- [ ] Lock screen widget / Control Center button (iOS) and Quick Settings tile (Android) to start recording fast
+- [ ] (Optional) Siri / Google Assistant shortcut and iOS Action Button support
+
+### Phase 14 — Observability & hardening
 - [ ] Sentry in app (+ source maps), API routes, and Inngest functions
 - [ ] Track: pipeline step failures, Gemini latency/cost, upload failures, purchase failures
 - [ ] Rate limits per user/IP on API routes
 - [ ] Empty states, error states, slow-network states on every screen
 
-### Phase 14 — QA & v1 "done"
-- [ ] Manual QA script: capture, offline drafts, upload, RTL in all 4 languages, push, purchases
+### Phase 15 — QA & v1 "done"
+- [ ] Manual QA script: capture, offline drafts, upload, RTL in all 4 languages, push, purchases, quick actions/widgets
 - [ ] Full end-to-end run locally (dev server + Inngest Dev Server + tunnel), with logs confirming no media passes through API routes
 - [ ] Lint + typecheck clean
 - [ ] Legal disclaimer + privacy/consent copy reviewed
@@ -139,6 +147,7 @@
 ### In scope (v1)
 - One-tap Record: video (default), photo, voice note, text. Works without sign-in, saved locally.
 - Permanent emergency strip (19 police, 177 gendarmerie, 15 ambulance, 150 fire).
+- Fast access to recording from outside the app: app icon quick actions, home screen widgets (record + emergency actions), lock screen / Control Center button, Android Quick Settings tile. All open the Record screen directly.
 - GPS + address (asked at first record; optional).
 - Clerk sign-in (Email OTP + Google + Apple) required before upload/analysis.
 - Auto-upload with retry; local copy kept until the server confirms the SHA-256 hash; optional Wi-Fi-only video.
@@ -155,7 +164,7 @@ Ongoing chat per incident (v2-ready data model), web app, public share links, da
 
 ### Core flows
 1. **First launch:** language → intro + disclaimer → Home. No sign-in wall.
-2. **Record:** camera → optional voice/text → type → local draft.
+2. **Record:** camera → optional voice/text → type → local draft. Can also start straight from a quick action, widget, or lock screen / Control Center button, skipping Home.
 3. **Analyze:** sign in if needed → quota check → upload → verify → pipeline → follow-ups → report → push.
 4. **Act:** steps, authorities, (Pro) drafts → PDF / email.
 5. **Manage:** list → detail → delete.
