@@ -21,6 +21,7 @@ module.exports = {
         ink: token("ink"),
         muted: token("muted"),
         surface: token("surface"),
+        sheet: token("sheet"),
         line: token("line"),
         control: token("control"),
         select: token("select"),

@@ -13,6 +13,10 @@ const light = {
   muted: "#4A5878",
   // Cards float over the organic background, so they stay slightly see-through.
   surface: "rgba(255, 255, 255, 0.86)",
+  // Bottom sheets: solid, they sit over a dimmed screen.
+  sheet: "#FFFFFF",
+  // Soft ground shadow under floating illustrations.
+  shadow: "rgba(11, 26, 58, 0.16)",
   line: "#DCE4EE",
   // Unselected controls (radio rings, switches off).
   control: "#C5D0E0",
@@ -38,6 +42,8 @@ const dark = {
   ink: "#EDF1F5",
   muted: "#A3B1CC",
   surface: "rgba(17, 28, 58, 0.82)",
+  sheet: "#111C3A",
+  shadow: "rgba(0, 4, 16, 0.5)",
   line: "#22305A",
   control: "#3A4A75",
   select: "rgba(47, 107, 255, 0.16)",

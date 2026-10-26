@@ -1,11 +1,12 @@
 import { router } from "expo-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { BrandLockup } from "@/components/brand/brand-lockup";
 import { LanguageOption } from "@/components/onboarding/language-option";
+import { prefetchOnboardingIllustrations } from "@/components/onboarding/onboarding-illustration";
 import { useIntro } from "@/components/splash/intro";
 import { OrganicBackground } from "@/components/splash/organic-background";
 import { Reveal } from "@/components/splash/reveal";
@@ -13,6 +14,7 @@ import { AppText } from "@/components/ui/app-text";
 import { PrimaryButton } from "@/components/ui/primary-button";
 import { confirmLanguage, previewLanguage, useLanguage } from "@/i18n";
 import { LANGUAGE_ORDER, type AppLanguage } from "@/i18n/languages";
+import { usePalette } from "@/theme/use-palette";
 
 // Reveal order, top to bottom, after the lockup has formed.
 const SLOT = {
@@ -31,6 +33,12 @@ export default function LanguageScreen() {
   const { language: current } = useLanguage();
   const [selected, setSelected] = useState<AppLanguage>(current);
 
+  // The next screens' illustrations download while the user picks.
+  const { scheme } = usePalette();
+  useEffect(() => {
+    prefetchOnboardingIllustrations(scheme);
+  }, [scheme]);
+
   const select = (language: AppLanguage) => {
     setSelected(language);
     previewLanguage(language);
@@ -38,7 +46,7 @@ export default function LanguageScreen() {
 
   const onContinue = () => {
     confirmLanguage(selected);
-    router.push("/intro");
+    router.push("/capture");
   };
 
   return (

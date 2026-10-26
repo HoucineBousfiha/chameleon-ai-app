@@ -5,7 +5,7 @@ import "../global.css";
 
 import { LocaleProvider, Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { View } from "react-native";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 
 import { IntroProvider } from "@/components/splash/intro";
 // Importing @/i18n initialises i18next synchronously, so the first frame has the right language.
@@ -23,7 +23,9 @@ function RootLayout() {
       {/* Switching between LTR and RTL applies live: navigation through
           LocaleProvider, content through the `direction` style. */}
       <LocaleProvider direction={direction}>
-        <View style={{ flex: 1, direction, backgroundColor: palette.canvas }}>
+        <GestureHandlerRootView
+          style={{ flex: 1, direction, backgroundColor: palette.canvas }}
+        >
           <StatusBar style={scheme === "dark" ? "light" : "dark"} />
           <Stack
             screenOptions={{
@@ -38,13 +40,13 @@ function RootLayout() {
             </Stack.Protected>
             <Stack.Protected
               guard={flow === "home"}
-              // Killed mid-onboarding after picking a language: resume at the intro.
-              redirectTo={getSavedLanguage() ? "/intro" : "/language"}
+              // Killed mid-onboarding after picking a language: resume at the first intro screen.
+              redirectTo={getSavedLanguage() ? "/capture" : "/language"}
             >
               <Stack.Screen name="(app)" />
             </Stack.Protected>
           </Stack>
-        </View>
+        </GestureHandlerRootView>
       </LocaleProvider>
     </IntroProvider>
   );

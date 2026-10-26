@@ -25,3 +25,8 @@ export function appAssetUrl(
   ].filter(Boolean);
   return `${endpoint}${path}?tr=${tr.join(",")}`;
 }
+
+/** URL of a public non-image app asset (e.g. a Lottie JSON), served as uploaded. */
+export function appFileUrl(path: string) {
+  return `${endpoint}${path}`;
+}

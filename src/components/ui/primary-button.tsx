@@ -33,7 +33,8 @@ export function PrimaryButton({
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}
-      className="h-[50px] items-center justify-center rounded-full bg-electric active:opacity-80 disabled:opacity-50 dark:bg-electric-dark"
+      className="h-[50px] items-center justify-center rounded-full bg-electric active:opacity-80 dark:bg-electric-dark"
+      style={disabled ? { opacity: 0.4 } : undefined}
     >
       <View className="flex-row items-center gap-2.5">
         <AppText
