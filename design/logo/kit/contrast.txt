@@ -1,18 +1,5 @@
-INK on CLOUD                 15.13:1
-ELECTRIC on CLOUD             5.88:1
-ELECTRIC on WHITE             6.67:1
-WHITE on ELECTRIC             6.67:1
-WHITE on NIGHT               18.58:1
-#8FB0FF on NIGHT              8.69:1
-facet #4B3DF2 on CLOUD        5.69:1
-facet #8B4CF5 on CLOUD        4.16:1
-facet #0896B4 on CLOUD        3.07:1
-facet #0E7FDB on CLOUD        3.64:1
-facet #1E6BFF on CLOUD        4.02:1
-facet #0246F1 on CLOUD        5.88:1
-facet #6658FF on NIGHT        3.90:1
-facet #9C66FF on NIGHT        5.10:1
-facet #22CBDD on NIGHT        9.43:1
-facet #2AAEF5 on NIGHT        7.50:1
-facet #3D8BFF on NIGHT        5.61:1
-facet #2F6BFF on NIGHT        4.13:1
+Electric Blue on Canvas Cloud   5.88:1
+Electric Blue on white          6.67:1
+White on Electric Blue          6.67:1
+White on Night                 18.58:1
+Black on Canvas Cloud          18.50:1

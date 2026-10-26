@@ -22,23 +22,23 @@
   "concepts": [
     {
       "name": "Prism Twist",
-      "symbol": "../symbol/chameleon-symbol-light.svg",
-      "lockup": "../lockups/chameleon-horizontal-light.svg",
+      "symbol": "../symbol/chameleon-symbol-blue.svg",
+      "lockup": "../lockups/chameleon-horizontal-blue.svg",
       "symbol_on_tile": "../symbol/chameleon-symbol-white.svg",
-      "lockup_on_dark": "../lockups/chameleon-horizontal-dark.svg",
-      "idea": "A chameleon head whose six facets twist around the eye: it sees in every direction and changes colour for every kind of incident.",
+      "lockup_on_dark": "../lockups/chameleon-horizontal-white.svg",
+      "idea": "A chameleon head whose six facets twist around the eye: it sees in every direction and adapts to every kind of incident.",
       "rationale": [
-        "Six facets = the six incident types; the colours shift like chameleon skin (adaptation)",
+        "Six facets = the six incident types the app adapts to",
         "Facets spin around the eye: motion and 360\u00b0 vision",
         "The pupil is the Record button \u2014 the app's first action",
-        "Cool spectrum built around Electric Blue, sitting on Canvas Cloud"
+        "One colour only: Electric Blue, white or black \u2014 calm and easy to reproduce"
       ],
       "stacked_on_tile": "../lockups/chameleon-stacked-white.svg",
-      "symbol_on_dark": "../symbol/chameleon-symbol-dark.svg",
-      "stacked_on_dark": "../lockups/chameleon-stacked-dark.svg"
+      "symbol_on_dark": "../symbol/chameleon-symbol-white.svg",
+      "stacked_on_dark": "../lockups/chameleon-stacked-white.svg"
     }
   ],
-  "recommendation": "Prism Twist \u2014 final direction. Use the full-colour symbol for the app icon and splash, the horizontal lockup in headers, and the Electric Blue one-colour version wherever colour is limited.",
+  "recommendation": "Prism Twist in one colour: Electric Blue on light backgrounds, white on dark or blue backgrounds, black where only black is possible.",
   "next_steps": [
     "Wire the icon, splash and favicon into app.json",
     "Upload in-app logo files to ImageKit /app-assets/",

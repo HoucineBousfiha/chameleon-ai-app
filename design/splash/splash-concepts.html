@@ -1,0 +1,429 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Splash Concepts</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+<style>
+  :root { --page: #F4F6FA; --page-ink: #0B1A3A; --page-muted: #5A6785; --page-line: #DCE3EC; --page-card: #FFFFFF; --accent: #0246F1; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) { --page: #070D1E; --page-ink: #EDF1F5; --page-muted: #8C9AB8; --page-line: #1A2644; --page-card: #0E1733; --accent: #5B8CFF; }
+  }
+  :root[data-theme="dark"] { --page: #070D1E; --page-ink: #EDF1F5; --page-muted: #8C9AB8; --page-line: #1A2644; --page-card: #0E1733; --accent: #5B8CFF; }
+
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--page-ink); font-family: "Plus Jakarta Sans", system-ui, sans-serif; }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 32px 16px 64px; }
+  h1 { font-size: 26px; font-weight: 800; letter-spacing: -0.02em; margin: 0 0 6px; }
+  .lede { color: var(--page-muted); margin: 0 0 22px; max-width: 720px; line-height: 1.55; }
+
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 6px; flex: 1 1 auto; }
+  button { font: inherit; cursor: pointer; }
+  .tab { border: 1px solid var(--page-line); background: var(--page-card); color: var(--page-ink); padding: 8px 14px; border-radius: 999px; font-weight: 600; font-size: 14px; }
+  .tab[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .ctl { border: 1px solid var(--page-line); background: transparent; color: var(--page-ink); padding: 8px 12px; border-radius: 10px; font-weight: 600; font-size: 13px; }
+  .ctl[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+  .ctl.primary { background: var(--page-ink); color: var(--page); border-color: var(--page-ink); }
+
+  .scrub { display: flex; align-items: center; gap: 10px; margin-bottom: 22px; font-size: 12px; color: var(--page-muted); font-variant-numeric: tabular-nums; }
+  .scrub input { flex: 1; accent-color: var(--accent); }
+
+  .stage { display: grid; grid-template-columns: auto auto 1fr; gap: 28px; align-items: start; }
+  @media (max-width: 980px) { .stage { grid-template-columns: 1fr; justify-items: center; } }
+  .phone-col { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .phone-label { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--page-muted); }
+
+  .info { background: var(--page-card); border: 1px solid var(--page-line); border-radius: 18px; padding: 20px 22px; width: 100%; max-width: 440px; }
+  .info .kicker { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+  .info h2 { margin: 4px 0 2px; font-size: 22px; font-weight: 800; letter-spacing: -0.01em; }
+  .info .meta { color: var(--page-muted); font-weight: 600; font-size: 13px; margin-bottom: 14px; }
+  .info .idea { margin: 0 0 16px; font-size: 15px; line-height: 1.55; }
+  .info h3 { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--page-muted); margin: 0 0 8px; }
+  .beats { list-style: none; margin: 0 0 16px; padding: 0; }
+  .beats li { display: grid; grid-template-columns: 62px 1fr; gap: 8px; font-size: 14px; line-height: 1.5; padding: 6px 0; border-top: 1px solid var(--page-line); }
+  .beats li span { color: var(--accent); font-weight: 700; font-variant-numeric: tabular-nums; font-size: 12px; padding-top: 2px; }
+  .info p.note { margin: 0; font-size: 13px; line-height: 1.55; color: var(--page-muted); }
+  .badge { display: inline-block; font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 6px; background: var(--accent); color: #fff; margin-inline-start: 6px; vertical-align: middle; letter-spacing: .02em; }
+
+  /* ---------- phone ---------- */
+  .phone { width: 300px; height: 630px; border-radius: 46px; padding: 9px; background: #111827; box-shadow: 0 20px 50px rgba(2, 10, 40, .18); }
+  .screen { position: relative; width: 100%; height: 100%; border-radius: 38px; overflow: hidden; background: var(--canvas); color: var(--ink); isolation: isolate; }
+  .island { position: absolute; top: 9px; left: 50%; width: 86px; height: 24px; margin-left: -43px; background: #000; border-radius: 20px; z-index: 50; }
+
+  /* The logo has exactly one colour per theme: Electric Blue on Cloud, white on Night. */
+  [data-skin="light"] {
+    --canvas: #EDF1F5; --surface: #FFFFFF; --ink: #0B1A3A; --muted: #5A6785; --line: #DCE3EC;
+    --logo: #0246F1; --electric: #0246F1; --flood: #0246F1; --halo: rgba(2, 70, 241, .12);
+    --lid: #0B1A3A; --flash: .85; --sos-bg: #FDECEC; --sos: #D92D20;
+  }
+  [data-skin="dark"] {
+    --canvas: #0A1228; --surface: #111C3A; --ink: #EDF1F5; --muted: #8C9AB8; --line: #1A2644;
+    --logo: #FFFFFF; --electric: #2F6BFF; --flood: #0246F1; --halo: rgba(47, 107, 255, .18);
+    --lid: #02050E; --flash: .35; --sos-bg: #2A1424; --sos: #FF6B5E;
+  }
+
+  .logo { color: var(--logo); }
+  svg.mark, svg.wm-svg { display: block; width: 100%; height: 100%; fill: currentColor; overflow: visible; }
+  .facet, .pupil { transform-box: view-box; transform-origin: 119.8px 142.5px; }
+
+  .home { position: absolute; inset: 0; background: var(--canvas); z-index: 1; }
+  .home-inner { position: absolute; inset: 0; padding: 44px 16px 0; display: flex; flex-direction: column; font-size: 12px; }
+  .lid { position: absolute; inset: 0; background: var(--lid); z-index: 5; display: none; }
+  .splash { position: absolute; inset: 0; z-index: 10; }
+  .splash-bg { position: absolute; inset: 0; background: var(--canvas); }
+  .mark-wrap { position: absolute; width: 180px; height: 180px; left: 50%; top: 50%; margin: -90px 0 0 -90px; transform-origin: 0 0; }
+  .flood { position: absolute; inset: 0; z-index: 12; background: var(--flood); clip-path: circle(0px at 50% 50%); }
+  .flood .mark-wrap, .mark-top { color: #FFFFFF; }
+  .mark-top { z-index: 14; opacity: 0; }
+  .orb { position: absolute; border-radius: 50%; opacity: 0; z-index: 20; }
+  .flash { position: absolute; inset: 0; background: #fff; opacity: 0; z-index: 30; pointer-events: none; }
+
+  /* home mock */
+  .status { position: absolute; top: 14px; left: 26px; right: 22px; display: flex; justify-content: space-between; font-weight: 700; font-size: 12px; }
+  .status .dots { display: flex; gap: 4px; align-items: center; }
+  .status .dots i { width: 14px; height: 8px; border-radius: 2px; background: var(--ink); display: block; opacity: .9; }
+  .header { display: flex; align-items: center; padding: 8px 2px 4px; }
+  .hmark { width: 34px; height: 34px; flex: none; }
+  .wm { width: 85px; height: 21.25px; margin-inline-start: 5px; flex: none; }
+  .avatar { margin-inline-start: auto; width: 28px; height: 28px; border-radius: 50%; background: var(--surface); border: 1px solid var(--line); display: grid; place-items: center; }
+
+  .rec { display: flex; justify-content: center; padding: 14px 0 12px; }
+  .rec-halo { position: relative; width: 168px; height: 168px; border-radius: 50%; background: var(--halo); display: grid; place-items: center; }
+  .rec-circle { width: 140px; height: 140px; border-radius: 50%; background: var(--electric); color: #fff; display: grid; place-items: center; text-align: center; box-shadow: 0 10px 26px rgba(2, 70, 241, .35); }
+  .ripple { position: absolute; left: 14px; top: 14px; width: 140px; height: 140px; border-radius: 50%; border: 2px solid var(--electric); opacity: 0; }
+  .rec-inner { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .rec-inner b { font-size: 14px; font-weight: 700; }
+  .rec-inner small { font-size: 9px; opacity: .85; }
+
+  .sec { display: flex; justify-content: space-between; align-items: baseline; margin: 2px 2px 8px; }
+  .sec b { font-size: 13px; font-weight: 700; }
+  .sec span { color: var(--electric); font-size: 11px; font-weight: 600; }
+  .card { display: flex; align-items: center; gap: 10px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 9px 10px; margin-bottom: 7px; }
+  .ico { width: 30px; height: 30px; border-radius: 9px; background: var(--halo); color: var(--electric); display: grid; place-items: center; flex: none; }
+  .card .t { flex: 1; line-height: 1.25; }
+  .card .t b { display: block; font-weight: 700; font-size: 12px; }
+  .card .t span { color: var(--muted); font-size: 10.5px; }
+  .pill { font-size: 9.5px; font-weight: 700; padding: 3px 7px; border-radius: 6px; background: var(--halo); color: var(--electric); }
+  .sos { margin-top: 4px; border-radius: 14px; background: var(--sos-bg); padding: 8px 10px; display: grid; grid-template-columns: repeat(4, 1fr); text-align: center; gap: 4px; }
+  .sos div { font-size: 9px; color: var(--muted); }
+  .sos div b { display: block; color: var(--sos); font-size: 15px; font-weight: 800; }
+  .tabbar { margin: auto -16px 0; border-top: 1px solid var(--line); background: var(--surface); display: flex; justify-content: space-around; padding: 8px 0 22px; font-size: 9.5px; color: var(--muted); }
+  .tabbar div { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+  .tabbar .on { color: var(--electric); font-weight: 700; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Chameleon AI · splash concepts</h1>
+  <p class="lede">Built on the solid one-colour logo: Electric Blue on Cloud in light mode, white on Night in dark mode. Every concept starts on the exact frame of the native splash, so the hand-off from the OS is invisible. Light and dark play side by side.</p>
+
+  <div class="bar">
+    <div class="tabs" id="tabs"></div>
+    <button class="ctl" id="speed" aria-pressed="false">Slow-mo</button>
+    <button class="ctl" id="theme">Page theme</button>
+    <button class="ctl primary" id="replay">▶ Replay</button>
+  </div>
+  <div class="scrub"><span>Scrub</span><input type="range" id="scrub" min="0" max="2400" value="0" step="10" aria-label="Scrub timeline" /><span id="clock">0.00 s</span></div>
+
+  <div class="stage">
+    <div class="phone-col"><div class="phone"><div class="screen" data-skin="light"></div></div><div class="phone-label">Light</div></div>
+    <div class="phone-col"><div class="phone"><div class="screen" data-skin="dark"></div></div><div class="phone-label">Dark</div></div>
+    <div class="info" id="info"></div>
+  </div>
+</div>
+
+<script>
+const P = [
+  "M19.3 42.2 L21.5 65.0 L23.4 89.4 L25.0 114.6 L26.4 141.6 L34.3 145.9 L42.0 149.3 L45.8 150.7 L53.6 153.0 L57.5 153.9 L61.4 154.7 L68.5 155.5 L67.6 151.6 L67.1 147.7 L66.9 143.8 L67.0 138.6 L67.4 134.8 L68.4 129.7 L69.5 125.9 L71.4 121.1 L67.4 116.3 L64.8 112.8 L62.4 109.2 L58.2 101.8 L54.5 93.8 L52.9 89.7 L50.1 81.2 L49.0 76.9 L47.0 68.2 L45.0 54.8 L44.1 45.9 L43.5 37.0 L42.6 15.8 L39.2 15.2 L36.7 15.0 L34.2 15.1 L31.0 15.7 L28.1 16.7 L26.0 17.8 L24.2 19.2 L22.6 20.8 L21.2 22.6 L20.0 24.7 L19.2 27.0 L18.6 29.5 L18.4 32.3 L18.5 34.3 Z",
+  "M108.4 43.4 L94.4 36.8 L80.1 30.5 L65.6 24.5 L49.6 18.3 L50.4 36.6 L51.4 49.7 L53.1 62.6 L54.7 71.1 L55.7 75.2 L58.0 83.4 L59.4 87.3 L62.6 95.0 L64.3 98.6 L68.3 105.6 L70.5 108.9 L74.9 114.6 L77.3 111.0 L79.7 107.9 L82.4 105.1 L86.2 101.6 L89.3 99.2 L92.6 97.1 L96.0 95.2 L100.7 93.1 L101.3 86.9 L102.0 82.6 L102.8 78.4 L105.0 70.2 L106.5 65.9 L109.8 57.9 L111.8 53.8 L115.6 47.0 Z",
+  "M237.4 151.9 L236.4 146.7 L234.6 141.2 L231.8 135.6 L228.5 130.6 L224.3 125.1 L217.1 116.9 L211.8 111.5 L203.1 103.4 L196.8 98.1 L186.7 90.1 L179.6 84.9 L168.3 77.1 L160.4 72.1 L148.1 64.6 L135.3 57.3 L121.8 50.1 L118.0 57.0 L116.1 60.8 L113.0 68.4 L111.6 72.2 L109.5 80.0 L108.7 83.8 L107.8 90.9 L112.1 90.1 L115.9 89.7 L121.1 89.6 L125.0 89.8 L130.2 90.6 L134.0 91.5 L138.9 93.1 L142.5 94.6 L147.1 97.1 L151.4 100.0 L155.4 103.3 L158.2 106.0 L161.6 109.9 L164.6 114.2 L167.2 118.7 L169.3 123.4 L175.6 124.0 L184.0 125.5 L192.3 127.8 L200.5 130.8 L208.5 134.5 L212.5 136.6 L220.1 141.1 L227.6 146.2 L237.6 153.9 Z",
+  "M182.8 204.1 L194.6 197.6 L205.3 191.3 L216.5 184.2 L225.4 177.9 L228.9 174.9 L232.4 170.8 L235.0 166.4 L236.6 162.1 L227.1 154.4 L220.0 149.4 L212.8 144.8 L209.1 142.6 L201.6 138.8 L194.0 135.7 L186.3 133.2 L178.5 131.4 L171.4 130.5 L172.4 136.0 L172.8 141.2 L172.7 146.4 L172.0 151.6 L170.9 156.7 L168.8 162.8 L166.6 167.5 L163.8 172.1 L166.9 177.5 L168.8 181.3 L172.1 189.2 L174.7 197.6 L176.7 207.2 Z",
+  "M52.3 226.8 L58.4 229.8 L63.4 231.6 L68.8 233.1 L74.4 234.1 L81.4 234.9 L87.7 235.0 L94.2 234.6 L100.9 233.9 L107.7 232.8 L114.6 231.3 L121.6 229.5 L132.1 226.2 L139.2 223.8 L149.7 219.7 L160.0 215.2 L170.3 210.4 L168.9 203.3 L168.0 199.3 L165.6 191.6 L162.6 184.2 L159.3 177.9 L154.4 182.6 L151.4 185.1 L148.2 187.3 L144.8 189.3 L141.3 191.0 L137.7 192.4 L134.0 193.6 L130.2 194.5 L126.3 195.1 L122.4 195.4 L118.5 195.5 L114.6 195.3 L110.8 194.7 L104.5 193.2 L100.1 197.9 L93.9 203.5 L90.4 206.2 L83.3 211.0 L75.6 215.4 L67.6 219.1 L59.1 222.4 L50.0 225.4 Z",
+  "M26.9 155.5 L27.9 185.3 L28.6 190.9 L29.6 196.2 L31.7 202.7 L34.4 208.7 L37.9 214.1 L39.9 216.6 L43.2 220.1 L52.8 217.3 L60.9 214.4 L68.6 211.1 L76.1 207.3 L83.0 203.0 L86.3 200.6 L92.5 195.6 L97.6 190.6 L93.7 188.6 L89.3 185.8 L85.2 182.6 L81.5 179.1 L78.1 175.1 L75.1 170.9 L72.5 166.4 L70.8 162.5 L64.5 162.1 L60.2 161.5 L56.0 160.7 L47.8 158.6 L43.5 157.2 L35.4 154.0 L26.7 149.7 Z",
+];
+// Outlined wordmark from lockups/chameleon-wordmark-*.svg (name, tagline).
+const WM = ["M40.32 89.152Q32.64 89.152 26.064 86.368Q19.488 83.584 14.591999999999999 78.592Q9.696 73.6 6.96 66.88Q4.224 60.16 4.224 52.192Q4.224 44.224 6.912 37.455999999999996Q9.6 30.687999999999995 14.495999999999999 25.743999999999996Q19.392 20.799999999999997 25.968000000000004 18.064Q32.544000000000004 15.328000000000003 40.32 15.328000000000003Q48.096000000000004 15.328000000000003 54.288000000000004 17.92Q60.480000000000004 20.512 64.80000000000001 24.832Q69.12 29.152 70.944 34.432L57.792 40.768Q55.968 35.583999999999996 51.408 32.176Q46.848 28.768 40.32 28.768Q33.984 28.768 29.184 31.744Q24.384 34.72 21.744 39.952Q19.104 45.184 19.104 52.192Q19.104 59.2 21.744 64.47999999999999Q24.384 69.75999999999999 29.184 72.73599999999999Q33.984 75.712 40.32 75.712Q46.848 75.712 51.408 72.304Q55.968 68.896 57.792 63.712L70.944 70.048Q69.12 75.328 64.80000000000001 79.648Q60.480000000000004 83.968 54.288000000000004 86.56Q48.096000000000004 89.152 40.32 89.152ZM77.664 88.0V15.328000000000003H92.064V45.952L90.336 43.647999999999996Q92.16 38.943999999999996 96.24 36.688Q100.32 34.432 105.792 34.432Q111.744 34.432 116.208 36.928Q120.672 39.424 123.168 43.888Q125.664 48.352 125.664 54.304V88.0H111.26400000000001V57.376Q111.26400000000001 54.304 110.06400000000001 52.096000000000004Q108.864 49.888 106.70400000000001 48.64Q104.54400000000001 47.391999999999996 101.664 47.391999999999996Q98.88 47.391999999999996 96.672 48.64Q94.464 49.888 93.264 52.096000000000004Q92.064 54.304 92.064 57.376V88.0ZM149.664 89.152Q144.0 89.152 139.872 87.328Q135.744 85.504 133.536 82.096Q131.328 78.688 131.328 73.984Q131.328 69.568 133.344 66.16Q135.35999999999999 62.751999999999995 139.536 60.44799999999999Q143.712 58.144 149.952 57.184L165.98399999999998 54.592V65.152L152.54399999999998 67.55199999999999Q149.472 68.128 147.84 69.52000000000001Q146.208 70.912 146.208 73.504Q146.208 75.904 148.03199999999998 77.24799999999999Q149.856 78.592 152.54399999999998 78.592Q156.096 78.592 158.784 77.056Q161.47199999999998 75.52 162.95999999999998 72.88Q164.448 70.24 164.448 67.072V53.44Q164.448 50.464 162.096 48.448Q159.744 46.432 155.712 46.432Q151.87199999999999 46.432 148.944 48.544Q146.016 50.656 144.672 54.112L133.152 48.64Q134.688 44.224 138.048 41.056Q141.408 37.888 146.112 36.16Q150.816 34.432 156.384 34.432Q163.00799999999998 34.432 168.096 36.832Q173.184 39.232 176.01600000000002 43.504Q178.848 47.775999999999996 178.848 53.44V88.0H165.408V79.55199999999999L168.672 78.976Q166.368 82.432 163.584 84.688Q160.8 86.944 157.344 88.048Q153.888 89.152 149.664 89.152ZM187.68 88.0V35.583999999999996H201.12V48.352L199.68 46.24Q200.832 40.192 205.248 37.312Q209.66400000000002 34.432 215.808 34.432Q222.336 34.432 227.28 37.744Q232.224 41.056 233.472 46.624L229.344 47.008Q231.936 40.576 236.736 37.504000000000005Q241.536 34.432 247.96800000000002 34.432Q253.632 34.432 258.0 36.928Q262.368 39.424 264.86400000000003 43.888Q267.36 48.352 267.36 54.304V88.0H252.96V57.376Q252.96 54.304 251.856 52.096000000000004Q250.752 49.888 248.73600000000002 48.64Q246.72000000000003 47.391999999999996 243.84 47.391999999999996Q241.056 47.391999999999996 238.99200000000002 48.64Q236.928 49.888 235.824 52.096000000000004Q234.72 54.304 234.72 57.376V88.0H220.32V57.376Q220.32 54.304 219.216 52.096000000000004Q218.11200000000002 49.888 216.096 48.64Q214.08 47.391999999999996 211.20000000000002 47.391999999999996Q208.416 47.391999999999996 206.352 48.64Q204.288 49.888 203.18400000000003 52.096000000000004Q202.08 54.304 202.08 57.376V88.0ZM300.384 89.152Q292.032 89.152 285.888 85.456Q279.74399999999997 81.76 276.384 75.52000000000001Q273.024 69.28 273.024 61.696Q273.024 53.824 276.528 47.68Q280.032 41.536 285.984 37.984Q291.936 34.432 299.424 34.432Q305.664 34.432 310.464 36.400000000000006Q315.264 38.368 318.576 41.92Q321.888 45.472 323.616 50.128Q325.344 54.784 325.344 60.256Q325.344 61.792 325.2 63.28Q325.056 64.768 324.672 65.824H285.408V55.263999999999996H316.512L309.696 60.256Q310.656 56.128 309.6 52.912Q308.544 49.696 305.904 47.824Q303.264 45.952 299.424 45.952Q295.68 45.952 292.99199999999996 47.775999999999996Q290.304 49.6 288.96 53.152Q287.616 56.704 287.904 61.792Q287.52 66.208 288.96 69.568Q290.4 72.928 293.376 74.8Q296.352 76.672 300.576 76.672Q304.416 76.672 307.152 75.136Q309.888 73.6 311.424 70.912L322.944 76.384Q321.408 80.224 318.096 83.104Q314.784 85.984 310.272 87.568Q305.76 89.152 300.384 89.152ZM332.06399999999996 88.0V15.328000000000003H346.464V88.0ZM380.54400000000004 89.152Q372.192 89.152 366.048 85.456Q359.904 81.76 356.544 75.52000000000001Q353.184 69.28 353.184 61.696Q353.184 53.824 356.688 47.68Q360.192 41.536 366.144 37.984Q372.096 34.432 379.584 34.432Q385.824 34.432 390.624 36.400000000000006Q395.42400000000004 38.368 398.736 41.92Q402.048 45.472 403.776 50.128Q405.504 54.784 405.504 60.256Q405.504 61.792 405.36 63.28Q405.216 64.768 404.832 65.824H365.56800000000004V55.263999999999996H396.672L389.856 60.256Q390.81600000000003 56.128 389.76 52.912Q388.704 49.696 386.064 47.824Q383.42400000000004 45.952 379.584 45.952Q375.84000000000003 45.952 373.15200000000004 47.775999999999996Q370.464 49.6 369.12 53.152Q367.776 56.704 368.064 61.792Q367.68 66.208 369.12 69.568Q370.56 72.928 373.536 74.8Q376.512 76.672 380.736 76.672Q384.576 76.672 387.312 75.136Q390.048 73.6 391.584 70.912L403.10400000000004 76.384Q401.56800000000004 80.224 398.25600000000003 83.104Q394.944 85.984 390.432 87.568Q385.92 89.152 380.54400000000004 89.152ZM438.24 89.152Q430.464 89.152 424.08000000000004 85.6Q417.696 82.048 413.904 75.856Q410.112 69.664 410.112 61.792Q410.112 53.824 413.904 47.68Q417.696 41.536 424.08000000000004 37.984Q430.464 34.432 438.24 34.432Q446.016 34.432 452.352 37.984Q458.688 41.536 462.48 47.68Q466.27200000000005 53.824 466.27200000000005 61.792Q466.27200000000005 69.664 462.48 75.856Q458.688 82.048 452.352 85.6Q446.016 89.152 438.24 89.152ZM438.24 76.19200000000001Q442.17600000000004 76.19200000000001 445.10400000000004 74.368Q448.03200000000004 72.544 449.712 69.28Q451.392 66.01599999999999 451.392 61.792Q451.392 57.568 449.712 54.352Q448.03200000000004 51.135999999999996 445.10400000000004 49.263999999999996Q442.17600000000004 47.391999999999996 438.24 47.391999999999996Q434.30400000000003 47.391999999999996 431.32800000000003 49.263999999999996Q428.35200000000003 51.135999999999996 426.672 54.352Q424.992 57.568 424.992 61.792Q424.992 66.01599999999999 426.672 69.28Q428.35200000000003 72.544 431.32800000000003 74.368Q434.30400000000003 76.19200000000001 438.24 76.19200000000001ZM472.99199999999996 88.0V35.583999999999996H486.432V45.952L485.664 43.647999999999996Q487.488 38.943999999999996 491.568 36.688Q495.64799999999997 34.432 501.12 34.432Q507.072 34.432 511.536 36.928Q516.0 39.424 518.496 43.888Q520.992 48.352 520.992 54.304V88.0H506.592V57.376Q506.592 54.304 505.392 52.096000000000004Q504.192 49.888 502.03200000000004 48.64Q499.872 47.391999999999996 496.99199999999996 47.391999999999996Q494.20799999999997 47.391999999999996 492.0 48.64Q489.792 49.888 488.592 52.096000000000004Q487.392 54.304 487.392 57.376V88.0ZM540.096 88.0 564.288 16.480000000000004H584.064L608.256 88.0H592.0319999999999L587.232 73.408H561.024L556.2239999999999 88.0ZM565.1519999999999 60.448H583.1039999999999L572.16 26.656H576.192ZM613.9200000000001 88.0V16.480000000000004H628.8000000000001V88.0Z", "M5.926 146.0V117.69H10.41V146.0ZM16.224 146.0V125.44200000000001H20.328V129.47L19.834 128.938Q20.594 127.0 22.266 125.993Q23.938 124.986 26.142 124.986Q28.421999999999997 124.986 30.169999999999998 125.974Q31.918 126.962 32.906 128.71Q33.894 130.458 33.894 132.738V146.0H29.637999999999998V133.878Q29.637999999999998 132.32 29.067999999999998 131.237Q28.497999999999998 130.154 27.453 129.565Q26.408 128.976 25.078 128.976Q23.747999999999998 128.976 22.703 129.565Q21.658 130.154 21.088 131.256Q20.518 132.358 20.518 133.878V146.0ZM48.638 146.456Q45.559999999999995 146.456 43.184999999999995 145.031Q40.809999999999995 143.606 39.422999999999995 141.17399999999998Q38.035999999999994 138.742 38.035999999999994 135.664Q38.035999999999994 132.624 39.403999999999996 130.192Q40.772 127.76 43.166 126.373Q45.559999999999995 124.986 48.638 124.986Q50.727999999999994 124.986 52.55199999999999 125.727Q54.376 126.468 55.724999999999994 127.75999999999999Q57.074 129.052 57.72 130.762L53.958 132.51Q53.312 130.914 51.887 129.945Q50.461999999999996 128.976 48.638 128.976Q46.89 128.976 45.503 129.83100000000002Q44.116 130.686 43.318 132.22500000000002Q42.519999999999996 133.764 42.519999999999996 135.702Q42.519999999999996 137.64 43.318 139.17899999999997Q44.116 140.718 45.503 141.59199999999998Q46.89 142.466 48.638 142.466Q50.5 142.466 51.887 141.497Q53.274 140.528 53.958 138.894L57.72 140.68Q57.111999999999995 142.314 55.763 143.625Q54.414 144.936 52.59 145.696Q50.766 146.456 48.638 146.456ZM62.28 146.0V125.44200000000001H66.574V146.0ZM62.28 122.63V117.69H66.574V122.63ZM81.47 146.456Q78.506 146.456 76.16900000000001 145.031Q73.83200000000001 143.606 72.483 141.17399999999998Q71.134 138.742 71.134 135.702Q71.134 132.662 72.50200000000001 130.23000000000002Q73.87 127.798 76.188 126.392Q78.506 124.986 81.432 124.986Q83.902 124.986 85.80199999999999 125.974Q87.702 126.962 88.804 128.71L88.158 129.698V117.23400000000001H92.414V146.0H88.348V141.82L88.842 142.618Q87.778 144.48 85.802 145.468Q83.82600000000001 146.456 81.47 146.456ZM81.888 142.466Q83.674 142.466 85.099 141.59199999999998Q86.524 140.718 87.34100000000001 139.17899999999997Q88.158 137.64 88.158 135.702Q88.158 133.764 87.34100000000001 132.244Q86.524 130.724 85.099 129.85Q83.674 128.976 81.888 128.976Q80.102 128.976 78.658 129.85Q77.214 130.724 76.416 132.244Q75.61800000000001 133.764 75.61800000000001 135.702Q75.61800000000001 137.64 76.416 139.17899999999997Q77.214 140.718 78.63900000000001 141.59199999999998Q80.06400000000001 142.466 81.888 142.466ZM107.46199999999999 146.456Q104.38399999999999 146.456 102.00899999999999 145.031Q99.63399999999999 143.606 98.30399999999999 141.155Q96.97399999999999 138.704 96.97399999999999 135.664Q96.97399999999999 132.548 98.323 130.154Q99.672 127.76 101.952 126.373Q104.232 124.986 107.11999999999999 124.986Q109.43799999999999 124.986 111.26199999999999 125.78399999999999Q113.08599999999998 126.582 114.33999999999999 127.969Q115.594 129.356 116.25899999999999 131.142Q116.92399999999999 132.928 116.92399999999999 134.942Q116.92399999999999 135.436 116.886 135.96800000000002Q116.84799999999998 136.5 116.734 136.956H100.356V133.536H114.30199999999999L112.25 135.094Q112.63 133.232 112.00299999999999 131.769Q111.37599999999999 130.306 110.103 129.45100000000002Q108.83 128.596 107.11999999999999 128.596Q105.41 128.596 104.07999999999998 129.45100000000002Q102.74999999999999 130.306 102.02799999999999 131.883Q101.306 133.46 101.458 135.702Q101.26799999999999 137.792 102.047 139.35Q102.826 140.908 104.25099999999999 141.78199999999998Q105.67599999999999 142.656 107.5 142.656Q109.362 142.656 110.673 141.82Q111.984 140.984 112.744 139.654L116.24 141.364Q115.63199999999999 142.808 114.35899999999998 143.96699999999998Q113.08599999999998 145.126 111.31899999999999 145.791Q109.55199999999999 146.456 107.46199999999999 146.456ZM121.484 146.0V125.44200000000001H125.588V129.47L125.094 128.938Q125.854 127.0 127.52600000000001 125.993Q129.198 124.986 131.402 124.986Q133.682 124.986 135.43 125.974Q137.178 126.962 138.166 128.71Q139.154 130.458 139.154 132.738V146.0H134.898V133.878Q134.898 132.32 134.328 131.237Q133.758 130.154 132.71300000000002 129.565Q131.668 128.976 130.338 128.976Q129.008 128.976 127.96300000000001 129.565Q126.918 130.154 126.348 131.256Q125.77799999999999 132.358 125.77799999999999 133.878V146.0ZM153.024 146.228Q149.79399999999998 146.228 148.00799999999998 144.404Q146.222 142.58 146.222 139.274V129.318H142.612V125.44200000000001H143.182Q144.626 125.44200000000001 145.424 124.606Q146.222 123.77 146.222 122.326V120.73H150.516V125.44200000000001H155.19V129.318H150.516V139.084Q150.516 140.148 150.858 140.889Q151.2 141.63 151.95999999999998 142.029Q152.72 142.428 153.936 142.428Q154.24 142.428 154.62 142.39Q155.0 142.352 155.34199999999998 142.314V146.0Q154.81 146.076 154.164 146.152Q153.518 146.228 153.024 146.228ZM180.612 146.456Q177.61 146.456 175.04500000000002 145.35399999999998Q172.48000000000002 144.252 170.561 142.29500000000002Q168.642 140.338 167.578 137.678Q166.514 135.018 166.514 131.826Q166.514 128.672 167.55900000000003 125.993Q168.604 123.314 170.50400000000002 121.357Q172.404 119.4 174.95 118.31700000000001Q177.496 117.23400000000001 180.536 117.23400000000001Q183.538 117.23400000000001 185.913 118.26Q188.288 119.286 189.92200000000003 120.939Q191.556 122.592 192.27800000000002 124.53L188.288 126.468Q187.41400000000002 124.15 185.4 122.725Q183.386 121.3 180.536 121.3Q177.72400000000002 121.3 175.558 122.63Q173.392 123.96000000000001 172.195 126.316Q170.99800000000002 128.672 170.99800000000002 131.826Q170.99800000000002 134.98 172.233 137.355Q173.46800000000002 139.73 175.63400000000001 141.041Q177.8 142.352 180.612 142.352Q182.96800000000002 142.352 184.925 141.38299999999998Q186.882 140.414 188.06 138.647Q189.238 136.88 189.238 134.524V132.586L191.252 134.41H180.536V130.61H193.684V133.27Q193.684 136.386 192.62 138.837Q191.556 141.288 189.73200000000003 142.998Q187.90800000000002 144.708 185.55200000000002 145.582Q183.196 146.456 180.612 146.456ZM205.54000000000002 146.456Q203.222 146.456 201.474 145.411Q199.726 144.366 198.757 142.485Q197.788 140.604 197.788 138.13400000000001V125.44200000000001H202.082V137.754Q202.082 139.16 202.652 140.224Q203.222 141.288 204.248 141.877Q205.274 142.466 206.604 142.466Q207.972 142.466 208.998 141.858Q210.024 141.25 210.613 140.148Q211.202 139.046 211.202 137.564V125.44200000000001H215.458V146.0H211.392V141.972L211.848 142.504Q211.126 144.404 209.454 145.43Q207.782 146.456 205.54000000000002 146.456ZM220.854 146.0V125.44200000000001H225.148V146.0ZM220.854 122.63V117.69H225.148V122.63ZM240.044 146.456Q237.08 146.456 234.743 145.031Q232.406 143.606 231.05700000000002 141.17399999999998Q229.708 138.742 229.708 135.702Q229.708 132.662 231.076 130.23000000000002Q232.444 127.798 234.762 126.392Q237.08 124.986 240.006 124.986Q242.476 124.986 244.376 125.974Q246.276 126.962 247.378 128.71L246.732 129.698V117.23400000000001H250.988V146.0H246.922V141.82L247.416 142.618Q246.352 144.48 244.376 145.468Q242.4 146.456 240.044 146.456ZM240.462 142.466Q242.248 142.466 243.673 141.59199999999998Q245.098 140.718 245.91500000000002 139.17899999999997Q246.732 137.64 246.732 135.702Q246.732 133.764 245.91500000000002 132.244Q245.098 130.724 243.673 129.85Q242.248 128.976 240.462 128.976Q238.676 128.976 237.232 129.85Q235.788 130.724 234.99 132.244Q234.192 133.764 234.192 135.702Q234.192 137.64 234.99 139.17899999999997Q235.788 140.718 237.21300000000002 141.59199999999998Q238.638 142.466 240.462 142.466ZM266.036 146.456Q262.958 146.456 260.583 145.031Q258.208 143.606 256.87800000000004 141.155Q255.548 138.704 255.548 135.664Q255.548 132.548 256.897 130.154Q258.246 127.76 260.52599999999995 126.373Q262.806 124.986 265.694 124.986Q268.012 124.986 269.836 125.78399999999999Q271.66 126.582 272.914 127.969Q274.168 129.356 274.83299999999997 131.142Q275.498 132.928 275.498 134.942Q275.498 135.436 275.46000000000004 135.96800000000002Q275.422 136.5 275.308 136.956H258.93V133.536H272.876L270.824 135.094Q271.204 133.232 270.577 131.769Q269.95 130.306 268.677 129.45100000000002Q267.404 128.596 265.694 128.596Q263.984 128.596 262.654 129.45100000000002Q261.324 130.306 260.602 131.883Q259.88 133.46 260.032 135.702Q259.842 137.792 260.621 139.35Q261.4 140.908 262.825 141.78199999999998Q264.25 142.656 266.074 142.656Q267.936 142.656 269.24699999999996 141.82Q270.558 140.984 271.318 139.654L274.814 141.364Q274.206 142.808 272.933 143.96699999999998Q271.66 145.126 269.89300000000003 145.791Q268.126 146.456 266.036 146.456Z"];
+const EYE = { x: 119.8, y: 142.5 };
+
+const mark = () =>
+  `<svg class="mark" viewBox="0 0 256 256" aria-hidden="true">${P.map((d) => `<path class="facet" d="${d}"/>`).join("")}<circle class="pupil" cx="${EYE.x}" cy="${EYE.y}" r="28.8"/></svg>`;
+const wordmark = () => `<svg class="wm-svg" viewBox="0 0 641 160" aria-hidden="true">${WM.map((d) => `<path d="${d}"/>`).join("")}</svg>`;
+
+const icon = {
+  user: '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z"/></svg>',
+  cam: '<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>',
+  car: '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 11l2-5h10l2 5h1v6h-2v2h-3v-2H9v2H6v-2H4v-6zm2.5 0h9l-1.2-3H8.7zM7 13.5a1.2 1.2 0 100 2.4 1.2 1.2 0 000-2.4zm10 0a1.2 1.2 0 100 2.4 1.2 1.2 0 000-2.4z"/></svg>',
+  phone: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/></svg>',
+  card: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18"/></svg>',
+  home: '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l9 8h-3v9h-4v-6h-4v6H6v-9H3z"/></svg>',
+  list: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>',
+  gear: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>',
+};
+
+const screenHTML = () => `
+  <div class="home"><div class="home-inner">
+    <div class="status rise"><span>9:41</span><span class="dots"><i></i><i></i></span></div>
+    <div class="header">
+      <div class="hmark logo">${mark()}</div>
+      <div class="wm logo">${wordmark()}</div>
+      <div class="avatar rise">${icon.user}</div>
+    </div>
+    <div class="rec"><div class="rec-halo"><span class="ripple"></span><div class="rec-circle"><div class="rec-inner">${icon.cam}<b>Record Incident</b><small>Video · Photo · Voice · Text</small></div></div></div></div>
+    <div class="sec rise"><b>Your recent incidents</b><span>View all</span></div>
+    <div class="card rise"><div class="ico">${icon.car}</div><div class="t"><b>Car accident</b><span>Casablanca</span></div><span class="pill">Ready</span></div>
+    <div class="card rise"><div class="ico">${icon.phone}</div><div class="t"><b>Phone stolen</b><span>Rabat</span></div><span class="pill">Analyzing</span></div>
+    <div class="card rise"><div class="ico">${icon.card}</div><div class="t"><b>Online scam</b><span>Casablanca</span></div><span class="pill">Draft</span></div>
+    <div class="sos rise"><div>Police<b>19</b></div><div>Gendarmerie<b>177</b></div><div>Ambulance<b>15</b></div><div>Fire<b>150</b></div></div>
+    <div class="tabbar rise"><div class="on">${icon.home}Home</div><div>${icon.list}Incidents</div><div>${icon.gear}Settings</div></div>
+  </div></div>
+  <div class="lid"></div>
+  <div class="splash"><div class="splash-bg"></div><div class="mark-wrap logo">${mark()}</div></div>
+  <div class="flood"><div class="mark-wrap flood-mark">${mark()}</div></div>
+  <div class="mark-wrap mark-top">${mark()}</div>
+  <div class="orb"></div>
+  <div class="flash"></div>
+  <div class="island"></div>`;
+
+const screens = [...document.querySelectorAll(".screen")];
+screens.forEach((s) => (s.innerHTML = screenHTML()));
+
+let slow = 1;
+const OUT = "cubic-bezier(.22,1,.36,1)"; // ease-out-quint
+const INOUT = "cubic-bezier(.83,0,.17,1)"; // ease-in-out-quint
+const SOFT = "cubic-bezier(.65,0,.35,1)";
+const a = (el, kf, o) =>
+  el.animate(kf, { fill: "both", easing: OUT, ...o, duration: o.duration * slow, delay: (o.delay || 0) * slow });
+const once = (el, from, to, at) => a(el, [from, to], { duration: 1, delay: at, fill: "forwards" });
+
+function rel(el, screen) {
+  const r = el.getBoundingClientRect(), s = screen.getBoundingClientRect();
+  return { x: r.left - s.left, y: r.top - s.top, w: r.width, h: r.height, cx: r.left - s.left + r.width / 2, cy: r.top - s.top + r.height / 2 };
+}
+const v = (screen, n) => getComputedStyle(screen).getPropertyValue(n).trim();
+function q(screen) {
+  const $ = (s) => screen.querySelector(s), $$ = (s) => [...screen.querySelectorAll(s)];
+  return {
+    splash: $(".splash"), bg: $(".splash-bg"), wrap: $(".splash .mark-wrap"),
+    facets: $$(".splash .facet"), pupil: $(".splash .pupil"),
+    flood: $(".flood"), floodPupil: $(".flood .pupil"), floodMark: $(".flood .mark-wrap"), markTop: $(".mark-top"),
+    orb: $(".orb"), flash: $(".flash"), lid: $(".lid"),
+    home: $(".home"), inner: $(".home-inner"), hmark: $(".hmark"), wm: $(".header .wm"),
+    rec: $(".rec-circle"), recInner: $(".rec-inner"), halo: $(".rec-halo"), ripple: $(".ripple"),
+    rise: $$(".rise"),
+  };
+}
+function riseIn(els, start, step = 55) {
+  els.forEach((e, i) => a(e, [{ opacity: 0, transform: "translateY(14px)" }, { opacity: 1, transform: "none" }], { duration: 600, delay: start + i * step }));
+}
+function wipeIn(el, at) {
+  a(el, [{ clipPath: "inset(0 100% 0 0)", transform: "translateX(-6px)" }, { clipPath: "inset(0 0 0 0)", transform: "none" }], { duration: 520, delay: at });
+}
+function facetDirs(el) {
+  return el.facets.map((f) => {
+    const b = f.getBBox(), dx = b.x + b.width / 2 - EYE.x, dy = b.y + b.height / 2 - EYE.y, l = Math.hypot(dx, dy) || 1;
+    return { x: dx / l, y: dy / l };
+  });
+}
+
+const CONCEPTS = [
+  {
+    name: "Camouflage",
+    pick: true,
+    time: "2.2 s",
+    idea: "A chameleon changes colour to match its world. On launch, colour spills out of the eye and the screen turns Electric Blue, so for a moment you're looking at the app icon you just tapped. Then the chameleon adapts: the blue pulls back into the Record button, and the mark settles into the header in its theme colour.",
+    beats: [
+      ["0.2 s", "The pupil inhales (a small squeeze)."],
+      ["0.45 s", "Blue spills from the eye across the screen. Where the wave passes, the mark switches to its white version."],
+      ["1.1 s", "Short hold: white mark on Electric Blue, the same look as the app icon."],
+      ["1.3 s", "The blue shrinks into the Record button while the mark flies into the header and turns blue (or stays white in dark mode)."],
+      ["1.6 s", "The wordmark wipes in, Home content rises, and the button gets its label."],
+    ],
+    note: "The mark only ever shows official versions: blue on Cloud, white on Blue, white on Night. It never shows a gradient or two colours at once.",
+    run(screen, el) {
+      const p = rel(el.pupil, screen), rec = rel(el.rec, screen);
+      const from = rel(el.wrap, screen), to = rel(el.hmark, screen), s = to.w / from.w;
+      const R = Math.hypot(screen.clientWidth, screen.clientHeight);
+      a(el.pupil, [{ transform: "scale(1)" }, { transform: "scale(.82)" }, { transform: "scale(1)" }], { duration: 420, delay: 180, easing: SOFT, fill: "none" });
+      a(el.flood, [{ clipPath: `circle(0px at ${p.cx}px ${p.cy}px)` }, { clipPath: `circle(${R}px at ${p.cx}px ${p.cy}px)` }], { duration: 720, delay: 450, easing: SOFT, fill: "forwards" });
+      a(el.floodPupil, [{ transform: "scale(0)" }, { transform: "scale(1)" }], { duration: 520, delay: 620, easing: "cubic-bezier(.34,1.56,.64,1)" });
+      once(el.splash, { opacity: 1 }, { opacity: 0 }, 1130);
+      once(el.floodMark, { opacity: 1 }, { opacity: 0 }, 1130);
+      once(el.markTop, { opacity: 0 }, { opacity: 1 }, 1130);
+      a(el.flood, [
+        { clipPath: `circle(${R}px at ${p.cx}px ${p.cy}px)`, background: v(screen, "--flood") },
+        { clipPath: `circle(${rec.w / 2}px at ${rec.cx}px ${rec.cy}px)`, background: v(screen, "--electric") },
+      ], { duration: 780, delay: 1300, easing: INOUT, fill: "forwards" });
+      a(el.markTop, [{ transform: "none", color: "#FFFFFF" }, { transform: `translate(${to.x - from.x}px, ${to.y - from.y}px) scale(${s})`, color: v(screen, "--logo") }], { duration: 780, delay: 1300, easing: INOUT });
+      once(el.markTop, { opacity: 1 }, { opacity: 0 }, 2080);
+      a(el.hmark, [{ opacity: 0 }, { opacity: 1 }], { duration: 1, delay: 2080 });
+      a(el.flood, [{ opacity: 1 }, { opacity: 0 }], { duration: 150, delay: 2080, fill: "forwards" });
+      wipeIn(el.wm, 1750);
+      a(el.recInner, [{ opacity: 0, transform: "scale(.8)" }, { opacity: 1, transform: "none" }], { duration: 480, delay: 1950 });
+      a(el.halo, [{ transform: "scale(.8)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 600, delay: 1900 });
+      riseIn(el.rise, 1550);
+    },
+  },
+  {
+    name: "Blink",
+    time: "2.1 s",
+    idea: "Chameleon eyes move on their own. Before you start, the eye looks around, blinks, and wakes up inside the app. The blink is the cut, so the whole screen closes like an eyelid around the pupil and opens again on Home, coming into focus.",
+    beats: [
+      ["0.2 s", "The pupil darts left, then up-right, then back to centre: the eye is checking its surroundings."],
+      ["1.15 s", "Blink: the screen closes into a thin lens shape on the eye's line."],
+      ["1.4 s", "The eye opens on Home, which starts slightly zoomed and blurred and sharpens into place."],
+    ],
+    note: "The logo itself never changes shape or colour. Only the pupil moves, and the blink happens around the logo, not to it.",
+    run(screen, el) {
+      const p = rel(el.pupil, screen);
+      el.lid.style.display = "block";
+      el.home.style.zIndex = 15;
+      a(el.pupil, [
+        { transform: "translate(0,0)" },
+        { transform: "translate(-8px,2px)", offset: 0.28 },
+        { transform: "translate(-8px,2px)", offset: 0.42 },
+        { transform: "translate(7px,-4px)", offset: 0.68 },
+        { transform: "translate(7px,-4px)", offset: 0.8 },
+        { transform: "translate(0,0)" },
+      ], { duration: 950, delay: 180, easing: SOFT });
+      a(el.splash, [{ clipPath: `ellipse(150% 56% at 50% ${p.cy}px)` }, { clipPath: `ellipse(150% 0% at 50% ${p.cy}px)` }], { duration: 260, delay: 1150, easing: "cubic-bezier(.45,0,.85,.5)" });
+      a(el.home, [{ clipPath: `ellipse(150% 0% at 50% ${p.cy}px)` }, { clipPath: `ellipse(150% 90% at 50% ${p.cy}px)` }], { duration: 700, delay: 1450 });
+      a(el.inner, [{ transform: "scale(1.08)", filter: "blur(10px)" }, { transform: "none", filter: "blur(0)" }], { duration: 850, delay: 1450 });
+    },
+  },
+  {
+    name: "Shutter",
+    time: "2.0 s",
+    idea: "The logo is called Prism Twist, and its pupil is a record button. So it behaves like a camera: the facets twist around the eye like a lens focusing, the shutter clicks, and the aperture opens onto Home, with the eye ring becoming the window you look through.",
+    beats: [
+      ["0.2 s", "The six facets twist around the eye like a lens ring being turned to focus, then click back into the mark."],
+      ["1.2 s", "Click: the pupil snaps shut and a soft flash fires (dimmer in dark mode)."],
+      ["1.35 s", "The aperture opens: the facets swing out like blades and Home is revealed in a circle growing from the eye."],
+    ],
+    note: "Facets move individually only while in motion. They land back in the exact logo before the click, and the mark is never shown rotated.",
+    run(screen, el) {
+      const p = rel(el.pupil, screen), dirs = facetDirs(el);
+      el.home.style.zIndex = 15;
+      el.facets.forEach((f, i) =>
+        a(f, [{ transform: "rotate(0deg) scale(1)" }, { transform: "rotate(-28deg) scale(.88)", offset: 0.45 }, { transform: "rotate(6deg) scale(1.02)", offset: 0.8 }, { transform: "rotate(0deg) scale(1)" }], { duration: 900, delay: 200 + i * 35, easing: SOFT, fill: "none" }),
+      );
+      a(el.pupil, [{ transform: "scale(1)" }, { transform: "scale(.45)", offset: 0.35 }, { transform: "scale(1.1)", offset: 0.7 }, { transform: "scale(0)" }], { duration: 420, delay: 1200, easing: SOFT });
+      a(el.flash, [{ opacity: 0 }, { opacity: v(screen, "--flash") }, { opacity: 0 }], { duration: 420, delay: 1250, easing: "ease-out", fill: "none" });
+      el.facets.forEach((f, i) =>
+        a(f, [{ transform: "none", opacity: 1 }, { transform: `translate(${dirs[i].x * 90}px, ${dirs[i].y * 90}px) rotate(40deg) scale(1.1)`, opacity: 0 }], { duration: 600, delay: 1350, easing: "cubic-bezier(.5,0,.2,1)", fill: "forwards" }),
+      );
+      a(el.home, [{ clipPath: `circle(0px at ${p.cx}px ${p.cy}px)` }, { clipPath: `circle(${Math.hypot(screen.clientWidth, screen.clientHeight)}px at ${p.cx}px ${p.cy}px)` }], { duration: 750, delay: 1350, easing: "cubic-bezier(.7,0,.2,1)" });
+      a(el.inner, [{ transform: "scale(1.06)" }, { transform: "none" }], { duration: 900, delay: 1350 });
+    },
+  },
+  {
+    name: "Six into one",
+    time: "2.0 s",
+    idea: "The six facets stand for the six incident types. They fold into the eye, and the eye becomes the one button that handles all of them. The pupil travels and grows into Record Incident, then sends out a single pulse to say “start here”.",
+    beats: [
+      ["0.25 s", "One by one, the facets fold into the pupil while it swells slightly, as if it's absorbing them."],
+      ["1.0 s", "The pupil glides to the Record button position, grows with a gentle overshoot, and takes the button colour."],
+      ["1.65 s", "The button lands, its label appears, and one ripple pulses outward. Home rises around it."],
+    ],
+    note: "In light mode the pupil is already Electric Blue, so it becomes the button without changing colour. In dark mode it shifts from white to the button blue as it travels.",
+    run(screen, el) {
+      const p = rel(el.pupil, screen), rec = rel(el.rec, screen);
+      el.facets.forEach((f, i) =>
+        a(f, [{ transform: "rotate(0deg) scale(1)", opacity: 1 }, { transform: "rotate(-35deg) scale(0)", opacity: 0 }], { duration: 520, delay: 250 + (5 - i) * 50, easing: "cubic-bezier(.55,0,.75,.1)" }),
+      );
+      a(el.pupil, [{ transform: "scale(1)" }, { transform: "scale(1.18)" }], { duration: 700, delay: 280, easing: SOFT });
+      const pw = p.w * 1.18;
+      once(el.pupil, { opacity: 1 }, { opacity: 0 }, 1000);
+      once(el.orb, { opacity: 0 }, { opacity: 1 }, 1000);
+      const box = (cx, cy, d) => ({ left: cx - d / 2 + "px", top: cy - d / 2 + "px", width: d + "px", height: d + "px" });
+      a(el.orb, [
+        { ...box(p.cx, p.cy, pw), background: v(screen, "--logo") },
+        { ...box(rec.cx, rec.cy, rec.w * 1.07), background: v(screen, "--electric"), offset: 0.82 },
+        { ...box(rec.cx, rec.cy, rec.w), background: v(screen, "--electric") },
+      ], { duration: 700, delay: 1000, easing: SOFT });
+      once(el.orb, { opacity: 1 }, { opacity: 0 }, 1700);
+      a(el.rec, [{ opacity: 0 }, { opacity: 1 }], { duration: 1, delay: 1700 });
+      a(el.recInner, [{ opacity: 0, transform: "scale(.8)" }, { opacity: 1, transform: "none" }], { duration: 450, delay: 1680 });
+      a(el.ripple, [{ opacity: 0.7, transform: "scale(1)" }, { opacity: 0, transform: "scale(1.55)" }], { duration: 900, delay: 1700, easing: "cubic-bezier(.2,.6,.3,1)" });
+      a(el.halo, [{ background: "transparent" }, { background: v(screen, "--halo") }], { duration: 500, delay: 1650 });
+      a(el.bg, [{ opacity: 1 }, { opacity: 0 }], { duration: 500, delay: 1100 });
+      riseIn([el.hmark, ...el.rise], 1250);
+      wipeIn(el.wm, 1350);
+    },
+  },
+];
+const TOTAL = 2500;
+
+let current = CONCEPTS[0], ticker = 0;
+const scrub = document.getElementById("scrub"), clock = document.getElementById("clock");
+
+function reset(screen) {
+  screen.getAnimations({ subtree: true }).forEach((x) => x.cancel());
+  const el = q(screen);
+  el.home.style.zIndex = "";
+  el.lid.style.display = "";
+}
+function start() {
+  screens.forEach((s) => { reset(s); current.run(s, q(s)); });
+}
+function play() {
+  start();
+  cancelAnimationFrame(ticker);
+  const t0 = performance.now();
+  const tick = (now) => {
+    const t = Math.min((now - t0) / slow, TOTAL);
+    scrub.value = t; clock.textContent = (t / 1000).toFixed(2) + " s";
+    if (t < TOTAL) ticker = requestAnimationFrame(tick);
+  };
+  ticker = requestAnimationFrame(tick);
+}
+scrub.addEventListener("input", () => {
+  cancelAnimationFrame(ticker);
+  start();
+  const t = +scrub.value * slow;
+  screens.forEach((s) => s.getAnimations({ subtree: true }).forEach((x) => { x.pause(); x.currentTime = t; }));
+  clock.textContent = (scrub.value / 1000).toFixed(2) + " s";
+});
+scrub.max = TOTAL;
+
+const tabs = document.getElementById("tabs");
+CONCEPTS.forEach((c, i) => {
+  const b = document.createElement("button");
+  b.className = "tab";
+  b.textContent = `${i + 1} · ${c.name}`;
+  b.onclick = () => { current = c; render(); play(); };
+  tabs.appendChild(b);
+  c.btn = b;
+});
+function render() {
+  CONCEPTS.forEach((c) => c.btn.setAttribute("aria-pressed", c === current));
+  document.getElementById("info").innerHTML = `
+    <div class="kicker">The idea</div>
+    <h2>${current.name}${current.pick ? '<span class="badge">My pick</span>' : ""}</h2>
+    <div class="meta">${current.time} from first frame to an interactive Home</div>
+    <p class="idea">${current.idea}</p>
+    <h3>Beats</h3>
+    <ul class="beats">${current.beats.map(([t, s]) => `<li><span>${t}</span>${s}</li>`).join("")}</ul>
+    <p class="note">${current.note} With Reduce Motion on, it falls back to a 250 ms cross-fade.</p>`;
+}
+
+document.getElementById("replay").onclick = play;
+document.getElementById("speed").onclick = (e) => {
+  slow = slow === 1 ? 3 : 1;
+  e.currentTarget.setAttribute("aria-pressed", slow !== 1);
+  e.currentTarget.textContent = slow === 1 ? "Slow-mo" : "Slow-mo on (3×)";
+  play();
+};
+document.getElementById("theme").onclick = () => {
+  const root = document.documentElement;
+  const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  root.dataset.theme = dark ? "light" : "dark";
+};
+
+render();
+document.fonts.ready.then(() => setTimeout(play, 300));
+</script>
+</body>
+</html>
