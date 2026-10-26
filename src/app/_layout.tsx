@@ -3,27 +3,50 @@ import { Sentry } from "@/lib/sentry";
 
 import "../global.css";
 
-import { Stack } from "expo-router";
-import * as SplashScreen from "expo-splash-screen";
-import { useState } from "react";
+import { LocaleProvider, Stack } from "expo-router";
+import { StatusBar } from "expo-status-bar";
 import { View } from "react-native";
 
-import { AnimatedSplash } from "@/components/splash/AnimatedSplash";
-import { SplashProvider } from "@/components/splash/splash-target";
-
-// Keep the native splash up until AnimatedSplash has drawn its identical first frame.
-SplashScreen.preventAutoHideAsync();
+import { IntroProvider } from "@/components/splash/intro";
+// Importing @/i18n initialises i18next synchronously, so the first frame has the right language.
+import { useLanguage } from "@/i18n";
+import { getSavedLanguage, useLaunchFlow } from "@/lib/launch/launch-flow";
+import { usePalette } from "@/theme/use-palette";
 
 function RootLayout() {
-  const [showSplash, setShowSplash] = useState(true);
+  const flow = useLaunchFlow();
+  const { direction } = useLanguage();
+  const { scheme, palette } = usePalette();
 
   return (
-    <SplashProvider>
-      <View className="flex-1">
-        <Stack />
-        {showSplash && <AnimatedSplash onFinish={() => setShowSplash(false)} />}
-      </View>
-    </SplashProvider>
+    <IntroProvider>
+      {/* Switching between LTR and RTL applies live: navigation through
+          LocaleProvider, content through the `direction` style. */}
+      <LocaleProvider direction={direction}>
+        <View style={{ flex: 1, direction, backgroundColor: palette.canvas }}>
+          <StatusBar style={scheme === "dark" ? "light" : "dark"} />
+          <Stack
+            screenOptions={{
+              headerShown: false,
+              contentStyle: { backgroundColor: palette.canvas },
+            }}
+          >
+            {/* Groups add nothing to the URL, so the router's default fallback
+                would resolve back to the blocked "/". Redirect explicitly. */}
+            <Stack.Protected guard={flow === "first"} redirectTo="/">
+              <Stack.Screen name="(onboarding)" />
+            </Stack.Protected>
+            <Stack.Protected
+              guard={flow === "home"}
+              // Killed mid-onboarding after picking a language: resume at the intro.
+              redirectTo={getSavedLanguage() ? "/intro" : "/language"}
+            >
+              <Stack.Screen name="(app)" />
+            </Stack.Protected>
+          </Stack>
+        </View>
+      </LocaleProvider>
+    </IntroProvider>
   );
 }
 
