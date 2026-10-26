@@ -1,0 +1,48 @@
+{
+  "brand": "Chameleon AI",
+  "tagline": "Capture the moment. We'll guide you.",
+  "brief": "An AI incident recording and guidance app for Morocco. Like a chameleon, it adapts to any situation \u2014 accident, theft, scam, harassment, dispute, property damage \u2014 and sees all around it. It should feel trustworthy, calm, alert and modern.",
+  "adjectives": [
+    "adaptive",
+    "all-seeing",
+    "calm",
+    "trustworthy"
+  ],
+  "criteria": "Success: carries adaptation and 360\u00b0 vision in one shape, the eye reads as the Record button, works at 16 px, in one colour, and in light and dark mode on the Canvas Cloud / Electric Blue system.",
+  "industry": "consumer-app",
+  "nav": [
+    "How it works",
+    "Emergency numbers",
+    "Download"
+  ],
+  "brand_color": "#0246F1",
+  "greyscale": false,
+  "designer": "Chameleon AI",
+  "round": 3,
+  "concepts": [
+    {
+      "name": "Prism Twist",
+      "symbol": "../symbol/chameleon-symbol-light.svg",
+      "lockup": "../lockups/chameleon-horizontal-light.svg",
+      "symbol_on_tile": "../symbol/chameleon-symbol-white.svg",
+      "lockup_on_dark": "../lockups/chameleon-horizontal-dark.svg",
+      "idea": "A chameleon head whose six facets twist around the eye: it sees in every direction and changes colour for every kind of incident.",
+      "rationale": [
+        "Six facets = the six incident types; the colours shift like chameleon skin (adaptation)",
+        "Facets spin around the eye: motion and 360\u00b0 vision",
+        "The pupil is the Record button \u2014 the app's first action",
+        "Cool spectrum built around Electric Blue, sitting on Canvas Cloud"
+      ],
+      "stacked_on_tile": "../lockups/chameleon-stacked-white.svg",
+      "symbol_on_dark": "../symbol/chameleon-symbol-dark.svg",
+      "stacked_on_dark": "../lockups/chameleon-stacked-dark.svg"
+    }
+  ],
+  "recommendation": "Prism Twist \u2014 final direction. Use the full-colour symbol for the app icon and splash, the horizontal lockup in headers, and the Electric Blue one-colour version wherever colour is limited.",
+  "next_steps": [
+    "Wire the icon, splash and favicon into app.json",
+    "Upload in-app logo files to ImageKit /app-assets/",
+    "Localised wordmark (French, MSA, Darija) with a native Arabic type review"
+  ],
+  "final": true
+}
