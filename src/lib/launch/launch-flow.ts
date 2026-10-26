@@ -11,6 +11,8 @@ export type LaunchFlow = "first" | "home";
 const KEYS = {
   onboardingCompletedAt: "onboarding.completedAt",
   language: "app.language",
+  disclaimerVersion: "disclaimer.acceptedVersion",
+  disclaimerAcceptedAt: "disclaimer.acceptedAt",
 } as const;
 
 /**
@@ -56,8 +58,19 @@ export function saveLanguage(language: AppLanguage) {
   preferences.set(KEYS.language, language);
 }
 
-/** Call from the last onboarding step (the disclaimer), once accepted. */
-export function completeOnboarding(now: Date = new Date()) {
+/**
+ * Bump when the disclaimer text changes in substance, so we know which
+ * version each user accepted (and can ask again later).
+ */
+export const DISCLAIMER_VERSION = 1;
+
+/**
+ * The last onboarding step: records which disclaimer was accepted, and when,
+ * then finishes onboarding.
+ */
+export function acceptDisclaimer(now: Date = new Date()) {
+  preferences.set(KEYS.disclaimerVersion, String(DISCLAIMER_VERSION));
+  preferences.set(KEYS.disclaimerAcceptedAt, now.toISOString());
   preferences.set(KEYS.onboardingCompletedAt, now.toISOString());
   setFlow("home");
 }
@@ -65,5 +78,7 @@ export function completeOnboarding(now: Date = new Date()) {
 /** Dev/QA only: back to the first-launch flow, keeping the chosen language. */
 export function resetOnboarding() {
   preferences.remove(KEYS.onboardingCompletedAt);
+  preferences.remove(KEYS.disclaimerVersion);
+  preferences.remove(KEYS.disclaimerAcceptedAt);
   setFlow("first");
 }

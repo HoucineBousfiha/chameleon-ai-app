@@ -9,6 +9,8 @@ export type BrandPalette = {
   ink: string;
   muted: string;
   surface: string;
+  sheet: string;
+  shadow: string;
   line: string;
   control: string;
   select: string;
