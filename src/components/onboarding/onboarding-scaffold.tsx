@@ -1,5 +1,5 @@
-import { router } from "expo-router";
-import { useState, type ReactNode } from "react";
+import { router, useFocusEffect } from "expo-router";
+import { useCallback, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -16,6 +16,10 @@ import { Reveal } from "@/components/splash/reveal";
 import { AppText } from "@/components/ui/app-text";
 import { ChevronBackIcon } from "@/components/ui/icons";
 import { useLanguage } from "@/i18n";
+import {
+  trackOnboardingStarted,
+  trackStepViewed,
+} from "@/lib/events/onboarding";
 import { usePalette } from "@/theme/use-palette";
 
 const H_PADDING = 30;
@@ -49,6 +53,15 @@ export function OnboardingScaffold({
 }: OnboardingScaffoldProps) {
   const insets = useSafeAreaInsets();
   const { interactive } = useIntro();
+
+  // Each intro screen is named like its illustration: "capture", "guide".
+  useFocusEffect(
+    useCallback(() => {
+      trackOnboardingStarted();
+      trackStepViewed(illustration);
+    }, [illustration]),
+  );
+
   const [slot, setSlot] = useState<{ width: number; height: number } | null>(
     null,
   );
@@ -148,7 +161,7 @@ function TopBar({ paddingTop }: { paddingTop: number }) {
     <View style={{ paddingTop }} className="flex-row items-start px-5">
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={t("onboarding.back")}
+        accessibilityLabel={t("common.back")}
         hitSlop={8}
         onPress={goBack}
         className="h-11 w-11 items-center justify-center rounded-full border border-line bg-surface active:opacity-80 dark:border-line-dark dark:bg-surface-dark"

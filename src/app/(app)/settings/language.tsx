@@ -1,0 +1,51 @@
+import { router } from "expo-router";
+import { useTranslation } from "react-i18next";
+import { ScrollView, View } from "react-native";
+
+import { ScreenHeader } from "@/components/navigation/screen-header";
+import { LanguageOption } from "@/components/onboarding/language-option";
+import { confirmLanguage, useLanguage } from "@/i18n";
+import { LANGUAGE_ORDER, type AppLanguage } from "@/i18n/languages";
+import { trackLanguageChanged } from "@/lib/events/settings";
+
+// Same options as the onboarding picker. A tap applies the language at once
+// (RTL included), saves it, and goes back to Settings.
+export default function SettingsLanguageScreen() {
+  const { t } = useTranslation();
+  const { language: current } = useLanguage();
+
+  const select = (language: AppLanguage) => {
+    trackLanguageChanged(current, language);
+    confirmLanguage(language);
+    router.back();
+  };
+
+  return (
+    <View className="flex-1 bg-canvas dark:bg-canvas-dark">
+      <ScreenHeader
+        title={t("settings.language")}
+        onBack={() => router.back()}
+      />
+      <ScrollView
+        contentInsetAdjustmentBehavior="automatic"
+        className="flex-1"
+        contentContainerStyle={{
+          paddingHorizontal: 16,
+          paddingTop: 4,
+          paddingBottom: 32,
+        }}
+      >
+        <View className="gap-3">
+          {LANGUAGE_ORDER.map((language) => (
+            <LanguageOption
+              key={language}
+              language={language}
+              selected={language === current}
+              onSelect={select}
+            />
+          ))}
+        </View>
+      </ScrollView>
+    </View>
+  );
+}

@@ -54,6 +54,16 @@ export function ChevronBackIcon({
   );
 }
 
+/** Points forward in the reading direction: right in LTR, left in RTL. */
+export function ChevronForwardIcon({
+  rtl,
+  ...props
+}: IconProps & { rtl: boolean }) {
+  return (
+    <LineIcon {...props} d="M9 5l7 7-7 7" strokeWidth={2.2} mirrored={rtl} />
+  );
+}
+
 export function CheckIcon({ size = 14, ...props }: IconProps) {
   return (
     <LineIcon

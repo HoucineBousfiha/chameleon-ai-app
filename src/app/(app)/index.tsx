@@ -1,59 +1,85 @@
-// PLACEHOLDER: the real Home (Record button, incident list, emergency strip)
-// comes in PLAN.md Phase 4. The header lockup is final: the every-launch splash lands in it.
+// Home (design/Home.png): the brand header (where the every-launch splash
+// lands), the Record button, the latest incidents from the device, and the
+// emergency numbers.
+import { router } from "expo-router";
 import { useTranslation } from "react-i18next";
-import { Pressable, View } from "react-native";
+import { Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { BrandLockup } from "@/components/brand/brand-lockup";
+import { EmergencyStrip } from "@/components/emergency/emergency-strip";
+import { RecordButton } from "@/components/home/record-button";
+import { IncidentRow } from "@/components/incidents/incident-row";
 import { OrganicBackground } from "@/components/splash/organic-background";
 import { Reveal } from "@/components/splash/reveal";
 import { AppText } from "@/components/ui/app-text";
-import { resetOnboarding } from "@/lib/launch/launch-flow";
+import { useIncidents } from "@/lib/incidents/repository";
+
+const RECENT_LIMIT = 3;
 
 export default function HomeScreen() {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
+  const { incidents } = useIncidents(RECENT_LIMIT);
 
   return (
     <View className="flex-1">
       <OrganicBackground flow="home" />
-      <View
-        className="flex-1 px-4"
-        style={{
-          paddingTop: insets.top + 6,
-          paddingBottom: insets.bottom + 16,
-        }}
-      >
+      <View className="px-4" style={{ paddingTop: insets.top + 6 }}>
         <View className="flex-row items-center py-1.5">
           <BrandLockup variant="horizontal" />
         </View>
-
-        <View className="flex-1 items-center justify-center">
-          <Reveal slot={0}>
-            <AppText
-              weight="semibold"
-              className="text-center text-[17px] text-muted dark:text-muted-dark"
-            >
-              {t("home.comingSoon")}
-            </AppText>
-          </Reveal>
-        </View>
-
-        {__DEV__ ? (
-          <Pressable
-            accessibilityRole="button"
-            onPress={resetOnboarding}
-            className="items-center py-3"
-          >
-            <AppText
-              weight="medium"
-              className="text-[15px] text-electric dark:text-electric-dark"
-            >
-              {t("home.resetOnboarding")}
-            </AppText>
-          </Pressable>
-        ) : null}
       </View>
+
+      {/* On iOS the first ScrollView clears the tab bar automatically. */}
+      <ScrollView
+        contentInsetAdjustmentBehavior="automatic"
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 24 }}
+      >
+        <Reveal slot={0}>
+          <View className="py-5">
+            <RecordButton />
+          </View>
+        </Reveal>
+
+        {incidents && incidents.length > 0 ? (
+          <Reveal slot={1}>
+            <View className="mb-6">
+              <View className="mb-2 flex-row items-center justify-between px-1">
+                <AppText
+                  weight="bold"
+                  accessibilityRole="header"
+                  className="text-[17px] text-ink dark:text-ink-dark"
+                >
+                  {t("home.recentTitle")}
+                </AppText>
+                <Pressable
+                  accessibilityRole="link"
+                  hitSlop={8}
+                  onPress={() => router.navigate("/incidents")}
+                >
+                  <AppText
+                    weight="semibold"
+                    className="text-[14px] text-electric dark:text-electric-dark"
+                  >
+                    {t("home.viewAll")}
+                  </AppText>
+                </Pressable>
+              </View>
+              <View className="gap-2">
+                {incidents.map((incident) => (
+                  <IncidentRow key={incident.id} incident={incident} />
+                ))}
+              </View>
+            </View>
+          </Reveal>
+        ) : null}
+
+        <Reveal slot={2}>
+          <EmergencyStrip screen="home" />
+        </Reveal>
+      </ScrollView>
     </View>
   );
 }

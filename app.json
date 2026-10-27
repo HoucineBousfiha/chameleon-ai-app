@@ -13,7 +13,10 @@
         "dark": "./assets/images/ios-icon-dark.png",
         "tinted": "./assets/images/ios-icon-tinted.png"
       },
-      "bundleIdentifier": "com.houcine-expo.chameleon-ai-app"
+      "bundleIdentifier": "com.houcine-expo.chameleon-ai-app",
+      "infoPlist": {
+        "CFBundleAllowMixedLocalizations": true
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -86,11 +89,23 @@
             "./assets/fonts/IBMPlexSansArabic-Bold.ttf"
           ]
         }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Chameleon AI uses the camera to record photos and videos of an incident as evidence. They stay on your phone.",
+          "microphonePermission": "Chameleon AI uses the microphone to record sound with your incident videos.",
+          "recordAudioAndroid": true
+        }
       ]
     ],
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "locales": {
+      "fr": "./languages/fr.json",
+      "ar": "./languages/ar.json"
     }
   }
 }

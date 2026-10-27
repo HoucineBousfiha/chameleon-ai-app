@@ -1,0 +1,151 @@
+// Every app event that goes to Inngest, shared by the app (sender) and the
+// server (/api/events validates against it, Inngest functions consume it).
+// No React Native imports here: the server bundle uses this file too.
+//
+// Events are anonymous: they carry an install ID generated on the phone,
+// never a name, email or account ID.
+
+import { EMERGENCY_SERVICES, type EmergencyService } from "@/lib/emergency";
+
+export const ONBOARDING_STEPS = [
+  "language",
+  "capture",
+  "guide",
+  "disclaimer",
+] as const;
+export type OnboardingStep = (typeof ONBOARDING_STEPS)[number];
+
+const LANGUAGES = ["en", "fr", "ar", "ary"] as const;
+type Language = (typeof LANGUAGES)[number];
+
+const EMERGENCY_SCREENS = ["home", "record"] as const;
+export type EmergencyScreen = (typeof EMERGENCY_SCREENS)[number];
+
+const EVIDENCE_KINDS = ["video", "photo"] as const;
+type EvidenceKind = (typeof EVIDENCE_KINDS)[number];
+
+const APPEARANCES = ["system", "light", "dark"] as const;
+type Appearance = (typeof APPEARANCES)[number];
+
+/** Payloads by event name. Every event also gets `installId` and `sentAt` (see AppEvent). */
+export type AppEventData = {
+  "app/onboarding.started": { language: Language; platform: string };
+  "app/onboarding.step-viewed": { step: OnboardingStep; language: Language };
+  "app/onboarding.language-confirmed": {
+    language: Language;
+    /** The device-suggested language, to see how often people change it. */
+    suggested: Language;
+  };
+  "app/onboarding.disclaimer-accepted": {
+    disclaimerVersion: number;
+    language: Language;
+  };
+  "app/onboarding.completed": {
+    language: Language;
+    disclaimerVersion: number;
+    /** Time from onboarding start to completion, or null if the start wasn't recorded. */
+    durationMs: number | null;
+  };
+  "app/settings.language-changed": { from: Language; to: Language };
+  "app/settings.appearance-changed": { from: Appearance; to: Appearance };
+  /** Sent right before the dialer opens. Which screen it came from. */
+  "app/emergency.call-started": {
+    service: EmergencyService;
+    screen: EmergencyScreen;
+  };
+  // Incident capture: metadata only, the files never leave the phone here.
+  "app/incident.draft-created": {
+    incidentId: string;
+    firstEvidence: EvidenceKind;
+  };
+  "app/incident.evidence-captured": {
+    incidentId: string;
+    kind: EvidenceKind;
+    sizeBytes: number;
+    durationMs: number | null;
+    hasAudio: boolean | null;
+  };
+};
+
+export type AppEventName = keyof AppEventData;
+
+export type AppEvent<N extends AppEventName = AppEventName> = {
+  /** Client-generated, so retries are deduplicated by Inngest. */
+  id: string;
+  name: N;
+  data: AppEventData[N] & { installId: string; sentAt: string };
+};
+
+const isLanguage = (v: unknown): v is Language =>
+  LANGUAGES.includes(v as Language);
+const isAppearance = (v: unknown): v is Appearance =>
+  APPEARANCES.includes(v as Appearance);
+const isEmergencyService = (v: unknown): v is EmergencyService =>
+  EMERGENCY_SERVICES.includes(v as EmergencyService);
+const isEvidenceKind = (v: unknown): v is EvidenceKind =>
+  EVIDENCE_KINDS.includes(v as EvidenceKind);
+const isId = (v: unknown): v is string =>
+  typeof v === "string" && /^[0-9a-f-]{36}$/i.test(v);
+const isStep = (v: unknown): v is OnboardingStep =>
+  ONBOARDING_STEPS.includes(v as OnboardingStep);
+const isNonNegInt = (v: unknown): v is number =>
+  typeof v === "number" && Number.isInteger(v) && v >= 0;
+
+// Runtime checks for each payload, used by /api/events: the endpoint is
+// public, so nothing outside this catalog gets through.
+const VALIDATORS: {
+  [N in AppEventName]: (data: Record<string, unknown>) => boolean;
+} = {
+  "app/onboarding.started": (d) =>
+    isLanguage(d.language) &&
+    typeof d.platform === "string" &&
+    d.platform.length <= 20,
+  "app/onboarding.step-viewed": (d) => isStep(d.step) && isLanguage(d.language),
+  "app/onboarding.language-confirmed": (d) =>
+    isLanguage(d.language) && isLanguage(d.suggested),
+  "app/onboarding.disclaimer-accepted": (d) =>
+    isNonNegInt(d.disclaimerVersion) && isLanguage(d.language),
+  "app/onboarding.completed": (d) =>
+    isLanguage(d.language) &&
+    isNonNegInt(d.disclaimerVersion) &&
+    (d.durationMs === null || isNonNegInt(d.durationMs)),
+  "app/settings.language-changed": (d) =>
+    isLanguage(d.from) && isLanguage(d.to),
+  "app/settings.appearance-changed": (d) =>
+    isAppearance(d.from) && isAppearance(d.to),
+  "app/emergency.call-started": (d) =>
+    isEmergencyService(d.service) &&
+    EMERGENCY_SCREENS.includes(d.screen as EmergencyScreen),
+  "app/incident.draft-created": (d) =>
+    isId(d.incidentId) && isEvidenceKind(d.firstEvidence),
+  "app/incident.evidence-captured": (d) =>
+    isId(d.incidentId) &&
+    isEvidenceKind(d.kind) &&
+    isNonNegInt(d.sizeBytes) &&
+    (d.durationMs === null || isNonNegInt(d.durationMs)) &&
+    (d.hasAudio === null || typeof d.hasAudio === "boolean"),
+};
+
+const ID_PATTERN = /^[0-9a-f-]{36}$/i;
+
+/** Validates an untrusted event from the app. Returns it typed, or null. */
+export function parseAppEvent(input: unknown): AppEvent | null {
+  if (typeof input !== "object" || input === null) return null;
+  const { id, name, data } = input as Record<string, unknown>;
+  if (typeof id !== "string" || !ID_PATTERN.test(id)) return null;
+  if (typeof name !== "string" || !(name in VALIDATORS)) return null;
+  if (typeof data !== "object" || data === null) return null;
+  const payload = data as Record<string, unknown>;
+  if (
+    typeof payload.installId !== "string" ||
+    !ID_PATTERN.test(payload.installId)
+  )
+    return null;
+  if (
+    typeof payload.sentAt !== "string" ||
+    Number.isNaN(Date.parse(payload.sentAt))
+  )
+    return null;
+  if (!VALIDATORS[name as AppEventName](payload)) return null;
+  return input as AppEvent;
+}

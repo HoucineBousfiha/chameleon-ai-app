@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
@@ -6,6 +7,10 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppText } from "@/components/ui/app-text";
 import { ShieldIcon } from "@/components/ui/icons";
 import { SlideToConfirm } from "@/components/ui/slide-to-confirm";
+import {
+  trackOnboardingFinished,
+  trackStepViewed,
+} from "@/lib/events/onboarding";
 import { acceptDisclaimer } from "@/lib/launch/launch-flow";
 import { usePalette } from "@/theme/use-palette";
 
@@ -16,6 +21,10 @@ export default function DisclaimerSheet() {
   const { t } = useTranslation();
   const { palette } = usePalette();
   const insets = useSafeAreaInsets();
+
+  useEffect(() => {
+    trackStepViewed("disclaimer");
+  }, []);
 
   const points = [
     t("onboarding.guide.notLegalAdvice"),
@@ -70,7 +79,11 @@ export default function DisclaimerSheet() {
             label={t("onboarding.guide.accept")}
             hint={t("onboarding.guide.slideHint")}
             accessibilityHint={t("onboarding.guide.acceptA11yHint")}
-            onConfirm={() => acceptDisclaimer()}
+            onConfirm={() => {
+              // Queue the events first: accepting unmounts onboarding.
+              trackOnboardingFinished();
+              acceptDisclaimer();
+            }}
           />
         </View>
       </View>

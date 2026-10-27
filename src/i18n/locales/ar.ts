@@ -3,10 +3,14 @@ import type { Translation } from "./en";
 
 export const ar: Translation = {
   brand: {
+    // Kept in Latin script in every language (decision: no Arabic wordmark in v1).
+    name: "Chameleon AI",
     a11yLabel: "شاميليون AI، دليل الحوادث",
   },
-  onboarding: {
+  common: {
     back: "رجوع",
+  },
+  onboarding: {
     step: "الخطوة {{current}} من {{total}}",
     next: "التالي",
     language: {
@@ -39,7 +43,75 @@ export const ar: Translation = {
     },
   },
   home: {
-    comingSoon: "الصفحة الرئيسية قادمة قريبًا.",
-    resetOnboarding: "إعادة ضبط التهيئة (للمطورين)",
+    recordTitle: "سجّل حادثًا",
+    recordModes: "فيديو • صورة",
+    recordHint: "يفتح الكاميرا لتسجيل الأدلة",
+    recentTitle: "حوادثك الأخيرة",
+    viewAll: "عرض الكل",
+  },
+  incident: {
+    untitled: "حادث بلا عنوان",
+    statusDraft: "مسودة",
+    videos: "فيديوهات: {{count}}",
+    photos: "صور: {{count}}",
+  },
+  record: {
+    close: "إغلاق",
+    modeVideo: "فيديو",
+    modePhoto: "صورة",
+    flipCamera: "تبديل الكاميرا",
+    lightOn: "تشغيل الضوء",
+    lightOff: "إطفاء الضوء",
+    startRecording: "بدء التسجيل",
+    stopRecording: "إيقاف التسجيل",
+    takePhoto: "التقاط صورة",
+    done: "تم",
+    saving: "جارٍ الحفظ…",
+    saved: "تم الحفظ",
+    saveFailed: "تعذّر حفظ هذا التسجيل. حاول مرة أخرى.",
+    noSound: "بدون صوت",
+    elapsed: "جارٍ التسجيل، {{time}}",
+    permissionTitle: "اسمح بالوصول إلى الكاميرا",
+    permissionBody:
+      "لتسجيل حادث، يحتاج Chameleon AI إلى الكاميرا، وإلى الميكروفون لتسجيل الصوت. يبقى كل شيء على هاتفك.",
+    permissionAllow: "متابعة",
+    permissionDeniedTitle: "الوصول إلى الكاميرا متوقف",
+    permissionDeniedBody:
+      "فعّل وصول Chameleon AI إلى الكاميرا من الإعدادات لتسجيل حادث.",
+    openSettings: "فتح الإعدادات",
+  },
+  tabs: {
+    home: "الرئيسية",
+    incidents: "الحوادث",
+    settings: "الإعدادات",
+  },
+  incidents: {
+    title: "الحوادث",
+    emptyTitle: "لا توجد حوادث بعد",
+    emptyBody: "ستظهر هنا الحوادث التي تسجّلها، حتى دون اتصال.",
+  },
+  emergency: {
+    title: "أرقام الطوارئ",
+    police: "الشرطة",
+    gendarmerie: "الدرك",
+    ambulance: "الإسعاف",
+    fire: "الوقاية المدنية",
+    callA11y: "اتصل بـ{{service}}، {{number}}",
+    cannotCallTitle: "تعذّر الاتصال",
+    cannotCallBody:
+      "لا يمكن لهذا الجهاز إجراء مكالمات. اتصل بالرقم {{number}} من هاتف.",
+  },
+  settings: {
+    title: "الإعدادات",
+    preferences: "التفضيلات",
+    language: "اللغة",
+    appearance: "المظهر",
+    appearanceSystem: "النظام",
+    appearanceLight: "فاتح",
+    appearanceDark: "داكن",
+    about: "حول التطبيق",
+    version: "الإصدار {{version}}",
+    developer: "المطوّر",
+    resetOnboarding: "إعادة ضبط التهيئة",
   },
 };

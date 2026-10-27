@@ -3,6 +3,8 @@
 > *Capture the moment. We'll guide you.*
 >
 > How to use this file: we work through the checklist one task at a time. A task is ticked `[x]` only after you confirm it's done. We don't move to the next task without asking.
+>
+> **No demo content.** A screen, row or button ships only when its frontend and backend both work. No placeholder data, previews, fake states or "coming soon" entries: a feature that depends on something unbuilt waits for that dependency.
 
 **Stack:** Expo SDK 58 (RN 0.88, React 19.3, Expo Router) · npm · Clerk · Neon (Postgres) · Sentry · Inngest · ImageKit · Gemini (paid tier) · RevenueCat (Test Store) · Resend · CodeRabbit
 
@@ -48,6 +50,24 @@
 - [ ] Home: big **Record Incident** button + incident list
 - [ ] Permanent **emergency strip** (19 / 177 / 15 / 150, tap to call) on Home and Record
 - [ ] Settings screen (language, Wi-Fi-only video, account, delete account)
+
+### Phase 4b — First launch: follow-ups
+> From the first-launch review. Decided: the logo stays the Latin "Chameleon AI" wordmark in Arabic and Darija too (no Arabic wordmark for v1).
+- [ ] Inngest event per onboarding action: started, step viewed, language confirmed, disclaimer accepted, completed (anonymous install ID, offline queue)
+- [ ] Emergency access during onboarding: a small "Emergency? Call 19" action on every onboarding screen
+- [ ] Record from a quick action before onboarding is finished: record first, show the disclaimer before the draft is saved
+- [ ] Disclaimer version bump: existing users see only the new disclaimer sheet, not the whole onboarding
+- [ ] At first sign-in, copy the disclaimer acceptance (version + time) to the account (`users.disclaimer_version`, `users.disclaimer_accepted_at`)
+- [ ] Language picker in Settings, reusing the onboarding picker
+- [ ] Legal review of the disclaimer text; native review of the MSA and Darija strings
+
+#### Sign-in rules (proposed, to confirm before Phase 3)
+- Record first, sign in to analyze: anything on the phone needs no account; anything that touches the server does.
+- The "Sign in to analyze" sheet says why, and analysis starts by itself after sign-in (no second tap). Cancelling keeps the draft untouched.
+- After sign-in, upload only the incident being analyzed. Other drafts stay on the phone.
+- Offline "Analyze": queue it and run it when back online (the first sign-in itself needs a connection).
+- Sign-out and account deletion ask whether to keep or remove local drafts on this phone.
+- Sign-in entry points: the Analyze sheet, Settings → Account, the paywall. Apple sign-in on iOS only.
 
 ### Phase 5 — Capture & local drafts
 - [ ] Camera: video (default, 60s free / 5 min Pro) + photo toggle
@@ -200,7 +220,7 @@ Ongoing chat per incident (v2-ready data model), web app, public share links, da
 1. Permanent emergency strip; AI-detected danger moves it to the top of the report.
 2. Drizzle ORM + Neon serverless driver.
 3. Local drafts in the app sandbox (expo-file-system + expo-sqlite), with OS-level encryption.
-4. expo-localization + i18next; switching LTR ↔ RTL reloads the app.
+4. expo-localization + i18next; switching LTR ↔ RTL applies live (Expo Router `LocaleProvider` + root `direction`), no reload.
 5. Video compressed to 720p.
 6. Pro pricing / product IDs decided later; paywall driven by RevenueCat offerings.
 7. Free-tier limits kept in server config, so they can be tuned without a release.

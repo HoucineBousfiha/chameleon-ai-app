@@ -21,6 +21,11 @@ const light = {
   // Unselected controls (radio rings, switches off).
   control: "#C5D0E0",
   select: "rgba(2, 70, 241, 0.07)",
+  // Destructive actions (delete account).
+  danger: "#D92D20",
+  // Over the live camera image: identical in both themes.
+  camera: "#000000",
+  scrim: "rgba(0, 0, 0, 0.42)",
   branch: "#C5D0E0",
   wordmark: "#0B1A3A",
   tagline: "#0246F1",
@@ -47,6 +52,9 @@ const dark = {
   line: "#22305A",
   control: "#3A4A75",
   select: "rgba(47, 107, 255, 0.16)",
+  danger: "#FF6B5E",
+  camera: "#000000",
+  scrim: "rgba(0, 0, 0, 0.42)",
   branch: "#1A2644",
   wordmark: "#FFFFFF",
   tagline: "#8FB0FF",

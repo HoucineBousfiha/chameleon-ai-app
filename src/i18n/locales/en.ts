@@ -3,10 +3,14 @@
 
 export const en = {
   brand: {
+    // Kept in Latin script in every language (decision: no Arabic wordmark in v1).
+    name: "Chameleon AI",
     a11yLabel: "Chameleon AI, Incident Guide",
   },
-  onboarding: {
+  common: {
     back: "Back",
+  },
+  onboarding: {
     step: "Step {{current}} of {{total}}",
     next: "Next",
     language: {
@@ -40,8 +44,76 @@ export const en = {
     },
   },
   home: {
-    comingSoon: "Home is on its way.",
-    resetOnboarding: "Reset onboarding (dev)",
+    recordTitle: "Record Incident",
+    recordModes: "Video • Photo",
+    recordHint: "Opens the camera to record evidence",
+    recentTitle: "Your recent incidents",
+    viewAll: "View all",
+  },
+  incident: {
+    untitled: "Untitled incident",
+    statusDraft: "Draft",
+    videos: "Videos: {{count}}",
+    photos: "Photos: {{count}}",
+  },
+  record: {
+    close: "Close",
+    modeVideo: "Video",
+    modePhoto: "Photo",
+    flipCamera: "Switch camera",
+    lightOn: "Turn light on",
+    lightOff: "Turn light off",
+    startRecording: "Start recording",
+    stopRecording: "Stop recording",
+    takePhoto: "Take photo",
+    done: "Done",
+    saving: "Saving…",
+    saved: "Saved",
+    saveFailed: "Couldn’t save this capture. Please try again.",
+    noSound: "No sound",
+    elapsed: "Recording, {{time}}",
+    permissionTitle: "Allow camera access",
+    permissionBody:
+      "To record an incident, Chameleon AI needs your camera, and your microphone for sound. Everything stays on your phone.",
+    permissionAllow: "Continue",
+    permissionDeniedTitle: "Camera access is off",
+    permissionDeniedBody:
+      "Turn on camera access for Chameleon AI in Settings to record an incident.",
+    openSettings: "Open Settings",
+  },
+  tabs: {
+    home: "Home",
+    incidents: "Incidents",
+    settings: "Settings",
+  },
+  incidents: {
+    title: "Incidents",
+    emptyTitle: "No incidents yet",
+    emptyBody: "Incidents you record will appear here, even offline.",
+  },
+  emergency: {
+    title: "Emergency numbers",
+    police: "Police",
+    gendarmerie: "Gendarmerie",
+    ambulance: "Ambulance",
+    fire: "Fire & rescue",
+    callA11y: "Call {{service}}, {{number}}",
+    cannotCallTitle: "Can’t place calls",
+    cannotCallBody:
+      "This device can’t make phone calls. Dial {{number}} from a phone.",
+  },
+  settings: {
+    title: "Settings",
+    preferences: "Preferences",
+    language: "Language",
+    appearance: "Appearance",
+    appearanceSystem: "System",
+    appearanceLight: "Light",
+    appearanceDark: "Dark",
+    about: "About",
+    version: "Version {{version}}",
+    developer: "Developer",
+    resetOnboarding: "Reset onboarding",
   },
 };
 

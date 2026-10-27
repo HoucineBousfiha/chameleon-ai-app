@@ -1,0 +1,55 @@
+import { openDatabaseSync } from "expo-sqlite";
+
+// The on-device database: incidents and their evidence, available offline
+// and without an account (PLAN.md Phase 5). Evidence files live in the app's
+// document directory; rows store paths relative to it, because the absolute
+// container path changes across app updates on iOS.
+
+export const db = openDatabaseSync("chameleon.db");
+
+// Each entry upgrades the schema by one version. Append, never edit.
+const MIGRATIONS: string[] = [
+  `
+  CREATE TABLE incidents (
+    id TEXT PRIMARY KEY NOT NULL,
+    status TEXT NOT NULL DEFAULT 'draft',
+    type TEXT,
+    title TEXT,
+    occurred_at TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );
+  CREATE TABLE evidence_items (
+    id TEXT PRIMARY KEY NOT NULL,
+    incident_id TEXT NOT NULL REFERENCES incidents(id) ON DELETE CASCADE,
+    kind TEXT NOT NULL CHECK (kind IN ('video', 'photo')),
+    path TEXT NOT NULL,
+    mime TEXT NOT NULL,
+    size_bytes INTEGER NOT NULL,
+    duration_ms INTEGER,
+    width INTEGER,
+    height INTEGER,
+    has_audio INTEGER,
+    sha256 TEXT NOT NULL,
+    captured_at TEXT NOT NULL,
+    upload_status TEXT NOT NULL DEFAULT 'local'
+  );
+  CREATE INDEX evidence_items_incident ON evidence_items (incident_id);
+  CREATE INDEX incidents_updated ON incidents (updated_at DESC);
+  `,
+];
+
+function migrate() {
+  db.execSync("PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;");
+  const current =
+    db.getFirstSync<{ user_version: number }>("PRAGMA user_version")
+      ?.user_version ?? 0;
+  for (let version = current; version < MIGRATIONS.length; version++) {
+    db.withTransactionSync(() => {
+      db.execSync(MIGRATIONS[version]);
+      db.execSync(`PRAGMA user_version = ${version + 1}`);
+    });
+  }
+}
+
+migrate();

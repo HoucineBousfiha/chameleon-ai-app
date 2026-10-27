@@ -4,6 +4,7 @@
 import { useSyncExternalStore } from "react";
 
 import { isAppLanguage, type AppLanguage } from "@/i18n/languages";
+import { DISCLAIMER_VERSION } from "@/lib/disclaimer";
 import { preferences } from "@/lib/storage";
 
 export type LaunchFlow = "first" | "home";
@@ -13,6 +14,7 @@ const KEYS = {
   language: "app.language",
   disclaimerVersion: "disclaimer.acceptedVersion",
   disclaimerAcceptedAt: "disclaimer.acceptedAt",
+  onboardingStartedAt: "onboarding.startedAt",
 } as const;
 
 /**
@@ -59,12 +61,6 @@ export function saveLanguage(language: AppLanguage) {
 }
 
 /**
- * Bump when the disclaimer text changes in substance, so we know which
- * version each user accepted (and can ask again later).
- */
-export const DISCLAIMER_VERSION = 1;
-
-/**
  * The last onboarding step: records which disclaimer was accepted, and when,
  * then finishes onboarding.
  */
@@ -75,10 +71,29 @@ export function acceptDisclaimer(now: Date = new Date()) {
   setFlow("home");
 }
 
+/**
+ * Records when onboarding first started on this install. Returns true the
+ * first time only, so the "started" event is sent once.
+ */
+export function markOnboardingStarted(now: Date = new Date()): boolean {
+  if (preferences.get(KEYS.onboardingStartedAt)) return false;
+  preferences.set(KEYS.onboardingStartedAt, now.toISOString());
+  return true;
+}
+
+/** ms since onboarding started, or null if the start wasn't recorded. */
+export function onboardingElapsedMs(now: Date = new Date()): number | null {
+  const startedAt = Date.parse(preferences.get(KEYS.onboardingStartedAt) ?? "");
+  return Number.isNaN(startedAt)
+    ? null
+    : Math.max(0, now.getTime() - startedAt);
+}
+
 /** Dev/QA only: back to the first-launch flow, keeping the chosen language. */
 export function resetOnboarding() {
   preferences.remove(KEYS.onboardingCompletedAt);
   preferences.remove(KEYS.disclaimerVersion);
   preferences.remove(KEYS.disclaimerAcceptedAt);
+  preferences.remove(KEYS.onboardingStartedAt);
   setFlow("first");
 }

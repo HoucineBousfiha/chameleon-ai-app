@@ -14,6 +14,9 @@ export type BrandPalette = {
   line: string;
   control: string;
   select: string;
+  danger: string;
+  camera: string;
+  scrim: string;
   branch: string;
   wordmark: string;
   tagline: string;

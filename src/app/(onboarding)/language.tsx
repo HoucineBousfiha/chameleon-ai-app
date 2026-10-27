@@ -1,5 +1,5 @@
-import { router } from "expo-router";
-import { useEffect, useState } from "react";
+import { router, useFocusEffect } from "expo-router";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -14,6 +14,11 @@ import { AppText } from "@/components/ui/app-text";
 import { PrimaryButton } from "@/components/ui/primary-button";
 import { confirmLanguage, previewLanguage, useLanguage } from "@/i18n";
 import { LANGUAGE_ORDER, type AppLanguage } from "@/i18n/languages";
+import {
+  trackLanguageConfirmed,
+  trackOnboardingStarted,
+  trackStepViewed,
+} from "@/lib/events/onboarding";
 import { usePalette } from "@/theme/use-palette";
 
 // Reveal order, top to bottom, after the lockup has formed.
@@ -32,6 +37,15 @@ export default function LanguageScreen() {
   // previews it live, RTL included; Continue saves it.
   const { language: current } = useLanguage();
   const [selected, setSelected] = useState<AppLanguage>(current);
+  // What we suggested before the user touched anything.
+  const [suggested] = useState<AppLanguage>(current);
+
+  useFocusEffect(
+    useCallback(() => {
+      trackOnboardingStarted();
+      trackStepViewed("language");
+    }, []),
+  );
 
   // The next screens' illustrations download while the user picks.
   const { scheme } = usePalette();
@@ -46,6 +60,7 @@ export default function LanguageScreen() {
 
   const onContinue = () => {
     confirmLanguage(selected);
+    trackLanguageConfirmed(selected, suggested);
     router.push("/capture");
   };
 

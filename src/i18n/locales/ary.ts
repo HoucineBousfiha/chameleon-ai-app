@@ -3,10 +3,14 @@ import type { Translation } from "./en";
 
 export const ary: Translation = {
   brand: {
+    // Kept in Latin script in every language (decision: no Arabic wordmark in v1).
+    name: "Chameleon AI",
     a11yLabel: "شاميليون AI، دليل الحوادث",
   },
-  onboarding: {
+  common: {
     back: "رجع",
+  },
+  onboarding: {
     step: "الخطوة {{current}} من {{total}}",
     next: "التالي",
     language: {
@@ -40,7 +44,74 @@ export const ary: Translation = {
     },
   },
   home: {
-    comingSoon: "الصفحة الرئيسية جاية قريب.",
-    resetOnboarding: "رجّع الإعداد من الأول (للمطورين)",
+    recordTitle: "سجّل حادثة",
+    recordModes: "فيديو • تصويرة",
+    recordHint: "كيحلّ الكاميرا باش تسجّل الأدلة",
+    recentTitle: "الحوادث الأخيرة ديالك",
+    viewAll: "شوف كلشي",
+  },
+  incident: {
+    untitled: "حادثة بلا عنوان",
+    statusDraft: "مسودة",
+    videos: "فيديوات: {{count}}",
+    photos: "تصاور: {{count}}",
+  },
+  record: {
+    close: "سدّ",
+    modeVideo: "فيديو",
+    modePhoto: "تصويرة",
+    flipCamera: "بدّل الكاميرا",
+    lightOn: "شعل الضو",
+    lightOff: "طفي الضو",
+    startRecording: "بدا التسجيل",
+    stopRecording: "وقّف التسجيل",
+    takePhoto: "صوّر",
+    done: "صافي",
+    saving: "كيتحفظ…",
+    saved: "تحفظ",
+    saveFailed: "ما قدرناش نحفظو هاد التسجيل. عاود جرّب.",
+    noSound: "بلا صوت",
+    elapsed: "كيسجّل، {{time}}",
+    permissionTitle: "خلّي التطبيق يستعمل الكاميرا",
+    permissionBody:
+      "باش تسجّل حادثة، Chameleon AI محتاج الكاميرا، والميكرو باش يتسجّل الصوت. كلشي كيبقى عندك فالتيليفون.",
+    permissionAllow: "كمّل",
+    permissionDeniedTitle: "الكاميرا مسدودة",
+    permissionDeniedBody:
+      "حلّ الكاميرا لـ Chameleon AI من الإعدادات باش تسجّل حادثة.",
+    openSettings: "حلّ الإعدادات",
+  },
+  tabs: {
+    home: "الرئيسية",
+    incidents: "الحوادث",
+    settings: "الإعدادات",
+  },
+  incidents: {
+    title: "الحوادث",
+    emptyTitle: "ما كاين حتى حادثة دابا",
+    emptyBody: "الحوادث اللي كتسجّل غادي يبانو هنا، حتى بلا أنترنيت.",
+  },
+  emergency: {
+    title: "نمرات الطوارئ",
+    police: "البوليس",
+    gendarmerie: "الجدارمية",
+    ambulance: "الإسعاف",
+    fire: "الوقاية المدنية",
+    callA11y: "عيّط لـ{{service}}، {{number}}",
+    cannotCallTitle: "ما يمكنش تعيّط",
+    cannotCallBody: "هاد الجهاز ما كيعيّطش. عيّط لـ {{number}} من شي تيليفون.",
+  },
+  settings: {
+    title: "الإعدادات",
+    preferences: "التفضيلات",
+    language: "اللغة",
+    appearance: "الشكل",
+    appearanceSystem: "بحال التيليفون",
+    appearanceLight: "فاتح",
+    appearanceDark: "غامق",
+    about: "على التطبيق",
+    version: "النسخة {{version}}",
+    developer: "المطوّر",
+    resetOnboarding: "رجّع الإعداد من الأول",
   },
 };

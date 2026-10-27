@@ -25,6 +25,8 @@ module.exports = {
         line: token("line"),
         control: token("control"),
         select: token("select"),
+        danger: token("danger"),
+        scrim: token("scrim"),
       },
       // Font families are picked per script by <AppText>; see src/theme/typography.ts.
     },

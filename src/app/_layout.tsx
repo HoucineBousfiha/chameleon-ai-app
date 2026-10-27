@@ -10,6 +10,8 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { IntroProvider } from "@/components/splash/intro";
 // Importing @/i18n initialises i18next synchronously, so the first frame has the right language.
 import { useLanguage } from "@/i18n";
+// Applies the saved Appearance setting (light / dark / system) before the first frame.
+import "@/theme/appearance";
 import { getSavedLanguage, useLaunchFlow } from "@/lib/launch/launch-flow";
 import { usePalette } from "@/theme/use-palette";
 
@@ -44,6 +46,15 @@ function RootLayout() {
               redirectTo={getSavedLanguage() ? "/capture" : "/language"}
             >
               <Stack.Screen name="(app)" />
+              {/* Above the tabs, so the camera is full screen with no tab bar. */}
+              <Stack.Screen
+                name="record"
+                options={{
+                  presentation: "fullScreenModal",
+                  animation: "slide_from_bottom",
+                  contentStyle: { backgroundColor: palette.camera },
+                }}
+              />
             </Stack.Protected>
           </Stack>
         </GestureHandlerRootView>
