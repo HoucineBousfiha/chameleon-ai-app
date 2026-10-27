@@ -8,6 +8,9 @@ export const ar: Translation = {
     a11yLabel: "شاميليون AI، دليل الحوادث",
   },
   common: {
+    cancel: "إلغاء",
+    delete: "حذف",
+    openSettings: "فتح الإعدادات",
     back: "رجوع",
   },
   onboarding: {
@@ -50,6 +53,15 @@ export const ar: Translation = {
     viewAll: "عرض الكل",
   },
   incident: {
+    types: {
+      accident: "حادث سير",
+      theft: "سرقة",
+      scam: "احتيال / نصب",
+      harassment: "تحرّش",
+      dispute: "نزاع",
+      property_damage: "أضرار مادية",
+      other: "غير متأكد / أخرى",
+    },
     untitled: "حادث بلا عنوان",
     statusDraft: "مسودة",
     videos: "فيديوهات: {{count}}",
@@ -79,6 +91,74 @@ export const ar: Translation = {
     permissionDeniedBody:
       "فعّل وصول Chameleon AI إلى الكاميرا من الإعدادات لتسجيل حادث.",
     openSettings: "فتح الإعدادات",
+  },
+  details: {
+    title: "أضف التفاصيل",
+    notFound: "هذا الحادث لم يعد موجودًا.",
+    media: {
+      play: "تشغيل الفيديو",
+      viewPhoto: "عرض الصورة",
+      edit: "تعديل",
+      add: "أضف صورًا أو فيديوهات",
+      position: "{{current}} من {{total}}",
+    },
+    voice: {
+      title: "أضف ملاحظة صوتية",
+      record: "سجّل ملاحظة صوتية",
+      hint: "انقر للتسجيل، حتى دقيقتين",
+      stop: "إيقاف التسجيل",
+      play: "تشغيل الملاحظة الصوتية",
+      pause: "إيقاف مؤقت",
+      remove: "حذف الملاحظة الصوتية",
+      removeTitle: "حذف هذه الملاحظة الصوتية؟",
+      removeBody: "ستُحذف من هذا الهاتف.",
+      recording: "جارٍ التسجيل، {{time}}",
+      permissionTitle: "الوصول إلى الميكروفون متوقف",
+      permissionBody:
+        "فعّل وصول Chameleon AI إلى الميكروفون من الإعدادات لإضافة ملاحظة صوتية.",
+      saveFailed: "تعذّر حفظ الملاحظة الصوتية. حاول مرة أخرى.",
+    },
+    description: {
+      title: "أو اكتب وصفًا قصيرًا",
+      placeholder: "ماذا حدث؟ ومن كان طرفًا فيه؟",
+      label: "الوصف",
+      counter: "{{count}}/{{max}}",
+    },
+    type: {
+      title: "نوع الحادث",
+    },
+    location: {
+      title: "الموقع",
+      automatic: "(تلقائي)",
+      add: "أضف مكان وقوع الحادث",
+      locating: "جارٍ تحديد موقعك…",
+      update: "استخدم موقعي الحالي",
+      remove: "إزالة الموقع",
+      unavailable: "تعذّر تحديد موقعك. تأكد من تفعيل خدمات الموقع.",
+      permissionTitle: "الوصول إلى الموقع متوقف",
+      permissionBody:
+        "فعّل وصول Chameleon AI إلى الموقع من الإعدادات لإضافة مكان الحادث.",
+      optionsTitle: "الموقع",
+    },
+    remove: {
+      button: "حذف المسودة",
+      title: "حذف هذه المسودة؟",
+      body: "ستُحذف فيديوهاتها وصورها وملاحظتها الصوتية من هذا الهاتف. لا يمكن التراجع عن ذلك.",
+      failed: "تعذّر حذف المسودة. حاول مرة أخرى.",
+    },
+    saveFailed: "تعذّر حفظ التعديل. حاول مرة أخرى.",
+  },
+  evidence: {
+    title: "الأدلة",
+    video: "فيديو",
+    photo: "صورة",
+    add: "أضف صورًا أو فيديوهات",
+    empty: "لا توجد صور أو فيديوهات بعد.",
+    removeTitle: "حذف هذا العنصر؟",
+    removeBody: "سيُحذف من هذا الهاتف. لا يمكن التراجع عن ذلك.",
+  },
+  viewer: {
+    close: "إغلاق",
   },
   tabs: {
     home: "الرئيسية",

@@ -94,8 +94,22 @@
         "expo-camera",
         {
           "cameraPermission": "Chameleon AI uses the camera to record photos and videos of an incident as evidence. They stay on your phone.",
-          "microphonePermission": "Chameleon AI uses the microphone to record sound with your incident videos.",
+          "microphonePermission": "Chameleon AI uses the microphone to record sound with your incident videos and voice notes.",
           "recordAudioAndroid": true
+        }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Chameleon AI uses the microphone to record sound with your incident videos and voice notes.",
+          "recordAudioAndroid": true
+        }
+      ],
+      "expo-video",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Chameleon AI uses your location to note where an incident happened. It stays on your phone unless you choose to analyze the incident."
         }
       ]
     ],

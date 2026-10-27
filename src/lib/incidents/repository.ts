@@ -2,29 +2,79 @@ import { Directory, File, Paths } from "expo-file-system";
 import { useCallback, useEffect, useState } from "react";
 
 import { db } from "@/lib/db/database";
+import {
+  DESCRIPTION_MAX_LENGTH,
+  isIncidentType,
+  type EvidenceKind,
+  type IncidentField,
+  type IncidentType,
+} from "@/lib/incidents/model";
 import { uuid } from "@/lib/uuid";
 
-// Incidents and their evidence, stored on the device. A capture becomes
-// evidence in three steps: move the camera's temp file into the app's
-// private storage, fingerprint it (SHA-256), then record it in SQLite in one
-// transaction. If any step fails the file is removed, so storage and
-// database never disagree.
+// Incidents and their evidence, stored on the device: the source of truth.
+// Rules that keep storage and database in step:
+// - a file is moved into place and fingerprinted (SHA-256) before its row is
+//   written, and deleted again if the write fails;
+// - a file is deleted only after the transaction removing its row commits;
+// - anything a crash leaves behind is cleaned by sweepOrphanFiles().
 
-export type EvidenceKind = "video" | "photo";
+export type { EvidenceKind, IncidentType };
 export type IncidentStatus = "draft";
+
+export type IncidentLocation = {
+  latitude: number;
+  longitude: number;
+  accuracyM: number | null;
+  address: string | null;
+  city: string | null;
+  locatedAt: string;
+};
 
 export type IncidentSummary = {
   id: string;
   status: IncidentStatus;
-  title: string | null;
+  type: IncidentType | null;
+  city: string | null;
   occurredAt: string;
   updatedAt: string;
   videoCount: number;
   photoCount: number;
+  voiceCount: number;
+};
+
+export type Evidence = {
+  id: string;
+  kind: EvidenceKind;
+  /** Absolute file URI, resolved for this install. */
+  uri: string;
+  mime: string;
+  sizeBytes: number;
+  durationMs: number | null;
+  width: number | null;
+  height: number | null;
+  hasAudio: boolean | null;
+  /** Voice notes: normalised levels (0–1) for drawing the waveform. */
+  waveform: number[] | null;
+  sha256: string;
+  capturedAt: string;
+};
+
+export type IncidentDetail = {
+  id: string;
+  status: IncidentStatus;
+  type: IncidentType | null;
+  description: string | null;
+  location: IncidentLocation | null;
+  occurredAt: string;
+  updatedAt: string;
+  revision: number;
+  /** Videos and photos, oldest first. */
+  media: Evidence[];
+  voiceNote: Evidence | null;
 };
 
 export type Capture = {
-  /** Temporary file from the camera (cache directory). */
+  /** Temporary file from the camera or recorder (cache directory). */
   uri: string;
   kind: EvidenceKind;
   capturedAt: Date;
@@ -33,6 +83,7 @@ export type Capture = {
   height?: number | null;
   /** Video only: false when recorded without microphone access. */
   hasAudio?: boolean | null;
+  waveform?: number[] | null;
 };
 
 export type SavedEvidence = {
@@ -41,9 +92,13 @@ export type SavedEvidence = {
   isNewIncident: boolean;
   sizeBytes: number;
   sha256: string;
+  /** A voice note replaces the previous one; its id, if there was one. */
+  replacedEvidenceId: string | null;
 };
 
 const ROOT = "incidents";
+// Younger files may belong to a save still in progress: never sweep them.
+const ORPHAN_MIN_AGE_MS = 10 * 60 * 1000;
 
 const MIME: Record<string, string> = {
   mov: "video/quicktime",
@@ -52,29 +107,61 @@ const MIME: Record<string, string> = {
   jpeg: "image/jpeg",
   heic: "image/heic",
   png: "image/png",
+  m4a: "audio/mp4",
+  aac: "audio/aac",
+  "3gp": "audio/3gpp",
 };
 
 function evidenceDir(incidentId: string) {
   return new Directory(Paths.document, ROOT, incidentId);
 }
 
-/** Absolute URI of a stored evidence file, from its relative path. */
-export function evidenceUri(path: string) {
-  return new File(Paths.document, path).uri;
+function deleteFileQuietly(path: string) {
+  try {
+    const file = new File(Paths.document, path);
+    if (file.exists) file.delete();
+  } catch {
+    // Left for sweepOrphanFiles().
+  }
 }
 
-// --- change notifications, so lists refresh after a save -----------------
+// --- change notifications, so screens refresh after any write --------------
 
 const listeners = new Set<() => void>();
 function notify() {
   listeners.forEach((listener) => listener());
 }
 
+/** `value` is undefined until the first result arrives. */
+function useLiveQuery<T>(query: () => Promise<T>) {
+  const [value, setValue] = useState<T | undefined>(undefined);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    const run = () => {
+      query().then(
+        (result) => alive && (setValue(result), setFailed(false)),
+        () => alive && setFailed(true),
+      );
+    };
+    run();
+    listeners.add(run);
+    return () => {
+      alive = false;
+      listeners.delete(run);
+    };
+  }, [query]);
+
+  return { value, failed };
+}
+
 // --- writes ----------------------------------------------------------------
 
 /**
- * Saves one capture as evidence. With `incidentId` null, a new draft
- * incident is created for it (the first capture of a recording session).
+ * Saves one capture as evidence. With `incidentId` null, a new draft is
+ * created for it (the first capture of a recording session). A voice note
+ * replaces the incident's previous one.
  */
 export async function saveCapture(
   incidentId: string | null,
@@ -91,6 +178,7 @@ export async function saveCapture(
   const target = new File(dir, `${evidenceId}.${extension}`);
 
   await source.move(target);
+  let replaced: { id: string; path: string } | null = null;
   try {
     const sha256 = await target.digest("SHA-256");
     const sizeBytes = target.size;
@@ -108,34 +196,57 @@ export async function saveCapture(
           now,
         );
       } else {
-        await txn.runAsync(
-          "UPDATE incidents SET updated_at = ? WHERE id = ?",
+        const result = await txn.runAsync(
+          "UPDATE incidents SET updated_at = ?, revision = revision + 1 WHERE id = ?",
           now,
           id,
         );
+        if (result.changes === 0) throw new Error(`Incident ${id} not found`);
+      }
+      if (capture.kind === "voice") {
+        replaced = await txn.getFirstAsync<{ id: string; path: string }>(
+          "SELECT id, path FROM evidence_items WHERE incident_id = ? AND kind = 'voice'",
+          id,
+        );
+        if (replaced) {
+          await txn.runAsync(
+            "DELETE FROM evidence_items WHERE id = ?",
+            replaced.id,
+          );
+        }
       }
       await txn.runAsync(
         `INSERT INTO evidence_items
            (id, incident_id, kind, path, mime, size_bytes, duration_ms, width,
-            height, has_audio, sha256, captured_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            height, has_audio, waveform, sha256, captured_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         evidenceId,
         id,
         capture.kind,
         `${ROOT}/${id}/${evidenceId}.${extension}`,
         MIME[extension] ?? "application/octet-stream",
         sizeBytes,
-        capture.durationMs ?? null,
+        capture.durationMs == null ? null : Math.round(capture.durationMs),
         capture.width ?? null,
         capture.height ?? null,
         capture.hasAudio == null ? null : capture.hasAudio ? 1 : 0,
+        capture.waveform ? JSON.stringify(capture.waveform) : null,
         sha256,
         capturedAt,
       );
     });
 
+    const old = replaced as { id: string; path: string } | null;
+    if (old) deleteFileQuietly(old.path);
     notify();
-    return { incidentId: id, evidenceId, isNewIncident, sizeBytes, sha256 };
+    return {
+      incidentId: id,
+      evidenceId,
+      isNewIncident,
+      sizeBytes,
+      sha256,
+      replacedEvidenceId: old?.id ?? null,
+    };
   } catch (error) {
     // Never keep a file the database doesn't know about.
     if (target.exists) target.delete();
@@ -144,25 +255,201 @@ export async function saveCapture(
   }
 }
 
+export type IncidentPatch = {
+  type?: IncidentType | null;
+  description?: string | null;
+  location?: IncidentLocation | null;
+};
+
+/**
+ * Applies a draft edit and bumps the incident's revision. Returns the new
+ * revision and the fields that actually changed (none: nothing written).
+ */
+export async function updateIncident(
+  id: string,
+  patch: IncidentPatch,
+): Promise<{ revision: number; changed: IncidentField[] }> {
+  const sets: string[] = [];
+  const values: (string | number | null)[] = [];
+  const changed: IncidentField[] = [];
+
+  if (patch.type !== undefined) {
+    if (patch.type !== null && !isIncidentType(patch.type)) {
+      throw new Error(`Unknown incident type: ${patch.type}`);
+    }
+    sets.push("type = ?");
+    values.push(patch.type);
+    changed.push("type");
+  }
+  if (patch.description !== undefined) {
+    const text = patch.description?.trim().slice(0, DESCRIPTION_MAX_LENGTH);
+    sets.push("description = ?");
+    values.push(text ? text : null);
+    changed.push("description");
+  }
+  if (patch.location !== undefined) {
+    const loc = patch.location;
+    sets.push(
+      "latitude = ?, longitude = ?, location_accuracy_m = ?, address = ?, city = ?, located_at = ?",
+    );
+    values.push(
+      loc?.latitude ?? null,
+      loc?.longitude ?? null,
+      loc?.accuracyM ?? null,
+      loc?.address ?? null,
+      loc?.city ?? null,
+      loc?.locatedAt ?? null,
+    );
+    changed.push("location");
+  }
+
+  let revision = 0;
+  if (changed.length > 0) {
+    await db.withExclusiveTransactionAsync(async (txn) => {
+      const result = await txn.runAsync(
+        `UPDATE incidents
+            SET ${sets.join(", ")}, updated_at = ?, revision = revision + 1
+          WHERE id = ?`,
+        ...values,
+        new Date().toISOString(),
+        id,
+      );
+      if (result.changes === 0) throw new Error(`Incident ${id} not found`);
+      const row = await txn.getFirstAsync<{ revision: number }>(
+        "SELECT revision FROM incidents WHERE id = ?",
+        id,
+      );
+      revision = row?.revision ?? 0;
+    });
+    notify();
+  }
+  return { revision, changed };
+}
+
+/** Removes one piece of evidence. The file goes once the row is gone. */
+export async function deleteEvidence(
+  evidenceId: string,
+): Promise<{ incidentId: string; kind: EvidenceKind } | null> {
+  let removed: {
+    incident_id: string;
+    kind: EvidenceKind;
+    path: string;
+  } | null = null;
+  await db.withExclusiveTransactionAsync(async (txn) => {
+    removed = await txn.getFirstAsync(
+      "SELECT incident_id, kind, path FROM evidence_items WHERE id = ?",
+      evidenceId,
+    );
+    if (!removed) return;
+    await txn.runAsync("DELETE FROM evidence_items WHERE id = ?", evidenceId);
+    await txn.runAsync(
+      "UPDATE incidents SET updated_at = ?, revision = revision + 1 WHERE id = ?",
+      new Date().toISOString(),
+      removed.incident_id,
+    );
+  });
+  const row = removed as {
+    incident_id: string;
+    kind: EvidenceKind;
+    path: string;
+  } | null;
+  if (!row) return null;
+  deleteFileQuietly(row.path);
+  notify();
+  return { incidentId: row.incident_id, kind: row.kind };
+}
+
+/** Deletes a draft: its rows (cascade) first, then its folder of files. */
+export async function deleteIncident(
+  id: string,
+): Promise<{ evidenceCount: number } | null> {
+  let evidenceCount = -1;
+  await db.withExclusiveTransactionAsync(async (txn) => {
+    const row = await txn.getFirstAsync<{ n: number }>(
+      "SELECT COUNT(*) AS n FROM evidence_items WHERE incident_id = ?",
+      id,
+    );
+    const result = await txn.runAsync("DELETE FROM incidents WHERE id = ?", id);
+    evidenceCount = result.changes > 0 ? (row?.n ?? 0) : -1;
+  });
+  if (evidenceCount < 0) return null;
+  try {
+    const dir = evidenceDir(id);
+    if (dir.exists) dir.delete();
+  } catch {
+    // Left for sweepOrphanFiles().
+  }
+  notify();
+  return { evidenceCount };
+}
+
+/**
+ * Deletes evidence files and incident folders the database doesn't know
+ * (left by a crash between a file operation and its transaction). Only
+ * touches items older than ORPHAN_MIN_AGE_MS. Returns how many were removed.
+ */
+export async function sweepOrphanFiles(): Promise<number> {
+  const root = new Directory(Paths.document, ROOT);
+  if (!root.exists) return 0;
+
+  const known = new Set(
+    (
+      await db.getAllAsync<{ path: string }>("SELECT path FROM evidence_items")
+    ).map((row) => row.path),
+  );
+  const incidents = new Set(
+    (await db.getAllAsync<{ id: string }>("SELECT id FROM incidents")).map(
+      (row) => row.id,
+    ),
+  );
+  const cutoff = Date.now() - ORPHAN_MIN_AGE_MS;
+  const isOld = (time: number | undefined) => time != null && time < cutoff;
+  let removed = 0;
+
+  for (const entry of root.list()) {
+    if (!(entry instanceof Directory)) continue;
+    const incidentId = entry.name;
+    for (const item of entry.list()) {
+      if (!(item instanceof File)) continue;
+      const path = `${ROOT}/${incidentId}/${item.name}`;
+      if (!known.has(path) && isOld(item.info().modificationTime)) {
+        item.delete();
+        removed++;
+      }
+    }
+    if (
+      !incidents.has(incidentId) &&
+      entry.list().length === 0 &&
+      isOld(entry.info().modificationTime)
+    ) {
+      entry.delete();
+    }
+  }
+  return removed;
+}
+
 // --- reads -----------------------------------------------------------------
 
-type IncidentRow = {
+type SummaryRow = {
   id: string;
   status: IncidentStatus;
-  title: string | null;
+  type: string | null;
+  city: string | null;
   occurred_at: string;
   updated_at: string;
-  video_count: number;
-  photo_count: number;
+  video_count: number | null;
+  photo_count: number | null;
+  voice_count: number | null;
 };
 
 export async function listIncidents(
   limit?: number,
 ): Promise<IncidentSummary[]> {
-  const rows = await db.getAllAsync<IncidentRow>(
-    `SELECT i.id, i.status, i.title, i.occurred_at, i.updated_at,
+  const rows = await db.getAllAsync<SummaryRow>(
+    `SELECT i.id, i.status, i.type, i.city, i.occurred_at, i.updated_at,
             SUM(e.kind = 'video') AS video_count,
-            SUM(e.kind = 'photo') AS photo_count
+            SUM(e.kind = 'photo') AS photo_count,
+            SUM(e.kind = 'voice') AS voice_count
        FROM incidents i
        LEFT JOIN evidence_items e ON e.incident_id = i.id
       GROUP BY i.id
@@ -173,29 +460,124 @@ export async function listIncidents(
   return rows.map((row) => ({
     id: row.id,
     status: row.status,
-    title: row.title,
+    type: isIncidentType(row.type) ? row.type : null,
+    city: row.city,
     occurredAt: row.occurred_at,
     updatedAt: row.updated_at,
     videoCount: row.video_count ?? 0,
     photoCount: row.photo_count ?? 0,
+    voiceCount: row.voice_count ?? 0,
   }));
 }
 
-/** Incidents, newest first; refreshes whenever evidence is saved. */
+type DetailRow = {
+  id: string;
+  status: IncidentStatus;
+  type: string | null;
+  description: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  location_accuracy_m: number | null;
+  address: string | null;
+  city: string | null;
+  located_at: string | null;
+  occurred_at: string;
+  updated_at: string;
+  revision: number;
+};
+
+type EvidenceRow = {
+  id: string;
+  kind: EvidenceKind;
+  path: string;
+  mime: string;
+  size_bytes: number;
+  duration_ms: number | null;
+  width: number | null;
+  height: number | null;
+  has_audio: number | null;
+  waveform: string | null;
+  sha256: string;
+  captured_at: string;
+};
+
+function parseWaveform(json: string | null): number[] | null {
+  if (!json) return null;
+  try {
+    const value = JSON.parse(json);
+    return Array.isArray(value) ? value.map(Number) : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function getIncident(id: string): Promise<IncidentDetail | null> {
+  const row = await db.getFirstAsync<DetailRow>(
+    `SELECT id, status, type, description, latitude, longitude,
+            location_accuracy_m, address, city, located_at, occurred_at,
+            updated_at, revision
+       FROM incidents WHERE id = ?`,
+    id,
+  );
+  if (!row) return null;
+
+  const evidence = (
+    await db.getAllAsync<EvidenceRow>(
+      `SELECT id, kind, path, mime, size_bytes, duration_ms, width, height,
+              has_audio, waveform, sha256, captured_at
+         FROM evidence_items WHERE incident_id = ?
+        ORDER BY captured_at ASC`,
+      id,
+    )
+  ).map((e): Evidence => ({
+    id: e.id,
+    kind: e.kind,
+    uri: new File(Paths.document, e.path).uri,
+    mime: e.mime,
+    sizeBytes: e.size_bytes,
+    durationMs: e.duration_ms,
+    width: e.width,
+    height: e.height,
+    hasAudio: e.has_audio == null ? null : e.has_audio === 1,
+    waveform: parseWaveform(e.waveform),
+    sha256: e.sha256,
+    capturedAt: e.captured_at,
+  }));
+
+  return {
+    id: row.id,
+    status: row.status,
+    type: isIncidentType(row.type) ? row.type : null,
+    description: row.description,
+    location:
+      row.latitude != null && row.longitude != null && row.located_at
+        ? {
+            latitude: row.latitude,
+            longitude: row.longitude,
+            accuracyM: row.location_accuracy_m,
+            address: row.address,
+            city: row.city,
+            locatedAt: row.located_at,
+          }
+        : null,
+    occurredAt: row.occurred_at,
+    updatedAt: row.updated_at,
+    revision: row.revision,
+    media: evidence.filter((e) => e.kind !== "voice"),
+    voiceNote: evidence.find((e) => e.kind === "voice") ?? null,
+  };
+}
+
+/** Incidents, newest first; refreshes after any write. */
 export function useIncidents(limit?: number) {
-  const [incidents, setIncidents] = useState<IncidentSummary[] | null>(null);
+  const query = useCallback(() => listIncidents(limit), [limit]);
+  const { value } = useLiveQuery(query);
+  return { incidents: value ?? null, loading: value === undefined };
+}
 
-  const load = useCallback(() => {
-    listIncidents(limit).then(setIncidents, () => setIncidents([]));
-  }, [limit]);
-
-  useEffect(() => {
-    load();
-    listeners.add(load);
-    return () => {
-      listeners.delete(load);
-    };
-  }, [load]);
-
-  return { incidents, loading: incidents === null };
+/** One incident with its evidence; refreshes after any write. null: not found. */
+export function useIncident(id: string) {
+  const query = useCallback(() => getIncident(id), [id]);
+  const { value, failed } = useLiveQuery(query);
+  return { incident: value ?? null, loading: value === undefined && !failed };
 }

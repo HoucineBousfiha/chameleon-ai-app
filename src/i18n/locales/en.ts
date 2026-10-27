@@ -8,6 +8,9 @@ export const en = {
     a11yLabel: "Chameleon AI, Incident Guide",
   },
   common: {
+    cancel: "Cancel",
+    delete: "Delete",
+    openSettings: "Open Settings",
     back: "Back",
   },
   onboarding: {
@@ -51,6 +54,15 @@ export const en = {
     viewAll: "View all",
   },
   incident: {
+    types: {
+      accident: "Accident",
+      theft: "Theft",
+      scam: "Scam / Fraud",
+      harassment: "Harassment",
+      dispute: "Dispute",
+      property_damage: "Property damage",
+      other: "Not sure / Other",
+    },
     untitled: "Untitled incident",
     statusDraft: "Draft",
     videos: "Videos: {{count}}",
@@ -80,6 +92,75 @@ export const en = {
     permissionDeniedBody:
       "Turn on camera access for Chameleon AI in Settings to record an incident.",
     openSettings: "Open Settings",
+  },
+  details: {
+    title: "Add details",
+    notFound: "This incident no longer exists.",
+    media: {
+      play: "Play video",
+      viewPhoto: "View photo",
+      edit: "Edit",
+      add: "Add photos or videos",
+      position: "{{current}} of {{total}}",
+    },
+    voice: {
+      title: "Add a voice note",
+      record: "Record a voice note",
+      hint: "Tap to record, up to 2 minutes",
+      stop: "Stop recording",
+      play: "Play voice note",
+      pause: "Pause",
+      remove: "Delete voice note",
+      removeTitle: "Delete this voice note?",
+      removeBody: "It will be removed from this phone.",
+      recording: "Recording, {{time}}",
+      permissionTitle: "Microphone access is off",
+      permissionBody:
+        "Turn on microphone access for Chameleon AI in Settings to add a voice note.",
+      saveFailed: "Couldn’t save the voice note. Please try again.",
+    },
+    description: {
+      title: "Or type a short description",
+      placeholder: "What happened? Who was involved?",
+      label: "Description",
+      counter: "{{count}}/{{max}}",
+    },
+    type: {
+      title: "Incident type",
+    },
+    location: {
+      title: "Location",
+      automatic: "(automatic)",
+      add: "Add where it happened",
+      locating: "Finding your location…",
+      update: "Use my current location",
+      remove: "Remove location",
+      unavailable:
+        "Couldn’t get your location. Check that location services are on.",
+      permissionTitle: "Location access is off",
+      permissionBody:
+        "Turn on location access for Chameleon AI in Settings to add where it happened.",
+      optionsTitle: "Location",
+    },
+    remove: {
+      button: "Delete draft",
+      title: "Delete this draft?",
+      body: "Its videos, photos and voice note will be removed from this phone. This can’t be undone.",
+      failed: "Couldn’t delete the draft. Please try again.",
+    },
+    saveFailed: "Couldn’t save your change. Please try again.",
+  },
+  evidence: {
+    title: "Evidence",
+    video: "Video",
+    photo: "Photo",
+    add: "Add photos or videos",
+    empty: "No photos or videos yet.",
+    removeTitle: "Delete this item?",
+    removeBody: "It will be removed from this phone. This can’t be undone.",
+  },
+  viewer: {
+    close: "Close",
   },
   tabs: {
     home: "Home",

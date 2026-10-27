@@ -16,7 +16,8 @@ const KEYS = { installId: "app.installId", queue: "events.queue" } as const;
 const ENDPOINT = "/api/events";
 const BATCH = 20;
 // Oldest events are dropped beyond this, so the queue can't grow forever.
-const MAX_QUEUED = 100;
+// Generous: a week of heavy offline use fits.
+const MAX_QUEUED = 500;
 
 /** Anonymous, per install; reset by reinstalling. Never linked to a person here. */
 function installId() {
@@ -69,10 +70,12 @@ async function flush() {
   }
 }
 
-// Retry whenever the app comes back to the foreground.
+// Retry whenever the app comes back to the foreground, and once at startup
+// for anything left from a previous session.
 AppState.addEventListener("change", (state) => {
   if (state === "active") void flush();
 });
+setTimeout(() => void flush(), 3000);
 
 export function track<N extends AppEventName>(name: N, data: AppEventData[N]) {
   try {

@@ -37,6 +37,45 @@ const MIGRATIONS: string[] = [
   CREATE INDEX evidence_items_incident ON evidence_items (incident_id);
   CREATE INDEX incidents_updated ON incidents (updated_at DESC);
   `,
+  // v2: draft details (type, description, location), a revision counter for
+  // ordering edits, and voice notes as evidence (with their waveform).
+  // SQLite can't change a CHECK constraint, so evidence_items is rebuilt.
+  `
+  ALTER TABLE incidents ADD COLUMN description TEXT;
+  ALTER TABLE incidents ADD COLUMN latitude REAL;
+  ALTER TABLE incidents ADD COLUMN longitude REAL;
+  ALTER TABLE incidents ADD COLUMN location_accuracy_m REAL;
+  ALTER TABLE incidents ADD COLUMN address TEXT;
+  ALTER TABLE incidents ADD COLUMN city TEXT;
+  ALTER TABLE incidents ADD COLUMN located_at TEXT;
+  ALTER TABLE incidents ADD COLUMN revision INTEGER NOT NULL DEFAULT 0;
+
+  CREATE TABLE evidence_items_v2 (
+    id TEXT PRIMARY KEY NOT NULL,
+    incident_id TEXT NOT NULL REFERENCES incidents(id) ON DELETE CASCADE,
+    kind TEXT NOT NULL CHECK (kind IN ('video', 'photo', 'voice')),
+    path TEXT NOT NULL,
+    mime TEXT NOT NULL,
+    size_bytes INTEGER NOT NULL,
+    duration_ms INTEGER,
+    width INTEGER,
+    height INTEGER,
+    has_audio INTEGER,
+    waveform TEXT,
+    sha256 TEXT NOT NULL,
+    captured_at TEXT NOT NULL,
+    upload_status TEXT NOT NULL DEFAULT 'local'
+  );
+  INSERT INTO evidence_items_v2
+    (id, incident_id, kind, path, mime, size_bytes, duration_ms, width, height,
+     has_audio, sha256, captured_at, upload_status)
+  SELECT id, incident_id, kind, path, mime, size_bytes, duration_ms, width,
+         height, has_audio, sha256, captured_at, upload_status
+    FROM evidence_items;
+  DROP TABLE evidence_items;
+  ALTER TABLE evidence_items_v2 RENAME TO evidence_items;
+  CREATE INDEX evidence_items_incident ON evidence_items (incident_id);
+  `,
 ];
 
 function migrate() {

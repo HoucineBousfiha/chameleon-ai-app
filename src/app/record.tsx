@@ -1,5 +1,5 @@
 import { useCameraPermissions, useMicrophonePermissions } from "expo-camera";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 import { AppState, View } from "react-native";
@@ -35,7 +35,15 @@ export default function RecordScreen() {
     }
   }, [camera?.granted, microphone?.status, requestMicrophone]);
 
+  // From an incident's details ("Add more"): add to it, then go back to it.
+  // From Home: a new incident; once something is saved, continue to its
+  // details so the person can add a voice note, type and place.
+  const { incidentId } = useLocalSearchParams<{ incidentId?: string }>();
   const close = () => router.back();
+  const finish = (savedIncidentId: string | null) => {
+    if (incidentId || !savedIncidentId) router.back();
+    else router.replace(`/incident/${savedIncidentId}`);
+  };
 
   if (!camera) {
     return (
@@ -65,7 +73,11 @@ export default function RecordScreen() {
   return (
     <>
       <StatusBar style="light" />
-      <CameraCapture hasMicrophone={!!microphone?.granted} onClose={close} />
+      <CameraCapture
+        hasMicrophone={!!microphone?.granted}
+        incidentId={incidentId ?? null}
+        onClose={finish}
+      />
     </>
   );
 }

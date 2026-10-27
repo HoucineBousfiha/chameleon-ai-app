@@ -8,6 +8,9 @@ export const ary: Translation = {
     a11yLabel: "شاميليون AI، دليل الحوادث",
   },
   common: {
+    cancel: "إلغاء",
+    delete: "مسح",
+    openSettings: "حلّ الإعدادات",
     back: "رجع",
   },
   onboarding: {
@@ -51,6 +54,15 @@ export const ary: Translation = {
     viewAll: "شوف كلشي",
   },
   incident: {
+    types: {
+      accident: "حادثة سير",
+      theft: "سرقة",
+      scam: "نصب / تحايل",
+      harassment: "تحرّش",
+      dispute: "مشكل / نزاع",
+      property_damage: "خسارة فالحوايج",
+      other: "ما عارفش / حاجة خرا",
+    },
     untitled: "حادثة بلا عنوان",
     statusDraft: "مسودة",
     videos: "فيديوات: {{count}}",
@@ -80,6 +92,75 @@ export const ary: Translation = {
     permissionDeniedBody:
       "حلّ الكاميرا لـ Chameleon AI من الإعدادات باش تسجّل حادثة.",
     openSettings: "حلّ الإعدادات",
+  },
+  details: {
+    title: "زيد التفاصيل",
+    notFound: "هاد الحادثة ما بقاتش.",
+    media: {
+      play: "شغّل الفيديو",
+      viewPhoto: "شوف التصويرة",
+      edit: "بدّل",
+      add: "زيد تصاور ولا فيديوات",
+      position: "{{current}} من {{total}}",
+    },
+    voice: {
+      title: "زيد ميساج صوتي",
+      record: "سجّل ميساج صوتي",
+      hint: "ضغط باش تسجّل، حتى لجوج دقايق",
+      stop: "وقّف التسجيل",
+      play: "سمع الميساج الصوتي",
+      pause: "وقّف شوية",
+      remove: "مسح الميساج الصوتي",
+      removeTitle: "تمسح هاد الميساج الصوتي؟",
+      removeBody: "غادي يتمسح من هاد التيليفون.",
+      recording: "كيسجّل، {{time}}",
+      permissionTitle: "الميكرو مسدود",
+      permissionBody:
+        "حلّ الميكرو لـ Chameleon AI من الإعدادات باش تزيد ميساج صوتي.",
+      saveFailed: "ما قدرناش نحفظو الميساج الصوتي. عاود جرّب.",
+    },
+    description: {
+      title: "ولا كتب شي وصف قصير",
+      placeholder: "شنو وقع؟ وشكون كان فيها؟",
+      label: "الوصف",
+      counter: "{{count}}/{{max}}",
+    },
+    type: {
+      title: "نوع الحادثة",
+    },
+    location: {
+      title: "البلاصة",
+      automatic: "(أوتوماتيك)",
+      add: "زيد البلاصة فين وقعات",
+      locating: "كنقلبو على البلاصة ديالك…",
+      update: "خدم بالبلاصة اللي أنا فيها دابا",
+      remove: "حيّد البلاصة",
+      unavailable:
+        "ما قدرناش نلقاو البلاصة ديالك. شوف واش اللوكاليزاسيون محلول.",
+      permissionTitle: "اللوكاليزاسيون مسدود",
+      permissionBody:
+        "حلّ اللوكاليزاسيون لـ Chameleon AI من الإعدادات باش تزيد البلاصة.",
+      optionsTitle: "البلاصة",
+    },
+    remove: {
+      button: "مسح المسودة",
+      title: "تمسح هاد المسودة؟",
+      body: "الفيديوات والتصاور والميساج الصوتي ديالها غادي يتمسحو من هاد التيليفون. ما يمكنش ترجعهم.",
+      failed: "ما قدرناش نمسحو المسودة. عاود جرّب.",
+    },
+    saveFailed: "ما قدرناش نحفظو التبديل. عاود جرّب.",
+  },
+  evidence: {
+    title: "الأدلة",
+    video: "فيديو",
+    photo: "تصويرة",
+    add: "زيد تصاور ولا فيديوات",
+    empty: "ما كاين حتى تصويرة ولا فيديو دابا.",
+    removeTitle: "تمسح هاد الحاجة؟",
+    removeBody: "غادي تتمسح من هاد التيليفون. ما يمكنش ترجعها.",
+  },
+  viewer: {
+    close: "سدّ",
   },
   tabs: {
     home: "الرئيسية",

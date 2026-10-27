@@ -1,6 +1,7 @@
 {
   "ios": {
     "NSCameraUsageDescription": "Chameleon AI utilise l’appareil photo pour enregistrer des photos et vidéos d’un incident comme preuves. Elles restent sur votre téléphone.",
-    "NSMicrophoneUsageDescription": "Chameleon AI utilise le micro pour enregistrer le son de vos vidéos d’incident."
+    "NSMicrophoneUsageDescription": "Chameleon AI utilise le micro pour enregistrer le son de vos vidéos d’incident et vos notes vocales.",
+    "NSLocationWhenInUseUsageDescription": "Chameleon AI utilise votre position pour noter où un incident s’est produit. Elle reste sur votre téléphone sauf si vous demandez une analyse."
   }
 }

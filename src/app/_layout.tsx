@@ -5,6 +5,7 @@ import "../global.css";
 
 import { LocaleProvider, Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
+import { useEffect } from "react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 
 import { IntroProvider } from "@/components/splash/intro";
@@ -12,11 +13,25 @@ import { IntroProvider } from "@/components/splash/intro";
 import { useLanguage } from "@/i18n";
 // Applies the saved Appearance setting (light / dark / system) before the first frame.
 import "@/theme/appearance";
+import { sweepOrphanFiles } from "@/lib/incidents/repository";
 import { getSavedLanguage, useLaunchFlow } from "@/lib/launch/launch-flow";
 import { usePalette } from "@/theme/use-palette";
 
+// A few seconds after launch, off the critical path: remove evidence files a
+// crash may have left without a database row.
+const ORPHAN_SWEEP_DELAY_MS = 5000;
+
 function RootLayout() {
   const flow = useLaunchFlow();
+
+  useEffect(() => {
+    const id = setTimeout(() => {
+      sweepOrphanFiles().catch((error) =>
+        Sentry.captureException(error, { tags: { feature: "orphan-sweep" } }),
+      );
+    }, ORPHAN_SWEEP_DELAY_MS);
+    return () => clearTimeout(id);
+  }, []);
   const { direction } = useLanguage();
   const { scheme, palette } = usePalette();
 
@@ -52,6 +67,17 @@ function RootLayout() {
                 options={{
                   presentation: "fullScreenModal",
                   animation: "slide_from_bottom",
+                  contentStyle: { backgroundColor: palette.camera },
+                }}
+              />
+              {/* An incident's details and evidence: pushed over the tabs. */}
+              <Stack.Screen name="incident/[id]/index" />
+              <Stack.Screen name="incident/[id]/evidence" />
+              <Stack.Screen
+                name="incident/[id]/media/[evidenceId]"
+                options={{
+                  presentation: "fullScreenModal",
+                  animation: "fade",
                   contentStyle: { backgroundColor: palette.camera },
                 }}
               />

@@ -32,10 +32,14 @@ function formatElapsed(ms: number) {
  */
 export function CameraCapture({
   hasMicrophone,
+  incidentId: existingIncidentId,
   onClose,
 }: {
   hasMicrophone: boolean;
-  onClose: () => void;
+  /** Add to this incident instead of starting a new one. */
+  incidentId: string | null;
+  /** The session's incident, or null when nothing was saved. */
+  onClose: (incidentId: string | null) => void;
 }) {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
@@ -53,7 +57,7 @@ export function CameraCapture({
   const [toast, setToast] = useState<"saved" | "failed" | null>(null);
 
   // The session's incident: null until the first capture is saved.
-  const incidentId = useRef<string | null>(null);
+  const incidentId = useRef<string | null>(existingIncidentId);
   const closeAfterSave = useRef(false);
 
   const save = useCallback(
@@ -70,7 +74,7 @@ export function CameraCapture({
         setToast("failed");
       } finally {
         setSaving(false);
-        if (closeAfterSave.current) onClose();
+        if (closeAfterSave.current) onClose(incidentId.current);
       }
     },
     [onClose],
@@ -117,7 +121,7 @@ export function CameraCapture({
           hasAudio: hasMicrophone,
         });
       } else if (closeAfterSave.current) {
-        onClose();
+        onClose(incidentId.current);
       }
     } catch (error) {
       setRecording(false);
@@ -157,7 +161,7 @@ export function CameraCapture({
       closeAfterSave.current = true;
       camera.current?.stopRecording();
     } else if (!saving) {
-      onClose();
+      onClose(incidentId.current);
     } else {
       closeAfterSave.current = true;
     }

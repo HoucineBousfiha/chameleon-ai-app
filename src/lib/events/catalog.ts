@@ -6,6 +6,14 @@
 // never a name, email or account ID.
 
 import { EMERGENCY_SERVICES, type EmergencyService } from "@/lib/emergency";
+import {
+  EVIDENCE_KINDS,
+  INCIDENT_FIELDS,
+  INCIDENT_TYPES,
+  type EvidenceKind,
+  type IncidentField,
+  type IncidentType,
+} from "@/lib/incidents/model";
 
 export const ONBOARDING_STEPS = [
   "language",
@@ -20,9 +28,6 @@ type Language = (typeof LANGUAGES)[number];
 
 const EMERGENCY_SCREENS = ["home", "record"] as const;
 export type EmergencyScreen = (typeof EMERGENCY_SCREENS)[number];
-
-const EVIDENCE_KINDS = ["video", "photo"] as const;
-type EvidenceKind = (typeof EVIDENCE_KINDS)[number];
 
 const APPEARANCES = ["system", "light", "dark"] as const;
 type Appearance = (typeof APPEARANCES)[number];
@@ -53,18 +58,39 @@ export type AppEventData = {
     service: EmergencyService;
     screen: EmergencyScreen;
   };
-  // Incident capture: metadata only, the files never leave the phone here.
+  // Incidents: metadata only. No file, no description text, no coordinates
+  // ever leave the phone through these events.
   "app/incident.draft-created": {
     incidentId: string;
     firstEvidence: EvidenceKind;
   };
   "app/incident.evidence-captured": {
     incidentId: string;
+    /** Inngest's idempotency key: one run per piece of evidence, however often sent. */
+    evidenceId: string;
     kind: EvidenceKind;
     sizeBytes: number;
     durationMs: number | null;
     hasAudio: boolean | null;
+    /** A voice note replacing the previous one. */
+    replacedEvidenceId: string | null;
   };
+  "app/incident.updated": {
+    incidentId: string;
+    /** Increases with every local edit; the latest one wins. */
+    revision: number;
+    changed: IncidentField[];
+    type: IncidentType | null;
+    hasDescription: boolean;
+    descriptionLength: number;
+    hasLocation: boolean;
+  };
+  "app/incident.evidence-deleted": {
+    incidentId: string;
+    evidenceId: string;
+    kind: EvidenceKind;
+  };
+  "app/incident.deleted": { incidentId: string; evidenceCount: number };
 };
 
 export type AppEventName = keyof AppEventData;
@@ -84,6 +110,13 @@ const isEmergencyService = (v: unknown): v is EmergencyService =>
   EMERGENCY_SERVICES.includes(v as EmergencyService);
 const isEvidenceKind = (v: unknown): v is EvidenceKind =>
   EVIDENCE_KINDS.includes(v as EvidenceKind);
+const isIncidentTypeOrNull = (v: unknown) =>
+  v === null || INCIDENT_TYPES.includes(v as IncidentType);
+const isFieldList = (v: unknown) =>
+  Array.isArray(v) &&
+  v.length > 0 &&
+  v.length <= INCIDENT_FIELDS.length &&
+  v.every((f) => INCIDENT_FIELDS.includes(f as IncidentField));
 const isId = (v: unknown): v is string =>
   typeof v === "string" && /^[0-9a-f-]{36}$/i.test(v);
 const isStep = (v: unknown): v is OnboardingStep =>
@@ -120,10 +153,24 @@ const VALIDATORS: {
     isId(d.incidentId) && isEvidenceKind(d.firstEvidence),
   "app/incident.evidence-captured": (d) =>
     isId(d.incidentId) &&
+    isId(d.evidenceId) &&
     isEvidenceKind(d.kind) &&
     isNonNegInt(d.sizeBytes) &&
     (d.durationMs === null || isNonNegInt(d.durationMs)) &&
-    (d.hasAudio === null || typeof d.hasAudio === "boolean"),
+    (d.hasAudio === null || typeof d.hasAudio === "boolean") &&
+    (d.replacedEvidenceId === null || isId(d.replacedEvidenceId)),
+  "app/incident.updated": (d) =>
+    isId(d.incidentId) &&
+    isNonNegInt(d.revision) &&
+    isFieldList(d.changed) &&
+    isIncidentTypeOrNull(d.type) &&
+    typeof d.hasDescription === "boolean" &&
+    isNonNegInt(d.descriptionLength) &&
+    typeof d.hasLocation === "boolean",
+  "app/incident.evidence-deleted": (d) =>
+    isId(d.incidentId) && isId(d.evidenceId) && isEvidenceKind(d.kind),
+  "app/incident.deleted": (d) =>
+    isId(d.incidentId) && isNonNegInt(d.evidenceCount),
 };
 
 const ID_PATTERN = /^[0-9a-f-]{36}$/i;

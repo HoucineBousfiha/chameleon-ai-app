@@ -1,39 +1,46 @@
+import { router } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { useTranslation } from "react-i18next";
-import { View } from "react-native";
+import { Pressable, View } from "react-native";
 
 import { AppText } from "@/components/ui/app-text";
+import { ChevronForwardIcon } from "@/components/ui/icons";
 import { useLanguage } from "@/i18n";
+import {
+  formatDateTime,
+  INCIDENT_TYPE_ICONS,
+  INCIDENT_TYPE_LABEL_KEYS,
+} from "@/lib/incidents/presentation";
 import type { IncidentSummary } from "@/lib/incidents/repository";
 import { usePalette } from "@/theme/use-palette";
 
-/** One incident in a list (design/Home.png): kind icon, title, date, evidence, status. */
+/** One incident in a list (design/Home.png). Opens its details. */
 export function IncidentRow({ incident }: { incident: IncidentSummary }) {
   const { t } = useTranslation();
   const { palette } = usePalette();
-  const { locale } = useLanguage();
+  const { locale, rtl } = useLanguage();
 
-  const date = new Intl.DateTimeFormat(locale, {
-    day: "numeric",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(new Date(incident.occurredAt));
-
-  const isVideo = incident.videoCount > 0;
+  const title = incident.type
+    ? t(INCIDENT_TYPE_LABEL_KEYS[incident.type])
+    : t("incident.untitled");
+  const icon = incident.type
+    ? INCIDENT_TYPE_ICONS[incident.type]
+    : incident.videoCount > 0
+      ? ({ ios: "video.fill", android: "videocam" } as const)
+      : ({ ios: "photo.fill", android: "photo" } as const);
+  const subtitle = [incident.city, formatDateTime(incident.occurredAt, locale)]
+    .filter(Boolean)
+    .join(" · ");
 
   return (
-    <View className="flex-row items-center gap-3 rounded-[16px] border border-line bg-sheet p-3 dark:border-line-dark dark:bg-sheet-dark">
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${title}, ${subtitle}, ${t("incident.statusDraft")}`}
+      onPress={() => router.push(`/incident/${incident.id}`)}
+      className="flex-row items-center gap-3 rounded-[16px] border border-line bg-sheet p-3 active:opacity-80 dark:border-line-dark dark:bg-sheet-dark"
+    >
       <View className="h-11 w-11 items-center justify-center rounded-[12px] bg-select dark:bg-select-dark">
-        <SymbolView
-          name={
-            isVideo
-              ? { ios: "video.fill", android: "videocam" }
-              : { ios: "photo.fill", android: "photo" }
-          }
-          size={20}
-          tintColor={palette.electric}
-        />
+        <SymbolView name={icon} size={20} tintColor={palette.electric} />
       </View>
 
       <View className="flex-1">
@@ -43,24 +50,14 @@ export function IncidentRow({ incident }: { incident: IncidentSummary }) {
           className="text-[15px] text-ink dark:text-ink-dark"
           style={{ textAlign: "left" }}
         >
-          {incident.title ?? t("incident.untitled")}
+          {title}
         </AppText>
         <AppText
           numberOfLines={1}
           className="mt-0.5 text-[13px] text-muted dark:text-muted-dark"
           style={{ textAlign: "left" }}
         >
-          {[
-            date,
-            incident.videoCount > 0
-              ? t("incident.videos", { count: incident.videoCount })
-              : null,
-            incident.photoCount > 0
-              ? t("incident.photos", { count: incident.photoCount })
-              : null,
-          ]
-            .filter(Boolean)
-            .join(" · ")}
+          {subtitle}
         </AppText>
       </View>
 
@@ -72,6 +69,7 @@ export function IncidentRow({ incident }: { incident: IncidentSummary }) {
           {t("incident.statusDraft")}
         </AppText>
       </View>
-    </View>
+      <ChevronForwardIcon size={16} color={palette.muted} rtl={rtl} />
+    </Pressable>
   );
 }

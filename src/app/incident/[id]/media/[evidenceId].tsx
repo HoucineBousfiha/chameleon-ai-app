@@ -1,0 +1,69 @@
+// Full-screen viewer for one photo or video of an incident.
+import { Image } from "expo-image";
+import { router, useLocalSearchParams } from "expo-router";
+import { StatusBar } from "expo-status-bar";
+import { SymbolView } from "expo-symbols";
+import { useVideoPlayer, VideoView } from "expo-video";
+import { useTranslation } from "react-i18next";
+import { Pressable, StyleSheet, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+import { useIncident } from "@/lib/incidents/repository";
+import { usePalette } from "@/theme/use-palette";
+
+export default function EvidenceViewerScreen() {
+  const { t } = useTranslation();
+  const insets = useSafeAreaInsets();
+  const { palette } = usePalette();
+  const { id, evidenceId } = useLocalSearchParams<{
+    id: string;
+    evidenceId: string;
+  }>();
+  const { incident } = useIncident(id);
+  const item = incident?.media.find((e) => e.id === evidenceId) ?? null;
+
+  return (
+    <View className="flex-1" style={{ backgroundColor: palette.camera }}>
+      <StatusBar style="light" />
+      {item?.kind === "video" ? (
+        <VideoPlayback uri={item.uri} />
+      ) : item ? (
+        <Image
+          source={{ uri: item.uri }}
+          style={StyleSheet.absoluteFill}
+          contentFit="contain"
+          accessible={false}
+        />
+      ) : null}
+
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t("viewer.close")}
+        hitSlop={8}
+        onPress={() => router.back()}
+        className="absolute start-4 h-11 w-11 items-center justify-center rounded-full bg-scrim active:opacity-70"
+        style={{ top: insets.top + 8 }}
+      >
+        <SymbolView
+          name={{ ios: "xmark", android: "close" }}
+          size={20}
+          tintColor={palette.onElectric}
+        />
+      </Pressable>
+    </View>
+  );
+}
+
+function VideoPlayback({ uri }: { uri: string }) {
+  const player = useVideoPlayer({ uri }, (p) => {
+    p.play();
+  });
+  return (
+    <VideoView
+      player={player}
+      style={StyleSheet.absoluteFill}
+      contentFit="contain"
+      nativeControls
+    />
+  );
+}

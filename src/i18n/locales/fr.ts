@@ -7,6 +7,9 @@ export const fr: Translation = {
     a11yLabel: "Chameleon AI, Incident Guide",
   },
   common: {
+    cancel: "Annuler",
+    delete: "Supprimer",
+    openSettings: "Ouvrir les Réglages",
     back: "Retour",
   },
   onboarding: {
@@ -50,6 +53,15 @@ export const fr: Translation = {
     viewAll: "Tout voir",
   },
   incident: {
+    types: {
+      accident: "Accident",
+      theft: "Vol",
+      scam: "Arnaque / Fraude",
+      harassment: "Harcèlement",
+      dispute: "Litige",
+      property_damage: "Dégâts matériels",
+      other: "Je ne sais pas / Autre",
+    },
     untitled: "Incident sans titre",
     statusDraft: "Brouillon",
     videos: "Vidéos : {{count}}",
@@ -79,6 +91,75 @@ export const fr: Translation = {
     permissionDeniedBody:
       "Activez l’accès à l’appareil photo pour Chameleon AI dans les Réglages pour enregistrer un incident.",
     openSettings: "Ouvrir les Réglages",
+  },
+  details: {
+    title: "Ajouter des détails",
+    notFound: "Cet incident n’existe plus.",
+    media: {
+      play: "Lire la vidéo",
+      viewPhoto: "Voir la photo",
+      edit: "Modifier",
+      add: "Ajouter des photos ou vidéos",
+      position: "{{current}} sur {{total}}",
+    },
+    voice: {
+      title: "Ajouter une note vocale",
+      record: "Enregistrer une note vocale",
+      hint: "Touchez pour enregistrer, jusqu’à 2 minutes",
+      stop: "Arrêter l’enregistrement",
+      play: "Écouter la note vocale",
+      pause: "Pause",
+      remove: "Supprimer la note vocale",
+      removeTitle: "Supprimer cette note vocale ?",
+      removeBody: "Elle sera supprimée de ce téléphone.",
+      recording: "Enregistrement, {{time}}",
+      permissionTitle: "L’accès au micro est désactivé",
+      permissionBody:
+        "Activez l’accès au micro pour Chameleon AI dans les Réglages pour ajouter une note vocale.",
+      saveFailed: "Impossible d’enregistrer la note vocale. Réessayez.",
+    },
+    description: {
+      title: "Ou décrivez en quelques mots",
+      placeholder: "Que s’est-il passé ? Qui était impliqué ?",
+      label: "Description",
+      counter: "{{count}}/{{max}}",
+    },
+    type: {
+      title: "Type d’incident",
+    },
+    location: {
+      title: "Lieu",
+      automatic: "(automatique)",
+      add: "Ajouter le lieu de l’incident",
+      locating: "Recherche de votre position…",
+      update: "Utiliser ma position actuelle",
+      remove: "Retirer le lieu",
+      unavailable:
+        "Impossible d’obtenir votre position. Vérifiez que la localisation est activée.",
+      permissionTitle: "L’accès à la position est désactivé",
+      permissionBody:
+        "Activez l’accès à la position pour Chameleon AI dans les Réglages pour ajouter le lieu.",
+      optionsTitle: "Lieu",
+    },
+    remove: {
+      button: "Supprimer le brouillon",
+      title: "Supprimer ce brouillon ?",
+      body: "Ses vidéos, photos et note vocale seront supprimées de ce téléphone. Action irréversible.",
+      failed: "Impossible de supprimer le brouillon. Réessayez.",
+    },
+    saveFailed: "Impossible d’enregistrer votre modification. Réessayez.",
+  },
+  evidence: {
+    title: "Preuves",
+    video: "Vidéo",
+    photo: "Photo",
+    add: "Ajouter des photos ou vidéos",
+    empty: "Aucune photo ni vidéo pour l’instant.",
+    removeTitle: "Supprimer cet élément ?",
+    removeBody: "Il sera supprimé de ce téléphone. Action irréversible.",
+  },
+  viewer: {
+    close: "Fermer",
   },
   tabs: {
     home: "Accueil",
