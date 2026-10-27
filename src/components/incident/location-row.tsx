@@ -15,6 +15,7 @@ import { useLanguage } from "@/i18n";
 import type { IncidentLocation } from "@/lib/incidents/repository";
 import { getLocatePermission, locateHere } from "@/lib/location";
 import { usePalette } from "@/theme/use-palette";
+import { showToast } from "@/lib/toast";
 
 // Recorded in the last half hour: the person is most likely still there.
 const AUTO_LOCATE_WINDOW_MS = 30 * 60_000;
@@ -59,7 +60,7 @@ export function LocationRow({
             ],
           );
         } else if (ask && result.reason === "unavailable") {
-          Alert.alert(t("details.location.unavailable"));
+          showToast(t("details.location.unavailable"), "error");
         }
       } finally {
         setLocating(false);

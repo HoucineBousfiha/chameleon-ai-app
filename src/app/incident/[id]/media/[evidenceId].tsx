@@ -8,6 +8,7 @@ import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { EvidenceGate } from "@/components/security/evidence-gate";
 import { useIncident } from "@/lib/incidents/repository";
 import { usePalette } from "@/theme/use-palette";
 
@@ -25,16 +26,18 @@ export default function EvidenceViewerScreen() {
   return (
     <View className="flex-1" style={{ backgroundColor: palette.camera }}>
       <StatusBar style="light" />
-      {item?.kind === "video" ? (
-        <VideoPlayback uri={item.uri} />
-      ) : item ? (
-        <Image
-          source={{ uri: item.uri }}
-          style={StyleSheet.absoluteFill}
-          contentFit="contain"
-          accessible={false}
-        />
-      ) : null}
+      <EvidenceGate incidentId={id} tone="camera">
+        {item?.kind === "video" ? (
+          <VideoPlayback uri={item.uri} />
+        ) : item ? (
+          <Image
+            source={{ uri: item.uri }}
+            style={StyleSheet.absoluteFill}
+            contentFit="contain"
+            accessible={false}
+          />
+        ) : null}
+      </EvidenceGate>
 
       <Pressable
         accessibilityRole="button"

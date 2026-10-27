@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { ProfileButton } from "@/components/account/profile-button";
 import { BrandLockup } from "@/components/brand/brand-lockup";
 import { EmergencyStrip } from "@/components/emergency/emergency-strip";
 import { RecordButton } from "@/components/home/record-button";
@@ -26,8 +27,9 @@ export default function HomeScreen() {
     <View className="flex-1">
       <OrganicBackground flow="home" />
       <View className="px-4" style={{ paddingTop: insets.top + 6 }}>
-        <View className="flex-row items-center py-1.5">
+        <View className="flex-row items-center justify-between py-1.5">
           <BrandLockup variant="horizontal" />
+          <ProfileButton />
         </View>
       </View>
 

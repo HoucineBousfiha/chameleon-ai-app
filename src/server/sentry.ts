@@ -24,11 +24,17 @@ export function ensureSentry() {
   });
 }
 
-type RouteHandler = (request: Request, ...rest: never[]) => Response | Promise<Response>;
+type RouteHandler = (
+  request: Request,
+  ...rest: never[]
+) => Response | Promise<Response>;
 
 // Wraps an Expo Router API route handler: one transaction per request, continued from
 // the app's trace headers, with unhandled errors captured.
-export function withSentry<H extends RouteHandler>(route: string, handler: H): H {
+export function withSentry<H extends RouteHandler>(
+  route: string,
+  handler: H,
+): H {
   return (async (request: Request, ...rest: never[]) => {
     ensureSentry();
     return Sentry.withIsolationScope(() =>
@@ -43,7 +49,10 @@ export function withSentry<H extends RouteHandler>(route: string, handler: H): H
               name: `${request.method} ${route}`,
               op: "http.server",
               forceTransaction: true,
-              attributes: { "http.request.method": request.method, "http.route": route },
+              attributes: {
+                "http.request.method": request.method,
+                "http.route": route,
+              },
             },
             async (span) => {
               try {
@@ -51,7 +60,9 @@ export function withSentry<H extends RouteHandler>(route: string, handler: H): H
                 span.setAttribute("http.response.status_code", response.status);
                 return response;
               } catch (error) {
-                Sentry.captureException(error, { tags: { "http.route": route } });
+                Sentry.captureException(error, {
+                  tags: { "http.route": route },
+                });
                 throw error;
               }
             },
@@ -66,7 +77,10 @@ export function setSentryUser(userId: string | null) {
   Sentry.setUser(userId ? { id: userId } : null);
 }
 
-export function capturePaymentError(error: unknown, context: PaymentErrorContext) {
+export function capturePaymentError(
+  error: unknown,
+  context: PaymentErrorContext,
+) {
   if (isUserCancelledPurchase(error)) return undefined;
   ensureSentry();
   return Sentry.captureException(error, buildPaymentScope(error, context));

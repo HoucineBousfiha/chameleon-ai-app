@@ -4,7 +4,9 @@
 >
 > How to use this file: we work through the checklist one task at a time. A task is ticked `[x]` only after you confirm it's done. We don't move to the next task without asking.
 >
-> **No demo content.** A screen, row or button ships only when its frontend and backend both work. No placeholder data, previews, fake states or "coming soon" entries: a feature that depends on something unbuilt waits for that dependency.
+> Status marks: `[x]` done and confirmed on a device · `[ ] 🔎` built, lint + typecheck clean, waiting for a device check · `[ ]` not started.
+>
+> **No demo content. A screen, row or button ships only when its frontend and backend both work. No placeholder data, previews, fake states or "coming soon" entries: a feature that depends on something unbuilt waits for that dependency.
 
 **Stack:** Expo SDK 58 (RN 0.88, React 19.3, Expo Router) · npm · Clerk · Neon (Postgres) · Sentry · Inngest · ImageKit · Gemini (paid tier) · RevenueCat (Test Store) · Resend · CodeRabbit
 
@@ -16,49 +18,50 @@
 - [x] Add `.env` to `.gitignore`
 - [ ] Create `.env.example` (variable names only), rename `GEMENI_API_KEY` → `GEMINI_API_KEY`
 - [ ] Split env vars into client-safe (`EXPO_PUBLIC_*`) and server-only, with a typed, validated env module
-- [ ] Clean template leftovers; set the app name, scheme, icon/splash colors (forest green / teal / ivory)
+- [ ] Clean template leftovers (README, `reset-project` script); app name, icons and Bloom splash are done; brand colours are Electric Blue (logo kit), not forest green
 - [ ] Folder structure: `src/app` (routes only), `src/components`, `src/lib`, `src/server`, `src/i18n`, `src/db`
-- [ ] Theme tokens (colors, typography, spacing) + base UI components
-- [ ] Lint + typecheck scripts pass (`npx expo lint`, `npx tsc --noEmit`)
+- [x] Theme tokens (colors, typography, spacing) + base UI components — brand palette with light/dark tokens, Plus Jakarta Sans + IBM Plex Sans Arabic, AppText, PrimaryButton, icons, ScreenHeader
+- [x] Lint + typecheck scripts pass (`npx expo lint`, `npx tsc --noEmit`, `npm run typecheck`)
 - [ ] Create GitHub repo, push, install CodeRabbit
-- [ ] First dev build (`npx expo run:ios` / `run:android`) running on device/simulator
+- [x] First dev build (`npx expo run:ios` / `run:android`) running on device/simulator
 - [ ] **Spike:** confirm Gemini accepts a signed ImageKit URL for video/audio (size and format limits). If it doesn't, confirm a direct client → Gemini Files API resumable upload works.
 - [ ] **Spike:** confirm ImageKit private files + signed URLs work for video/audio, and originals are stored untransformed
 
 ### Phase 1 — i18n & RTL
-- [ ] expo-localization + i18next setup with EN / FR / MSA / Darija (Arabic script)
-- [ ] RTL support (I18nManager, reload when switching LTR ↔ RTL)
-- [ ] Language picker (first launch + settings), persisted
-- [ ] Brand name and slogan in all 4 languages
+- [x] expo-localization + i18next setup with EN / FR / MSA / Darija (Arabic script)
+- [x] RTL support: switches live (Expo Router `LocaleProvider` + root `direction`), no reload; `I18nManager.forceRTL` for the next cold start
+- [x] Language picker (first launch + settings), persisted
+- [x] Brand name and slogan in all 4 languages (Latin wordmark kept in Arabic and Darija)
 
 ### Phase 2 — Database (Neon)
-- [ ] Drizzle ORM + Neon serverless driver setup, migrations in repo
-- [ ] Schema: `users`, `incidents`, `evidence_items`, `analyses`, `follow_up_questions`, `reports`
+- [x] Drizzle ORM + Neon serverless driver setup, migrations in repo (`drizzle/`, `npm run db:generate` / `db:migrate` / `db:studio`)
+- [ ] Schema: `users` ✅ (applied to Neon) · `incidents`, `evidence_items`, `analyses`, `follow_up_questions`, `reports` to come
 - [ ] Schema: `procedures` (KB), `usage_periods`, `entitlements`, `push_tokens`, `evidence_access_log`
 - [ ] Run migrations on the Neon dev branch
 - [ ] Seed script for KB procedures (placeholder content, marked unverified)
 
 ### Phase 3 — Auth (Clerk)
-- [ ] Clerk Expo SDK: Email OTP + Google + Apple sign-in screens
-- [ ] Secure token cache; sign-out; session restore
-- [ ] Server helper: verify Clerk session token in every API route
-- [ ] Clerk webhook (`user.created` / `user.deleted`) → `users` table (via tunnel locally)
-- [ ] "Record first, sign in to analyze" gate (no sign-in wall at launch)
+- [ ] 🔎 Clerk Expo SDK: Email OTP + Google + Apple sign-in screen (design/auth-screen-ui.png); Apple first on iOS, Google first on Android, email last; Google/Apple through browser SSO
+- [ ] 🔎 Secure token cache; sign-out (Settings → Account); session restore
+- [ ] 🔎 Server helper: verify Clerk session token (`src/server/auth.ts`), used by `/api/incidents/analysis`
+- [ ] 🔎 Clerk webhook (`user.created` / `user.updated` / `user.deleted`) → Inngest → `users` table in Neon (svix-signed, deduplicated by svix-id, out-of-order safe); local tunnel: ngrok
+- [ ] 🔎 "Record first, sign in to analyze" gate: Analyze with AI → sign-in → request sent automatically (no second tap)
 
 ### Phase 4 — App shell & first launch
-- [ ] First launch: language pick → 2-screen intro + disclaimer → Home
-- [ ] Home: big **Record Incident** button + incident list
-- [ ] Permanent **emergency strip** (19 / 177 / 15 / 150, tap to call) on Home and Record
-- [ ] Settings screen (language, Wi-Fi-only video, account, delete account)
+- [x] First launch: Bloom splash → language pick → 2-screen intro → disclaimer sheet (slide to confirm) → Home
+- [x] Home: big **Record Incident** button + recent incidents from the device database; native tabs Home · Incidents · Settings
+- [x] Permanent **emergency strip** (19 / 177 / 15 / 150, tap to call) on Home and Record
+- [ ] Settings screen: language + appearance (light/dark/system) + version + account (sign in / profile) done; Wi-Fi-only video comes with Phase 6
+- [ ] 🔎 Profile screen: avatar (Home header, top end), name, email, member since; sign out; delete account
 
 ### Phase 4b — First launch: follow-ups
 > From the first-launch review. Decided: the logo stays the Latin "Chameleon AI" wordmark in Arabic and Darija too (no Arabic wordmark for v1).
-- [ ] Inngest event per onboarding action: started, step viewed, language confirmed, disclaimer accepted, completed (anonymous install ID, offline queue)
+- [x] Inngest event per onboarding action: started, step viewed, language confirmed, disclaimer accepted, completed (anonymous install ID, offline queue)
 - [ ] Emergency access during onboarding: a small "Emergency? Call 19" action on every onboarding screen
 - [ ] Record from a quick action before onboarding is finished: record first, show the disclaimer before the draft is saved
 - [ ] Disclaimer version bump: existing users see only the new disclaimer sheet, not the whole onboarding
 - [ ] At first sign-in, copy the disclaimer acceptance (version + time) to the account (`users.disclaimer_version`, `users.disclaimer_accepted_at`)
-- [ ] Language picker in Settings, reusing the onboarding picker
+- [x] Language picker in Settings, reusing the onboarding picker
 - [ ] Legal review of the disclaimer text; native review of the MSA and Darija strings
 
 #### Sign-in rules (proposed, to confirm before Phase 3)
@@ -70,13 +73,22 @@
 - Sign-in entry points: the Analyze sheet, Settings → Account, the paywall. Apple sign-in on iOS only.
 
 ### Phase 5 — Capture & local drafts
-- [ ] Camera: video (default, 60s free / 5 min Pro) + photo toggle
-- [ ] Voice note recording + typed description
-- [ ] Incident type picker (6 types + "Not sure" / Other)
-- [ ] Location permission at first record + reverse geocoding (recording still works if denied)
-- [ ] Local draft storage (expo-file-system + expo-sqlite), works offline and signed out
-- [ ] On-device SHA-256 hashing of each file at capture
-- [ ] Video compressed to 720p
+- [x] Camera: video (default, 60s free) + photo toggle, flash, flip, timer, permission flow (5 min Pro comes with Phase 11)
+- [ ] 🔎 Voice note (2 min, live waveform, playback) + typed description (500 chars, autosave)
+- [ ] 🔎 Incident type picker (6 types + "Not sure" / Other)
+- [ ] 🔎 Location (automatic for a fresh incident once allowed, otherwise one tap) + reverse geocoding; recording works if denied
+- [x] Local draft storage (expo-file-system + expo-sqlite, versioned migrations), works offline and signed out
+- [x] On-device SHA-256 hashing of each file at capture
+- [ ] Video compressed to 720p — done on Android (`videoQuality`); iOS records at the camera default, needs a compression step
+
+- [ ] 🔎 "Add details" screen (design/draft-dertails-screen-ui.png): evidence carousel + full-screen viewer, edit/delete evidence, add more from the camera, delete draft
+- [ ] 🔎 Data safety: revision per incident, files deleted only after the database commit, orphan-file sweep at launch, voice note saved even when leaving mid-recording
+- [ ] 🔎 Inngest incident events: idempotent per record (draft, evidence, deletions), edits debounced per incident (latest revision wins); metadata only, never content or coordinates
+
+### Phase 5b — Evidence privacy & security
+- [ ] 🔎 Evidence lock: Face ID / fingerprint / passcode before Add details, the evidence list and the viewer; relocks when the app goes to the background (after any in-progress save); a just-recorded incident opens without unlocking; outcome reported to Inngest
+- [ ] 🔎 App switcher privacy: iOS blurs the app when it's not in focus; Android hides evidence screens from recents and screenshots (FLAG_SECURE)
+- [ ] 🔎 iOS file protection: `NSFileProtectionCompleteUnlessOpen` app-wide — closed evidence files can't be opened while the phone is locked (applies to files created from this build on)
 
 ### Phase 6 — Upload & evidence (ImageKit)
 - [ ] API route: short-lived ImageKit upload auth (private files, per-user folder)
@@ -89,7 +101,7 @@
 - [ ] Chain-of-custody events written to `evidence_access_log`
 
 ### Phase 7 — Background pipeline (Inngest)
-- [ ] Inngest client + `/api/inngest` route + local Inngest Dev Server
+- [x] Inngest client + `/api/inngest` route + local Inngest Dev Server (`npm run inngest:dev`), `/api/events` with a validated event catalog
 - [ ] `incident/submitted` function: steps, retries, idempotency by incident ID
 - [ ] Incident status transitions (`uploading` → `processing` → `needs_input` → `ready` / `failed`)
 - [ ] Status API route + progress screen (polling ~3s, step labels)
@@ -111,7 +123,7 @@
 - [ ] Danger flag moves the emergency strip to the top of the report
 - [ ] Incident detail: report + evidence + actions
 - [ ] Delete incident → Inngest cascade (Neon + ImageKit)
-- [ ] Delete account → full purge (Clerk + Neon + ImageKit)
+- [ ] Delete account → full purge: 🔎 Clerk + Neon done (Face ID / passcode confirmation, Inngest job, idempotent, choice to keep or erase incidents on the phone); ImageKit + incidents join with Phases 6 and 9
 
 ### Phase 10 — Notifications (Expo push + Resend)
 - [ ] expo-notifications: permission, token registration → `push_tokens`
@@ -221,6 +233,7 @@ Ongoing chat per incident (v2-ready data model), web app, public share links, da
 2. Drizzle ORM + Neon serverless driver.
 3. Local drafts in the app sandbox (expo-file-system + expo-sqlite), with OS-level encryption.
 4. expo-localization + i18next; switching LTR ↔ RTL applies live (Expo Router `LocaleProvider` + root `direction`), no reload.
+4b. Evidence stays in the phone's iCloud / Google backup (decided: losing evidence is worse than a copy in the user's own backup).
 5. Video compressed to 720p.
 6. Pro pricing / product IDs decided later; paywall driven by RevenueCat offerings.
 7. Free-tier limits kept in server config, so they can be tuned without a release.

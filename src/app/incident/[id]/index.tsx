@@ -1,18 +1,20 @@
 // "Add details" (design/draft-dertails-screen-ui.png): everything about one
 // draft incident. Every change is saved on the device at once; there is no
-// Save button and nothing to lose. "Analyze with AI" arrives with sign-in,
-// upload and the AI pipeline (PLAN.md Phases 3, 6–8).
+// Save button and nothing to lose. "Analyze with AI" needs an account; the
+// upload and the AI itself attach to its request (PLAN.md Phases 6–8).
 import { router, useLocalSearchParams } from "expo-router";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Alert, Pressable, ScrollView, View } from "react-native";
 
+import { AnalyzeButton } from "@/components/incident/analyze-button";
 import { DescriptionField } from "@/components/incident/description-field";
 import { EvidenceHero } from "@/components/incident/evidence-hero";
 import { LocationRow } from "@/components/incident/location-row";
 import { TypeChips } from "@/components/incident/type-chips";
 import { VoiceNoteField } from "@/components/incident/voice-note-field";
 import { ScreenHeader } from "@/components/navigation/screen-header";
+import { EvidenceGate } from "@/components/security/evidence-gate";
 import { AppText } from "@/components/ui/app-text";
 import {
   trackIncidentDeleted,
@@ -26,12 +28,38 @@ import {
   type IncidentPatch,
 } from "@/lib/incidents/repository";
 import { Sentry } from "@/lib/sentry";
+import { showToast } from "@/lib/toast";
 
 export default function IncidentDetailsScreen() {
   const { t } = useTranslation();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { incident, loading } = useIncident(id);
   const [deleting, setDeleting] = useState(false);
+
+  // "Draft saved", once, when leaving after something changed during this
+  // visit (any edit bumps the revision). Not on every autosave.
+  const startRevision = useRef<number | null>(null);
+  const deleted = useRef(false);
+  useEffect(() => {
+    if (incident && startRevision.current === null) {
+      startRevision.current = incident.revision;
+    }
+  }, [incident]);
+  useEffect(
+    () => () => {
+      const start = startRevision.current;
+      if (start === null || deleted.current) return;
+      // Give the description's final autosave (on unmount) time to land.
+      setTimeout(() => {
+        void getIncident(id).then((latest) => {
+          if (latest && latest.revision > start) {
+            showToast(t("toast.draftSaved"));
+          }
+        });
+      }, 400);
+    },
+    [id, t],
+  );
 
   const commit = useCallback(
     async (patch: IncidentPatch) => {
@@ -44,7 +72,7 @@ export default function IncidentDetailsScreen() {
         Sentry.captureException(error, {
           tags: { feature: "incident-details" },
         });
-        Alert.alert(t("details.saveFailed"));
+        showToast(t("details.saveFailed"), "error");
       }
     },
     [id, t],
@@ -58,16 +86,21 @@ export default function IncidentDetailsScreen() {
         style: "destructive",
         onPress: async () => {
           setDeleting(true);
+          deleted.current = true;
           try {
             const removed = await deleteIncident(id);
-            if (removed) trackIncidentDeleted(id, removed.evidenceCount);
+            if (removed) {
+              trackIncidentDeleted(id, removed.evidenceCount);
+              showToast(t("toast.draftDeleted"));
+            }
             router.back();
           } catch (error) {
+            deleted.current = false;
             setDeleting(false);
             Sentry.captureException(error, {
               tags: { feature: "incident-details" },
             });
-            Alert.alert(t("details.remove.failed"));
+            showToast(t("details.remove.failed"), "error");
           }
         },
       },
@@ -85,53 +118,59 @@ export default function IncidentDetailsScreen() {
           </AppText>
         </View>
       ) : (
-        <ScrollView
-          keyboardShouldPersistTaps="handled"
-          automaticallyAdjustKeyboardInsets
-          keyboardDismissMode="interactive"
-          contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 48 }}
-        >
-          <EvidenceHero incidentId={incident.id} media={incident.media} />
-
-          <SectionTitle>{t("details.voice.title")}</SectionTitle>
-          <VoiceNoteField
-            incidentId={incident.id}
-            voiceNote={incident.voiceNote}
-          />
-
-          <SectionTitle>{t("details.description.title")}</SectionTitle>
-          <DescriptionField
-            value={incident.description}
-            onCommit={(description) => commit({ description })}
-          />
-
-          <SectionTitle>{t("details.type.title")}</SectionTitle>
-          <TypeChips
-            value={incident.type}
-            onChange={(type) => void commit({ type })}
-          />
-
-          <View className="mt-5">
-            <LocationRow
-              location={incident.location}
-              occurredAt={incident.occurredAt}
-              onChange={(location) => commit({ location })}
-            />
-          </View>
-
-          <Pressable
-            accessibilityRole="button"
-            onPress={confirmDelete}
-            className="mt-8 items-center rounded-[16px] py-3.5 active:bg-select dark:active:bg-select-dark"
+        <EvidenceGate incidentId={incident.id}>
+          <ScrollView
+            keyboardShouldPersistTaps="handled"
+            automaticallyAdjustKeyboardInsets
+            keyboardDismissMode="interactive"
+            contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 48 }}
           >
-            <AppText
-              weight="semibold"
-              className="text-[16px] text-danger dark:text-danger-dark"
+            <EvidenceHero incidentId={incident.id} media={incident.media} />
+
+            <SectionTitle>{t("details.voice.title")}</SectionTitle>
+            <VoiceNoteField
+              incidentId={incident.id}
+              voiceNote={incident.voiceNote}
+            />
+
+            <SectionTitle>{t("details.description.title")}</SectionTitle>
+            <DescriptionField
+              value={incident.description}
+              onCommit={(description) => commit({ description })}
+            />
+
+            <SectionTitle>{t("details.type.title")}</SectionTitle>
+            <TypeChips
+              value={incident.type}
+              onChange={(type) => void commit({ type })}
+            />
+
+            <View className="mt-5">
+              <LocationRow
+                location={incident.location}
+                occurredAt={incident.occurredAt}
+                onChange={(location) => commit({ location })}
+              />
+            </View>
+
+            <View className="mt-8">
+              <AnalyzeButton incident={incident} />
+            </View>
+
+            <Pressable
+              accessibilityRole="button"
+              onPress={confirmDelete}
+              className="mt-4 items-center rounded-[16px] py-3.5 active:bg-select dark:active:bg-select-dark"
             >
-              {t("details.remove.button")}
-            </AppText>
-          </Pressable>
-        </ScrollView>
+              <AppText
+                weight="semibold"
+                className="text-[16px] text-danger dark:text-danger-dark"
+              >
+                {t("details.remove.button")}
+              </AppText>
+            </Pressable>
+          </ScrollView>
+        </EvidenceGate>
       )}
     </View>
   );

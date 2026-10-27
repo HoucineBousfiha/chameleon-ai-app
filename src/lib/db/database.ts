@@ -76,6 +76,11 @@ const MIGRATIONS: string[] = [
   ALTER TABLE evidence_items_v2 RENAME TO evidence_items;
   CREATE INDEX evidence_items_incident ON evidence_items (incident_id);
   `,
+  // v3: when the person asked for an AI analysis (signed in, request accepted
+  // by the server). Null: not requested yet.
+  `
+  ALTER TABLE incidents ADD COLUMN analysis_requested_at TEXT;
+  `,
 ];
 
 function migrate() {
