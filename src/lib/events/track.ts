@@ -20,7 +20,7 @@ const BATCH = 20;
 const MAX_QUEUED = 500;
 
 /** Anonymous, per install; reset by reinstalling. Never linked to a person here. */
-function installId() {
+export function installId() {
   let id = preferences.get(KEYS.installId);
   if (!id) {
     id = uuid();

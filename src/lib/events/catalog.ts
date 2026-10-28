@@ -5,7 +5,11 @@
 // Events are anonymous: they carry an install ID generated on the phone,
 // never a name, email or account ID.
 
-import { EMERGENCY_SERVICES, type EmergencyService } from "@/lib/emergency";
+import {
+  EMERGENCY_LABELS,
+  normalizePhoneNumber,
+  type EmergencyLabel,
+} from "@/lib/emergency";
 import {
   EVIDENCE_KINDS,
   INCIDENT_FIELDS,
@@ -41,7 +45,17 @@ const SIGN_IN_METHODS = ["apple", "google", "email"] as const;
 type SignInMethod = (typeof SIGN_IN_METHODS)[number];
 
 const APPEARANCES = ["system", "light", "dark"] as const;
+
+const EMERGENCY_ENTRY_KINDS = ["service", "contact"] as const;
+type EmergencyEntryKind = (typeof EMERGENCY_ENTRY_KINDS)[number];
 type Appearance = (typeof APPEARANCES)[number];
+
+type EmergencyEdit = {
+  country: string | null;
+  kind: EmergencyEntryKind;
+  /** The service, or null for a personal contact. */
+  service: EmergencyLabel | null;
+};
 
 /** Payloads by event name. Every event also gets `installId` and `sentAt` (see AppEvent). */
 export type AppEventData = {
@@ -66,9 +80,21 @@ export type AppEventData = {
   "app/settings.appearance-changed": { from: Appearance; to: Appearance };
   /** Sent right before the dialer opens. Which screen it came from. */
   "app/emergency.call-started": {
-    service: EmergencyService;
+    /** "contact": one of the person's own contacts. */
+    service: EmergencyLabel | "contact";
+    /** Null for personal contacts: their numbers stay on the phone. */
+    number: string | null;
+    /** Where the strip thought the phone was (null: unknown, 112 shown). */
+    country: string | null;
     screen: EmergencyScreen;
   };
+  // The person's own emergency numbers (Settings). The kind of entry only:
+  // never a personal contact's name or number.
+  "app/emergency.number-added": EmergencyEdit & { count: number };
+  "app/emergency.number-updated": EmergencyEdit;
+  "app/emergency.number-deleted": EmergencyEdit & { count: number };
+  "app/emergency.numbers-reordered": { country: string | null; count: number };
+  "app/emergency.numbers-restored": { country: string | null };
   // Incidents: metadata only. No file, no description text, no coordinates
   // ever leave the phone through these events.
   "app/incident.draft-created": {
@@ -122,8 +148,14 @@ const isLanguage = (v: unknown): v is Language =>
   LANGUAGES.includes(v as Language);
 const isAppearance = (v: unknown): v is Appearance =>
   APPEARANCES.includes(v as Appearance);
-const isEmergencyService = (v: unknown): v is EmergencyService =>
-  EMERGENCY_SERVICES.includes(v as EmergencyService);
+const isEmergencyLabel = (v: unknown): v is EmergencyLabel =>
+  EMERGENCY_LABELS.includes(v as EmergencyLabel);
+const isCountryOrNull = (v: unknown) =>
+  v === null || (typeof v === "string" && /^[A-Z]{2}$/.test(v));
+const isEmergencyEdit = (d: Record<string, unknown>) =>
+  isCountryOrNull(d.country) &&
+  EMERGENCY_ENTRY_KINDS.includes(d.kind as EmergencyEntryKind) &&
+  (d.kind === "contact" ? d.service === null : isEmergencyLabel(d.service));
 const isEvidenceKind = (v: unknown): v is EvidenceKind =>
   EVIDENCE_KINDS.includes(v as EvidenceKind);
 const isIncidentTypeOrNull = (v: unknown) =>
@@ -163,8 +195,21 @@ const VALIDATORS: {
   "app/settings.appearance-changed": (d) =>
     isAppearance(d.from) && isAppearance(d.to),
   "app/emergency.call-started": (d) =>
-    isEmergencyService(d.service) &&
+    (d.service === "contact"
+      ? d.number === null
+      : isEmergencyLabel(d.service) &&
+        typeof d.number === "string" &&
+        normalizePhoneNumber(d.number) === d.number) &&
+    isCountryOrNull(d.country) &&
     EMERGENCY_SCREENS.includes(d.screen as EmergencyScreen),
+  "app/emergency.number-added": (d) =>
+    isEmergencyEdit(d) && isNonNegInt(d.count),
+  "app/emergency.number-updated": isEmergencyEdit,
+  "app/emergency.number-deleted": (d) =>
+    isEmergencyEdit(d) && isNonNegInt(d.count),
+  "app/emergency.numbers-reordered": (d) =>
+    isCountryOrNull(d.country) && isNonNegInt(d.count),
+  "app/emergency.numbers-restored": (d) => isCountryOrNull(d.country),
   "app/incident.draft-created": (d) =>
     isId(d.incidentId) && isEvidenceKind(d.firstEvidence),
   "app/incident.evidence-captured": (d) =>

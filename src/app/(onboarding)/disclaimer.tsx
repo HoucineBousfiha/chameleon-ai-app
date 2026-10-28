@@ -12,6 +12,9 @@ import {
   trackStepViewed,
 } from "@/lib/events/onboarding";
 import { acceptDisclaimer } from "@/lib/launch/launch-flow";
+import { primaryServiceEntry } from "@/lib/emergency";
+import { EMERGENCY_LABEL_KEYS } from "@/lib/emergency-presentation";
+import { useEmergencyInfo } from "@/lib/region/detect";
 import { usePalette } from "@/theme/use-palette";
 
 // The last onboarding step, shown as a bottom sheet over "We'll guide you".
@@ -21,6 +24,8 @@ export default function DisclaimerSheet() {
   const { t } = useTranslation();
   const { palette } = usePalette();
   const insets = useSafeAreaInsets();
+  // The first service number for where the phone is (police in Morocco).
+  const firstContact = primaryServiceEntry(useEmergencyInfo().entries);
 
   useEffect(() => {
     trackStepViewed("disclaimer");
@@ -28,7 +33,10 @@ export default function DisclaimerSheet() {
 
   const points = [
     t("onboarding.guide.notLegalAdvice"),
-    t("onboarding.guide.notEmergency"),
+    t("onboarding.guide.notEmergency", {
+      number: firstContact.number,
+      service: t(EMERGENCY_LABEL_KEYS[firstContact.label]),
+    }),
     t("onboarding.guide.privacy"),
     t("onboarding.guide.processing"),
   ];

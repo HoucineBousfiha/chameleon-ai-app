@@ -36,7 +36,7 @@ export const fr: Translation = {
       notLegalAdvice:
         "Ce sont des conseils, pas un avis juridique. Ils ne remplacent pas un avocat.",
       notEmergency:
-        "Ce n’est pas un service d’urgence. En cas de danger, appelez le 19 (police) ou le 15 (ambulance).",
+        "Ce n’est pas un service d’urgence. En cas de danger, appelez le {{number}} ({{service}}).",
       privacy: "Respectez la vie privée des autres lorsque vous enregistrez.",
       processing:
         "Quand vous demandez une analyse, vos preuves sont traitées par l’IA de Google, éventuellement hors de votre pays.",
@@ -264,6 +264,8 @@ export const fr: Translation = {
   },
   emergency: {
     title: "Numéros d’urgence",
+    general: "Urgences",
+    rescue: "Secours",
     police: "Police",
     gendarmerie: "Gendarmerie",
     ambulance: "Ambulance",
@@ -272,6 +274,74 @@ export const fr: Translation = {
     cannotCallTitle: "Appel impossible",
     cannotCallBody:
       "Cet appareil ne peut pas passer d’appels. Composez le {{number}} depuis un téléphone.",
+  },
+  emergencyNumbers: {
+    chooseContact: "Choisir dans les contacts",
+    chooseContactHint:
+      "Ouvre les contacts du téléphone. Seul le contact choisi est utilisé.",
+    chooseNumberTitle: "Quel numéro pour {{name}} ?",
+    contactNoNumber: "Ce contact n’a pas de numéro de téléphone.",
+    contactsUnavailable: "Impossible d’ouvrir vos contacts. Réessayez.",
+    contactsBlockedTitle: "Autoriser l’accès aux contacts",
+    contactsBlockedBody:
+      "Pour choisir un contact, autorisez Chameleon AI à lire vos contacts dans les Réglages. Seul le contact choisi est enregistré, sur ce téléphone.",
+    section: "Urgences",
+    title: "Numéros d’urgence",
+    intro:
+      "Numéros pour {{country}}. Les {{count}} premiers sont sur la barre d’urgence, sur l’Accueil et l’Enregistrement. Faites glisser ≡ pour changer l’ordre.",
+    introUnknown:
+      "Votre région n’est pas encore détectée. Les {{count}} premiers numéros sont sur la barre d’urgence, sur l’Accueil et l’Enregistrement. Faites glisser ≡ pour changer l’ordre.",
+    onBar: "Sur la barre d’urgence",
+    editHint: "Ouvre le numéro pour le modifier ou le supprimer",
+    moveUp: "Monter",
+    moveDown: "Descendre",
+    add: "Ajouter un numéro",
+    limit: "Vous pouvez enregistrer jusqu’à {{count}} numéros.",
+    keepOne: "Gardez au moins un numéro à appeler en cas d’urgence.",
+    restore: "Rétablir les numéros par défaut",
+    restoreFooter:
+      "Remplace vos modifications par les numéros par défaut de ce pays.",
+    restoreTitle: "Rétablir les numéros par défaut ?",
+    restoreBody:
+      "Vos modifications pour ce pays seront remplacées, y compris vos contacts personnels.",
+    restoreConfirm: "Rétablir",
+    addTitle: "Ajouter un numéro",
+    editTitle: "Modifier le numéro",
+    type: "Type",
+    typeService: "Service d’urgence",
+    typeContact: "Contact personnel",
+    service: "Service",
+    name: "Nom",
+    namePlaceholder: "ex. Maman, mon avocat",
+    number: "Numéro de téléphone",
+    numberPlaceholder: "ex. 19 ou +212 6 12 34 56 78",
+    nameRequired: "Saisissez un nom.",
+    numberInvalid:
+      "Saisissez un numéro valide : chiffres uniquement, + accepté au début.",
+    save: "Enregistrer",
+    delete: "Supprimer le numéro",
+    deleteTitle: "Supprimer ce numéro ?",
+    deleteBody: "{{name}} ({{number}}) sera retiré de vos numéros d’urgence.",
+    toast: {
+      added: "Numéro ajouté",
+      updated: "Numéro modifié",
+      deleted: "Numéro supprimé",
+      restored: "Numéros par défaut rétablis",
+    },
+  },
+  region: {
+    title: "Région",
+    country: "Pays",
+    unknown: "Non détecté",
+    basedOn: {
+      gps: "D’après votre position.",
+      timeZone: "D’après le fuseau horaire de votre téléphone.",
+      ip: "D’après votre connexion internet.",
+      locale: "D’après le réglage de région de votre téléphone.",
+    },
+    usage: "Il détermine les numéros d’urgence affichés dans l’app.",
+    unknownHint:
+      "Pas encore détecté. En attendant, l’app affiche le 112, qui fonctionne dans la plupart des pays.",
   },
   settings: {
     title: "Réglages",

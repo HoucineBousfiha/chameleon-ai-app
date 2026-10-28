@@ -18,12 +18,16 @@ import { useLanguage } from "@/i18n";
 import "@/theme/appearance";
 import { clerkPublishableKey } from "@/lib/auth/config";
 import { sweepOrphanFiles } from "@/lib/incidents/repository";
+import { startRegionDetection } from "@/lib/region/detect";
 import { protectAppSwitcher } from "@/lib/security/app-switcher";
 import { getSavedLanguage, useLaunchFlow } from "@/lib/launch/launch-flow";
 import { usePalette } from "@/theme/use-palette";
 
 // iOS: blur the app in the app switcher, from the very first frame.
 protectAppSwitcher();
+// In the background from the first second: by the time onboarding ends,
+// the emergency strip has the numbers for where the phone is.
+startRegionDetection();
 
 // A few seconds after launch, off the critical path: remove evidence files a
 // crash may have left without a database row.

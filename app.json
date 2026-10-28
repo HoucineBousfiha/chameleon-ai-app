@@ -26,7 +26,10 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.houcineexpo.chameleonaiapp"
+      "package": "com.houcineexpo.chameleonaiapp",
+      "blockedPermissions": [
+        "android.permission.WRITE_CONTACTS"
+      ]
     },
     "web": {
       "bundler": "metro",
@@ -110,6 +113,12 @@
         "expo-location",
         {
           "locationWhenInUsePermission": "Chameleon AI uses your location to note where an incident happened. It stays on your phone unless you choose to analyze the incident."
+        }
+      ],
+      [
+        "expo-contacts",
+        {
+          "contactsPermission": "Chameleon AI lets you pick a contact to add to your emergency numbers. Only the contact you choose is saved, on your phone."
         }
       ],
       [

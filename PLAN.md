@@ -50,9 +50,19 @@
 ### Phase 4 — App shell & first launch
 - [x] First launch: Bloom splash → language pick → 2-screen intro → disclaimer sheet (slide to confirm) → Home
 - [x] Home: big **Record Incident** button + recent incidents from the device database; native tabs Home · Incidents · Settings
-- [x] Permanent **emergency strip** (19 / 177 / 15 / 150, tap to call) on Home and Record
+- [x] Permanent **emergency strip** (19 / 177 / 15 / 150 in Morocco, tap to call) on Home and Record; other countries: Phase 4c
 - [ ] Settings screen: language + appearance (light/dark/system) + version + account (sign in / profile) done; Wi-Fi-only video comes with Phase 6
 - [ ] 🔎 Profile screen: avatar (Home header, top end), name, email, member since; sign out; delete account
+
+### Phase 4c — Region detection & emergency numbers by country
+> V1 targets Morocco, but the emergency strip follows the phone's country. Nothing is asked of the person and nothing ever loads: the strip is read synchronously, detection runs in the background.
+- [ ] 🔎 Detect the country silently: last-known GPS country (only if location access was already granted, never asked for this) → time zone (IANA → country, generated table) → IP country (EAS/Cloudflare/Vercel/CloudFront header) → locale region. Coordinates never leave the phone; only country codes
+- [ ] 🔎 `/api/region`: resolves the country, answers with its numbers in one database read; records each install's country (`install_regions`, via Inngest)
+- [ ] 🔎 Reviewed numbers (Morocco: 19 / 177 / 15 / 150) are used as-is, offline, and never replaced by a search
+- [ ] 🔎 Other countries: researched once per country by Inngest with OpenAI web search (`gpt-5-mini`): two independent searches, only numbers both agree on are kept, digits only, cited sources required; cached in Neon (`emergency_numbers`), refreshed every 90 days, failed research retried after a day. 112 is shown until then
+- [ ] 🔎 Strip shows 1–4 buttons (one per distinct number, e.g. 911 alone, 119 "Ambulance & fire") with the country's flag; disclaimer names the local number
+- [ ] 🔎 Settings → Emergency numbers: the person's own list per country, on the phone only. Add / edit / delete services (translated label) and personal contacts (own name, e.g. "Mom"); drag ≡ to reorder (screen readers: move up/down actions); the first 4 are the strip; "Restore defaults" (confirm dialog). Personal contacts can be filled from the phone's contacts (system picker: iOS needs no permission, Android asks for read-only contacts; only the picked contact is kept, on the phone; several numbers → choose one). Max 12 numbers, the last one can't be deleted. Toasts: added / updated / deleted / restored. Inngest events per change, without contacts' names or numbers
+- [ ] Double-check Morocco's reviewed list against official sources (web searches disagreed on police 19/190 and fire 15/150)
 
 ### Phase 4b — First launch: follow-ups
 > From the first-launch review. Decided: the logo stays the Latin "Chameleon AI" wordmark in Arabic and Darija too (no Arabic wordmark for v1).
@@ -214,6 +224,8 @@ Ongoing chat per incident (v2-ready data model), web app, public share links, da
 - `entitlements`: user_id, is_pro, expires_at, last_rc_event_id
 - `push_tokens`: user_id, expo_token, platform
 - `evidence_access_log`: chain-of-custody events
+- `emergency_numbers`: country_code (PK), status, numbers JSON, sources, model, researched_at, attempted_at
+- `install_regions`: install_id (PK), country_code, source, ip_country_code, detected_at
 
 ### Architecture
 - **App:** Expo Router screens in `src/app/`. Other code lives outside it. Drafts stay on the device until synced.
@@ -255,6 +267,7 @@ Ongoing chat per incident (v2-ready data model), web app, public share links, da
 9. **Timeline:** 4 languages + RTL + PDF + grounding in 8–10 weeks solo is tight.
 
 ## Setup needed from you
+- [x] OpenAI: `OPENAI_API_KEY` (emergency-numbers research only)
 - [ ] Rename `GEMENI_API_KEY` → `GEMINI_API_KEY` and enable billing on the Gemini project
 - [ ] Inngest: `INNGEST_SIGNING_KEY`, `INNGEST_EVENT_KEY`
 - [ ] Sentry: org + project slugs (ideally separate app/server DSNs)

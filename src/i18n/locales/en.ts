@@ -37,7 +37,7 @@ export const en = {
       notLegalAdvice:
         "This is guidance, not legal advice. It doesn’t replace a lawyer.",
       notEmergency:
-        "It isn’t an emergency service. If you’re in danger, call 19 (police) or 15 (ambulance).",
+        "It isn’t an emergency service. If you’re in danger, call {{number}} ({{service}}).",
       privacy: "Respect other people’s privacy when you record.",
       processing:
         "When you ask for an analysis, your evidence is processed by Google’s AI, possibly outside your country.",
@@ -263,6 +263,8 @@ export const en = {
   },
   emergency: {
     title: "Emergency numbers",
+    general: "Emergency",
+    rescue: "Ambulance & fire",
     police: "Police",
     gendarmerie: "Gendarmerie",
     ambulance: "Ambulance",
@@ -271,6 +273,75 @@ export const en = {
     cannotCallTitle: "Can’t place calls",
     cannotCallBody:
       "This device can’t make phone calls. Dial {{number}} from a phone.",
+  },
+  emergencyNumbers: {
+    chooseContact: "Choose from contacts",
+    chooseContactHint:
+      "Opens your phone’s contacts. Only the contact you pick is used.",
+    chooseNumberTitle: "Which number for {{name}}?",
+    contactNoNumber: "This contact has no phone number.",
+    contactsUnavailable: "Couldn’t open your contacts. Try again.",
+    contactsBlockedTitle: "Allow access to contacts",
+    contactsBlockedBody:
+      "To pick a contact, allow Chameleon AI to read your contacts in Settings. Only the contact you pick is saved, on this phone.",
+    section: "Emergency",
+    title: "Emergency numbers",
+    intro:
+      "Numbers for {{country}}. The first {{count}} are on the emergency bar on Home and Record. Drag ≡ to change the order.",
+    introUnknown:
+      "Your region isn’t detected yet. The first {{count}} numbers are on the emergency bar on Home and Record. Drag ≡ to change the order.",
+    onBar: "On the emergency bar",
+    editHint: "Opens the number to edit or delete it",
+    moveUp: "Move up",
+    moveDown: "Move down",
+    add: "Add a number",
+    limit: "You can save up to {{count}} numbers.",
+    keepOne: "Keep at least one number to call in an emergency.",
+    restore: "Restore default numbers",
+    restoreFooter:
+      "Replaces your changes with the default numbers for this country.",
+    restoreTitle: "Restore default numbers?",
+    restoreBody:
+      "Your changes for this country will be replaced, including your personal contacts.",
+    restoreConfirm: "Restore",
+    addTitle: "Add a number",
+    editTitle: "Edit number",
+    type: "Type",
+    typeService: "Emergency service",
+    typeContact: "Personal contact",
+    service: "Service",
+    name: "Name",
+    namePlaceholder: "e.g. Mom, my lawyer",
+    number: "Phone number",
+    numberPlaceholder: "e.g. 19 or +212 6 12 34 56 78",
+    nameRequired: "Enter a name.",
+    numberInvalid:
+      "Enter a valid phone number: digits only, with + allowed at the start.",
+    save: "Save",
+    delete: "Delete number",
+    deleteTitle: "Delete this number?",
+    deleteBody:
+      "{{name}} ({{number}}) will be removed from your emergency numbers.",
+    toast: {
+      added: "Number added",
+      updated: "Number updated",
+      deleted: "Number deleted",
+      restored: "Default numbers restored",
+    },
+  },
+  region: {
+    title: "Region",
+    country: "Country",
+    unknown: "Not detected",
+    basedOn: {
+      gps: "Based on your location.",
+      timeZone: "Based on your phone’s time zone.",
+      ip: "Based on your internet connection.",
+      locale: "Based on your phone’s region setting.",
+    },
+    usage: "It sets the emergency numbers shown in the app.",
+    unknownHint:
+      "Not detected yet. Until then, the app shows 112, which works in most countries.",
   },
   settings: {
     title: "Settings",
