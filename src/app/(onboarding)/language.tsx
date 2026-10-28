@@ -69,8 +69,9 @@ export default function LanguageScreen() {
       <OrganicBackground flow="first" />
 
       <ScrollView
-        bounces={false}
         showsVerticalScrollIndicator={false}
+        showsHorizontalScrollIndicator={false}
+        bounces={false}
         pointerEvents={interactive ? "auto" : "none"}
         contentContainerStyle={{
           flexGrow: 1,

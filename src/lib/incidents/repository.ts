@@ -96,6 +96,8 @@ export type SavedEvidence = {
   sha256: string;
   /** A voice note replaces the previous one; its id, if there was one. */
   replacedEvidenceId: string | null;
+  /** Where the evidence file now lives (for a thumbnail). */
+  fileUri: string;
 };
 
 const ROOT = "incidents";
@@ -248,6 +250,7 @@ export async function saveCapture(
       sizeBytes,
       sha256,
       replacedEvidenceId: old?.id ?? null,
+      fileUri: target.uri,
     };
   } catch (error) {
     // Never keep a file the database doesn't know about.

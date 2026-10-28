@@ -69,6 +69,28 @@ export const fr: Translation = {
     photos: "Photos : {{count}}",
   },
   record: {
+    elapsedOf: "Enregistrement, {{time}} sur {{max}}",
+    limitReached:
+      "Limite du clip ({{limit}}) atteinte. Il est enregistré : appuyez sur enregistrer pour continuer.",
+    lowStorage:
+      "Votre téléphone est presque plein. L’enregistrement peut s’arrêter plus tôt.",
+    zoomReset: "Réinitialiser le zoom",
+    doneA11y: "Terminé, {{count}} enregistré(s)",
+    tips: {
+      title: "Quoi filmer",
+      close: "Fermer les conseils",
+      wide: "Commencez large : filmez toute la scène lentement, puis rapprochez-vous.",
+      plates:
+        "Filmez les plaques d’immatriculation, les noms de rue et les repères.",
+      closeUp:
+        "Montrez les dégâts et les blessures de près, sous plusieurs angles.",
+      documents:
+        "Photographiez les documents qu’on vous montre : permis, assurance, pièce d’identité.",
+      narrate:
+        "Dites à voix haute ce qui s’est passé pendant que vous filmez. C’est enregistré avec la vidéo.",
+      safety:
+        "Restez en sécurité. Ne vous mettez jamais en danger pour une image.",
+    },
     close: "Fermer",
     modeVideo: "Vidéo",
     modePhoto: "Photo",
@@ -83,7 +105,6 @@ export const fr: Translation = {
     saved: "Enregistré",
     saveFailed: "Impossible d’enregistrer cette capture. Réessayez.",
     noSound: "Sans son",
-    elapsed: "Enregistrement, {{time}}",
     permissionTitle: "Autoriser l’appareil photo",
     permissionBody:
       "Pour enregistrer un incident, Chameleon AI a besoin de l’appareil photo, et du micro pour le son. Tout reste sur votre téléphone.",

@@ -70,6 +70,23 @@ export const en = {
     photos: "Photos: {{count}}",
   },
   record: {
+    elapsedOf: "Recording, {{time}} of {{max}}",
+    limitReached:
+      "Clip limit ({{limit}}) reached. It’s saved: tap record to keep filming.",
+    lowStorage: "Your phone is almost full. Recording may stop early.",
+    zoomReset: "Reset zoom",
+    doneA11y: "Done, {{count}} saved",
+    tips: {
+      title: "What to film",
+      close: "Close tips",
+      wide: "Start wide: film the whole scene slowly, then move closer.",
+      plates: "Get number plates, street names and landmarks.",
+      closeUp: "Show damage and injuries up close, from more than one angle.",
+      documents: "Photograph documents you’re shown: licence, insurance, ID.",
+      narrate:
+        "Say out loud what happened while you film. It’s recorded with the video.",
+      safety: "Stay safe. Never put yourself in danger to get a shot.",
+    },
     close: "Close",
     modeVideo: "Video",
     modePhoto: "Photo",
@@ -84,7 +101,6 @@ export const en = {
     saved: "Saved",
     saveFailed: "Couldn’t save this capture. Please try again.",
     noSound: "No sound",
-    elapsed: "Recording, {{time}}",
     permissionTitle: "Allow camera access",
     permissionBody:
       "To record an incident, Chameleon AI needs your camera, and your microphone for sound. Everything stays on your phone.",

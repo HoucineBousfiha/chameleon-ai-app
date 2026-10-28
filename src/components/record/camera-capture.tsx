@@ -1,22 +1,49 @@
 import { CameraView, type CameraType } from "expo-camera";
+import { Paths } from "expo-file-system";
+import { useKeepAwake } from "expo-keep-awake";
 import { SymbolView, type SymbolViewProps } from "expo-symbols";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AppState, Pressable, StyleSheet, View } from "react-native";
+import { GestureDetector, usePinchGesture } from "react-native-gesture-handler";
+import { useSharedValue } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { scheduleOnRN } from "react-native-worklets";
 
 import { EmergencyStrip } from "@/components/emergency/emergency-strip";
+import { CaptureTips } from "@/components/record/capture-tips";
+import {
+  LastCapture,
+  type LastCaptureInfo,
+} from "@/components/record/last-capture";
+import { useSceneLocation } from "@/lib/scene-location";
 import { AppText } from "@/components/ui/app-text";
-import { trackCaptureSaved } from "@/lib/events/incidents";
-import { saveCapture, type Capture } from "@/lib/incidents/repository";
+import { haptic } from "@/lib/haptics";
+import {
+  trackCaptureSaved,
+  trackIncidentUpdated,
+} from "@/lib/events/incidents";
+import {
+  saveCapture,
+  updateIncident,
+  type Capture,
+} from "@/lib/incidents/repository";
 import { Sentry } from "@/lib/sentry";
 import { usePalette } from "@/theme/use-palette";
 
 type Mode = "video" | "photo";
+type Notice = "saved" | "failed" | "limit" | null;
 
 // Free plan (PLAN.md): 60 s clips. Pro (5 min) comes with RevenueCat.
 const MAX_VIDEO_SECONDS = 60;
-const TOAST_MS = 1600;
+/** The timer turns red and the phone buzzes this long before the limit. */
+const WARN_BEFORE_END_S = 10;
+const NOTICE_MS = 1800;
+const LIMIT_NOTICE_MS = 4500;
+/** Below this, warn that recording may stop early (720p ≈ 1.5 MB/s). */
+const LOW_STORAGE_BYTES = 500 * 1024 * 1024;
+/** How fast a pinch zooms (share of the camera's max zoom per 1× pinch). */
+const PINCH_ZOOM_SPEED = 0.4;
 
 function formatElapsed(ms: number) {
   const total = Math.floor(ms / 1000);
@@ -25,10 +52,25 @@ function formatElapsed(ms: number) {
   return `${m}:${s}`;
 }
 
+function hasLowStorage() {
+  try {
+    return Paths.availableDiskSpace < LOW_STORAGE_BYTES;
+  } catch {
+    return false;
+  }
+}
+
 /**
- * The record screen's camera (design/record-screen.png). Every capture is
- * saved as evidence right away; the first one creates the incident draft and
- * the next ones join it, until the screen closes.
+ * The record screen's camera (design/record-screen.png), built for someone
+ * filming under stress, eyes on the scene rather than the phone:
+ * - the screen never sleeps while it's open (a lock would end the clip);
+ * - every start, stop, save and failure is felt (haptics), not only seen;
+ * - the clip limit is visible and announced before it's reached;
+ * - pinch to zoom (number plates, faces at a distance);
+ * - the scene's location (if already allowed) is saved with the first capture;
+ * - the last capture and the count show what's kept; tap it to finish.
+ * Every capture is saved as evidence right away; the first one creates the
+ * incident draft (with the scene's location) and the next ones join it.
  */
 export function CameraCapture({
   hasMicrophone,
@@ -41,20 +83,26 @@ export function CameraCapture({
   /** The session's incident, or null when nothing was saved. */
   onClose: (incidentId: string | null) => void;
 }) {
+  useKeepAwake();
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const { palette } = usePalette();
   const camera = useRef<CameraView>(null);
+  const sceneLocation = useSceneLocation();
 
   const [mode, setMode] = useState<Mode>("video");
   const [facing, setFacing] = useState<CameraType>("back");
   const [light, setLight] = useState(false);
+  const [zoom, setZoom] = useState(0);
   const [ready, setReady] = useState(false);
   const [recording, setRecording] = useState(false);
   const [elapsedMs, setElapsedMs] = useState(0);
   const [saving, setSaving] = useState(false);
   const [savedCount, setSavedCount] = useState(0);
-  const [toast, setToast] = useState<"saved" | "failed" | null>(null);
+  const [lastCapture, setLastCapture] = useState<LastCaptureInfo | null>(null);
+  const [notice, setNotice] = useState<Notice>(null);
+  const [tipsOpen, setTipsOpen] = useState(false);
+  const [lowStorage] = useState(hasLowStorage);
 
   // The session's incident: null until the first capture is saved.
   const incidentId = useRef<string | null>(existingIncidentId);
@@ -67,24 +115,55 @@ export function CameraCapture({
         const saved = await saveCapture(incidentId.current, capture);
         incidentId.current = saved.incidentId;
         setSavedCount((count) => count + 1);
+        if (capture.kind === "photo" || capture.kind === "video") {
+          setLastCapture({ uri: saved.fileUri, kind: capture.kind });
+        }
         trackCaptureSaved(capture, saved);
-        setToast("saved");
+        haptic.saved();
+        setNotice((current) => (current === "limit" ? current : "saved"));
+
+        // A new incident gets the place it was filmed at.
+        if (saved.isNewIncident && sceneLocation) {
+          try {
+            const { revision, changed } = await updateIncident(
+              saved.incidentId,
+              { location: sceneLocation },
+            );
+            trackIncidentUpdated(
+              {
+                id: saved.incidentId,
+                type: null,
+                description: null,
+                location: sceneLocation,
+              },
+              revision,
+              changed,
+            );
+          } catch (error) {
+            // The details screen can still add it.
+            Sentry.captureException(error, { tags: { feature: "record" } });
+          }
+        }
       } catch (error) {
         Sentry.captureException(error, { tags: { feature: "record" } });
-        setToast("failed");
+        haptic.failed();
+        setNotice("failed");
       } finally {
         setSaving(false);
         if (closeAfterSave.current) onClose(incidentId.current);
       }
     },
-    [onClose],
+    [onClose, sceneLocation],
   );
 
   useEffect(() => {
-    if (!toast) return;
-    const id = setTimeout(() => setToast(null), TOAST_MS);
+    if (!notice) return;
+    const id = setTimeout(
+      () => setNotice(null),
+      notice === "limit" ? LIMIT_NOTICE_MS : NOTICE_MS,
+    );
     return () => clearTimeout(id);
-  }, [toast]);
+  }, [notice]);
 
   // Recording timer.
   useEffect(() => {
@@ -94,6 +173,13 @@ export function CameraCapture({
     return () => clearInterval(id);
   }, [recording]);
 
+  // Buzz once, ten seconds before the clip limit.
+  const remainingS = MAX_VIDEO_SECONDS - Math.floor(elapsedMs / 1000);
+  const ending = recording && remainingS <= WARN_BEFORE_END_S;
+  useEffect(() => {
+    if (ending) haptic.warning();
+  }, [ending]);
+
   // Leaving the app ends the clip (it is still saved).
   useEffect(() => {
     const sub = AppState.addEventListener("change", (state) => {
@@ -102,22 +188,53 @@ export function CameraCapture({
     return () => sub.remove();
   }, [recording]);
 
+  // Pinch anywhere on the preview to zoom, during a recording too. The
+  // gesture runs on the UI thread, so it reads the zoom from a shared copy.
+  const zoomNow = useSharedValue(0);
+  const pinchStart = useSharedValue(0);
+  useEffect(() => {
+    zoomNow.set(zoom);
+  }, [zoom, zoomNow]);
+  const pinch = usePinchGesture({
+    onBegin: () => {
+      "worklet";
+      pinchStart.set(zoomNow.get());
+    },
+    onUpdate: (event) => {
+      "worklet";
+      const next = Math.min(
+        1,
+        Math.max(0, pinchStart.get() + (event.scale - 1) * PINCH_ZOOM_SPEED),
+      );
+      scheduleOnRN(setZoom, next);
+    },
+  });
+
   const startVideo = async () => {
     if (!camera.current) return;
     const startedAt = new Date();
     setElapsedMs(0);
     setRecording(true);
+    haptic.start();
     try {
       const result = await camera.current.recordAsync({
         maxDuration: MAX_VIDEO_SECONDS,
       });
       setRecording(false);
+      haptic.stop();
+      const durationMs = Date.now() - startedAt.getTime();
+      // Stopped by the limit, not by the person: tell them, so they don't
+      // keep filming thinking it still records.
+      if (durationMs >= MAX_VIDEO_SECONDS * 1000 - 500) {
+        haptic.warning();
+        setNotice("limit");
+      }
       if (result?.uri) {
         await save({
           uri: result.uri,
           kind: "video",
           capturedAt: startedAt,
-          durationMs: Date.now() - startedAt.getTime(),
+          durationMs,
           hasAudio: hasMicrophone,
         });
       } else if (closeAfterSave.current) {
@@ -126,13 +243,15 @@ export function CameraCapture({
     } catch (error) {
       setRecording(false);
       Sentry.captureException(error, { tags: { feature: "record" } });
-      setToast("failed");
+      haptic.failed();
+      setNotice("failed");
     }
   };
 
   const takePhoto = async () => {
     if (!camera.current) return;
     const capturedAt = new Date();
+    haptic.start();
     try {
       const picture = await camera.current.takePictureAsync({ quality: 0.9 });
       await save({
@@ -144,7 +263,8 @@ export function CameraCapture({
       });
     } catch (error) {
       Sentry.captureException(error, { tags: { feature: "record" } });
-      setToast("failed");
+      haptic.failed();
+      setNotice("failed");
     }
   };
 
@@ -174,6 +294,11 @@ export function CameraCapture({
         ? t("record.stopRecording")
         : t("record.startRecording");
 
+  const elapsed = formatElapsed(elapsedMs);
+  const limit = formatElapsed(MAX_VIDEO_SECONDS * 1000);
+  // Below the two stacked buttons (light, tips) on the right.
+  const topBarBottom = insets.top + 8 + 44 * 2 + 12;
+
   return (
     <View className="flex-1" style={{ backgroundColor: palette.camera }}>
       <CameraView
@@ -183,14 +308,19 @@ export function CameraCapture({
         facing={facing}
         videoQuality="720p"
         mute={!hasMicrophone}
+        zoom={zoom}
         enableTorch={mode === "video" && light}
         flash={mode === "photo" && light ? "on" : "off"}
         onCameraReady={() => setReady(true)}
       />
+      {/* Catches the pinch; buttons drawn after it stay tappable. */}
+      <GestureDetector gesture={pinch}>
+        <View style={StyleSheet.absoluteFill} />
+      </GestureDetector>
 
-      {/* Top: close · timer or status · done */}
+      {/* Top: close · recording timer · light, with tips under it */}
       <View
-        className="flex-row items-center px-4"
+        className="flex-row items-start px-4"
         style={{ paddingTop: insets.top + 8 }}
       >
         <RoundButton
@@ -198,22 +328,29 @@ export function CameraCapture({
           label={t("record.close")}
           onPress={close}
         />
-        <View className="flex-1 items-center">
+        <View className="h-11 flex-1 items-center justify-center">
           {recording ? (
             <View
               accessible
-              accessibilityLabel={t("record.elapsed", {
-                time: formatElapsed(elapsedMs),
+              accessibilityLabel={t("record.elapsedOf", {
+                time: elapsed,
+                max: limit,
               })}
-              className="flex-row items-center gap-2 rounded-full bg-scrim px-3.5 py-1.5"
+              className={`flex-row items-center gap-2 rounded-full px-3.5 py-1.5 ${
+                ending ? "bg-danger" : "bg-scrim"
+              }`}
             >
-              <View className="h-2.5 w-2.5 rounded-full bg-danger" />
+              <View
+                className={`h-2.5 w-2.5 rounded-full ${
+                  ending ? "bg-on-electric" : "bg-danger"
+                }`}
+              />
               <AppText
                 weight="semibold"
                 script="latin"
                 className="text-[15px] text-on-electric"
               >
-                {formatElapsed(elapsedMs)}
+                {`${elapsed} / ${limit}`}
               </AppText>
             </View>
           ) : mode === "video" && !hasMicrophone ? (
@@ -229,40 +366,59 @@ export function CameraCapture({
             </View>
           ) : null}
         </View>
-        {savedCount > 0 && !recording ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`${t("record.done")}, ${savedCount}`}
-            onPress={close}
-            className="h-11 flex-row items-center gap-1.5 rounded-full bg-electric px-4 active:opacity-80"
-          >
-            <SymbolView
-              name={{ ios: "checkmark", android: "check" }}
-              size={15}
-              tintColor={palette.onElectric}
-            />
-            <AppText weight="semibold" className="text-[15px] text-on-electric">
-              {`${t("record.done")} · ${savedCount}`}
-            </AppText>
-          </Pressable>
-        ) : (
-          <View className="w-11" />
-        )}
+        <View className="gap-3">
+          <RoundButton
+            icon={
+              light
+                ? { ios: "bolt.fill", android: "flash_on" }
+                : { ios: "bolt.slash.fill", android: "flash_off" }
+            }
+            label={light ? t("record.lightOff") : t("record.lightOn")}
+            onPress={() => setLight((on) => !on)}
+          />
+          <RoundButton
+            icon={{ ios: "lightbulb", android: "lightbulb" }}
+            label={t("record.tips.title")}
+            onPress={() => setTipsOpen(true)}
+          />
+        </View>
       </View>
 
-      {/* Saving / saved / failed feedback */}
-      <View className="mt-3 items-center" pointerEvents="none">
-        {saving || toast ? (
+      {/* Anything that needs attention: storage, saving, saved, limit. */}
+      <View className="mt-3 items-center gap-2 px-4" pointerEvents="none">
+        {lowStorage ? (
+          <View className="flex-row items-center gap-1.5 rounded-full bg-danger px-3 py-1.5">
+            <SymbolView
+              name={{
+                ios: "externaldrive.badge.exclamationmark",
+                android: "sd_card_alert",
+              }}
+              size={13}
+              tintColor={palette.onElectric}
+            />
+            <AppText className="text-[13px] text-on-electric">
+              {t("record.lowStorage")}
+            </AppText>
+          </View>
+        ) : null}
+        {saving || notice ? (
           <View
             accessibilityLiveRegion="polite"
-            className="rounded-full bg-scrim px-4 py-2"
+            className={`max-w-[92%] rounded-full px-4 py-2 ${
+              notice === "failed" ? "bg-danger" : "bg-scrim"
+            }`}
           >
-            <AppText weight="semibold" className="text-[14px] text-on-electric">
-              {saving
+            <AppText
+              weight="semibold"
+              className="text-center text-[14px] text-on-electric"
+            >
+              {saving && notice !== "limit"
                 ? t("record.saving")
-                : toast === "saved"
-                  ? t("record.saved")
-                  : t("record.saveFailed")}
+                : notice === "limit"
+                  ? t("record.limitReached", { limit })
+                  : notice === "saved"
+                    ? t("record.saved")
+                    : t("record.saveFailed")}
             </AppText>
           </View>
         ) : null}
@@ -270,11 +426,39 @@ export function CameraCapture({
 
       <View className="flex-1" />
 
-      {/* Bottom: mode · controls · emergency numbers */}
+      {/* Bottom: zoom · mode · controls · emergency numbers */}
       <View
         className="px-4"
         style={{ paddingBottom: Math.max(insets.bottom, 12) }}
       >
+        {zoom > 0.01 ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t("record.zoomReset")}
+            onPress={() => {
+              haptic.tick();
+              setZoom(0);
+            }}
+            className="mb-3 h-9 flex-row items-center gap-1.5 self-center rounded-full bg-scrim px-3.5 active:opacity-70"
+          >
+            <SymbolView
+              name={{
+                ios: "arrow.down.right.and.arrow.up.left",
+                android: "zoom_out",
+              }}
+              size={13}
+              tintColor={palette.onElectric}
+            />
+            <AppText
+              weight="semibold"
+              script="latin"
+              className="text-[14px] text-on-electric"
+            >
+              1×
+            </AppText>
+          </Pressable>
+        ) : null}
+
         <View className="mb-4 flex-row self-center rounded-full bg-scrim p-1">
           {(["video", "photo"] as const).map((option) => {
             const selected = option === mode;
@@ -284,7 +468,10 @@ export function CameraCapture({
                 accessibilityRole="radio"
                 accessibilityState={{ checked: selected, disabled: recording }}
                 disabled={recording}
-                onPress={() => setMode(option)}
+                onPress={() => {
+                  if (option !== mode) haptic.tick();
+                  setMode(option);
+                }}
                 className={`rounded-full px-5 py-1.5 ${
                   selected ? "bg-electric" : ""
                 }`}
@@ -304,15 +491,12 @@ export function CameraCapture({
           })}
         </View>
 
-        <View className="mb-5 flex-row items-center justify-between px-6">
-          <RoundButton
-            icon={{ ios: "camera.rotate", android: "cameraswitch" }}
-            label={t("record.flipCamera")}
-            // Flipping during a recording would end it.
+        <View className="mb-5 flex-row items-center justify-between px-4">
+          <LastCapture
+            capture={lastCapture}
+            count={savedCount}
             disabled={recording}
-            onPress={() =>
-              setFacing((current) => (current === "back" ? "front" : "back"))
-            }
+            onPress={close}
           />
           <Shutter
             mode={mode}
@@ -321,19 +505,30 @@ export function CameraCapture({
             label={shutterLabel}
             onPress={onShutter}
           />
-          <RoundButton
-            icon={
-              light
-                ? { ios: "bolt.fill", android: "flash_on" }
-                : { ios: "bolt.slash.fill", android: "flash_off" }
-            }
-            label={light ? t("record.lightOff") : t("record.lightOn")}
-            onPress={() => setLight((on) => !on)}
-          />
+          <View className="w-[60px] items-center">
+            <RoundButton
+              icon={{ ios: "camera.rotate", android: "cameraswitch" }}
+              label={t("record.flipCamera")}
+              // Flipping during a recording would end it.
+              disabled={recording}
+              onPress={() => {
+                haptic.tick();
+                setZoom(0);
+                setFacing((current) => (current === "back" ? "front" : "back"));
+              }}
+            />
+          </View>
         </View>
 
         <EmergencyStrip screen="record" />
       </View>
+
+      {tipsOpen ? (
+        <CaptureTips
+          top={topBarBottom + 12}
+          onClose={() => setTipsOpen(false)}
+        />
+      ) : null}
     </View>
   );
 }

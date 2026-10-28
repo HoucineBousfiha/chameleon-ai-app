@@ -120,6 +120,8 @@ export default function IncidentDetailsScreen() {
       ) : (
         <EvidenceGate incidentId={incident.id}>
           <ScrollView
+            showsVerticalScrollIndicator={false}
+            showsHorizontalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
             automaticallyAdjustKeyboardInsets
             keyboardDismissMode="interactive"

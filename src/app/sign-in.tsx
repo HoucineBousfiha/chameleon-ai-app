@@ -221,6 +221,8 @@ export default function SignInScreen() {
       {/* The same soft shapes as Home, so sign-in feels part of the app. */}
       <OrganicBackground flow="home" />
       <ScrollView
+        showsVerticalScrollIndicator={false}
+        showsHorizontalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         automaticallyAdjustKeyboardInsets
         contentContainerStyle={{

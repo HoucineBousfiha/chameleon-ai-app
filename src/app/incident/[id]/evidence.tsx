@@ -56,6 +56,8 @@ export default function IncidentEvidenceScreen() {
       <ScreenHeader title={t("evidence.title")} onBack={() => router.back()} />
       <EvidenceGate incidentId={id}>
         <ScrollView
+          showsVerticalScrollIndicator={false}
+          showsHorizontalScrollIndicator={false}
           contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 32 }}
         >
           {incident && media.length === 0 ? (

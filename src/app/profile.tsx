@@ -60,6 +60,8 @@ export default function ProfileScreen() {
       <ScreenHeader title={t("profile.title")} onBack={() => router.back()} />
 
       <ScrollView
+        showsVerticalScrollIndicator={false}
+        showsHorizontalScrollIndicator={false}
         contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 32 }}
       >
         <View className="items-center pb-7 pt-4">

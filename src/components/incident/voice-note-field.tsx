@@ -46,6 +46,21 @@ const RECORDING_OPTIONS = {
 type Phase = "idle" | "recording" | "saving";
 
 /**
+ * Audio session for listening to evidence. Every field is set on purpose:
+ * expo-audio resets any field left out to its default, and the default
+ * (`playsInSilentMode: false`) lets the ring/silent switch (iOS) or silent
+ * and vibrate modes (Android) mute playback.
+ */
+function setPlaybackAudioMode() {
+  return setAudioModeAsync({
+    playsInSilentMode: true,
+    allowsRecording: false,
+    interruptionMode: "doNotMix",
+    shouldPlayInBackground: false,
+  });
+}
+
+/**
  * Record, play back and delete the incident's voice note (design: "Add a
  * voice note"). A recording is never lost: leaving the screen or the app
  * mid-recording stops it and saves it first.
@@ -81,7 +96,8 @@ export function VoiceNoteField({
         } catch {
           // Already stopped by the native time limit: the file is complete.
         }
-        await setAudioModeAsync({ allowsRecording: false });
+        // Back to playback (speaker, audible in silent mode).
+        await setPlaybackAudioMode();
         const uri = recorder.uri;
         if (!uri || !began) return;
         const capture: Capture = {
@@ -288,6 +304,12 @@ function VoicePlayback({
     if (status.playing) {
       player.pause();
       return;
+    }
+    try {
+      // Set every time: the camera or a recording may have changed it.
+      await setPlaybackAudioMode();
+    } catch (error) {
+      Sentry.captureException(error, { tags: { feature: "voice-note" } });
     }
     if (status.didJustFinish || progress >= 1) await player.seekTo(0);
     player.play();

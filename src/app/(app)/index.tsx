@@ -35,8 +35,9 @@ export default function HomeScreen() {
 
       {/* On iOS the first ScrollView clears the tab bar automatically. */}
       <ScrollView
-        contentInsetAdjustmentBehavior="automatic"
         showsVerticalScrollIndicator={false}
+        showsHorizontalScrollIndicator={false}
+        contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 24 }}
       >
         <Reveal slot={0}>

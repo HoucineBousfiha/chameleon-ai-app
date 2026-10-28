@@ -23,6 +23,8 @@ export default function IncidentsScreen() {
         onBack={() => router.navigate("/")}
       />
       <ScrollView
+        showsVerticalScrollIndicator={false}
+        showsHorizontalScrollIndicator={false}
         contentInsetAdjustmentBehavior="automatic"
         className="flex-1"
         contentContainerStyle={{

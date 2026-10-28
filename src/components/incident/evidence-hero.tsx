@@ -74,11 +74,12 @@ export function EvidenceHero({
     >
       {width > 0 ? (
         <FlatList
+          showsVerticalScrollIndicator={false}
+          showsHorizontalScrollIndicator={false}
           data={media}
           keyExtractor={(item) => item.id}
           horizontal
           pagingEnabled
-          showsHorizontalScrollIndicator={false}
           onScroll={onScroll}
           scrollEventThrottle={32}
           renderItem={({ item }) => (

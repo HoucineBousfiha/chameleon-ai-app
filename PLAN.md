@@ -8,7 +8,7 @@
 >
 > **No demo content. A screen, row or button ships only when its frontend and backend both work. No placeholder data, previews, fake states or "coming soon" entries: a feature that depends on something unbuilt waits for that dependency.
 
-**Stack:** Expo SDK 58 (RN 0.88, React 19.3, Expo Router) · npm · Clerk · Neon (Postgres) · Sentry · Inngest · ImageKit · Gemini (paid tier) · RevenueCat (Test Store) · Resend · CodeRabbit
+**Stack:** Expo SDK 58 (RN 0.88, React 19.3, Expo Router) · npm · Clerk · Neon (Postgres) · Sentry · Inngest · ImageKit · Gemini (paid tier) · OpenAI (emergency-numbers research only) · RevenueCat (Test Store) · Resend · CodeRabbit
 
 ---
 
@@ -16,13 +16,14 @@
 
 ### Phase 0 — Foundations & setup
 - [x] Add `.env` to `.gitignore`
-- [ ] Create `.env.example` (variable names only), rename `GEMENI_API_KEY` → `GEMINI_API_KEY`
-- [ ] Split env vars into client-safe (`EXPO_PUBLIC_*`) and server-only, with a typed, validated env module
+- [x] Create `.env.example` (variable names only), rename `GEMENI_API_KEY` → `GEMINI_API_KEY`
+- [ ] Split env vars into client-safe (`EXPO_PUBLIC_*`) and server-only, with a typed, validated env module — server side done (`src/server/env.ts`: names the missing variable, checks key prefixes like `sk_` / `whsec_` / `sk-`, never prints values); app side to do
 - [ ] Clean template leftovers (README, `reset-project` script); app name, icons and Bloom splash are done; brand colours are Electric Blue (logo kit), not forest green
 - [ ] Folder structure: `src/app` (routes only), `src/components`, `src/lib`, `src/server`, `src/i18n`, `src/db`
-- [x] Theme tokens (colors, typography, spacing) + base UI components — brand palette with light/dark tokens, Plus Jakarta Sans + IBM Plex Sans Arabic, AppText, PrimaryButton, icons, ScreenHeader
+- [x] Theme tokens (colors, typography, spacing) + base UI components — brand palette with light/dark tokens, Plus Jakarta Sans + IBM Plex Sans Arabic, AppText, PrimaryButton, icons, ScreenHeader, SlideToConfirm, SettingsRow/Section, SortableList (drag to reorder)
 - [x] Lint + typecheck scripts pass (`npx expo lint`, `npx tsc --noEmit`, `npm run typecheck`)
-- [ ] Create GitHub repo, push, install CodeRabbit
+- [x] Create GitHub repo and push (`HoucineBousfiha/chameleon-ai-app`, PR flow per feature branch)
+- [ ] Install CodeRabbit on the repo
 - [x] First dev build (`npx expo run:ios` / `run:android`) running on device/simulator
 - [ ] **Spike:** confirm Gemini accepts a signed ImageKit URL for video/audio (size and format limits). If it doesn't, confirm a direct client → Gemini Files API resumable upload works.
 - [ ] **Spike:** confirm ImageKit private files + signed URLs work for video/audio, and originals are stored untransformed
@@ -35,39 +36,45 @@
 
 ### Phase 2 — Database (Neon)
 - [x] Drizzle ORM + Neon serverless driver setup, migrations in repo (`drizzle/`, `npm run db:generate` / `db:migrate` / `db:studio`)
-- [ ] Schema: `users` ✅ (applied to Neon) · `incidents`, `evidence_items`, `analyses`, `follow_up_questions`, `reports` to come
+- [ ] Schema: `users`, `emergency_numbers`, `install_regions` ✅ (applied to Neon) · `incidents`, `evidence_items`, `analyses`, `follow_up_questions`, `reports` to come
 - [ ] Schema: `procedures` (KB), `usage_periods`, `entitlements`, `push_tokens`, `evidence_access_log`
-- [ ] Run migrations on the Neon dev branch
+- [x] Run migrations on Neon (`0000` users, `0001` emergency numbers + install regions); run `npm run db:migrate` on any new database/branch
 - [ ] Seed script for KB procedures (placeholder content, marked unverified)
 
 ### Phase 3 — Auth (Clerk)
-- [ ] 🔎 Clerk Expo SDK: Email OTP + Google + Apple sign-in screen (design/auth-screen-ui.png); Apple first on iOS, Google first on Android, email last; Google/Apple through browser SSO
+- [x] Clerk Expo SDK: Email OTP + Google + Apple sign-in screen (design/auth-screen-ui.png); Apple first on iOS, Google first on Android, email last; Google/Apple through browser SSO
 - [ ] 🔎 Secure token cache; sign-out (Settings → Account); session restore
 - [ ] 🔎 Server helper: verify Clerk session token (`src/server/auth.ts`), used by `/api/incidents/analysis`
-- [ ] 🔎 Clerk webhook (`user.created` / `user.updated` / `user.deleted`) → Inngest → `users` table in Neon (svix-signed, deduplicated by svix-id, out-of-order safe); local tunnel: ngrok
+- [x] Clerk webhook (`user.created` / `user.updated` / `user.deleted`) → Inngest → `users` table in Neon (svix-signed, deduplicated by svix-id, out-of-order safe); local tunnel: ngrok. Misconfigured keys fail loudly (500, Clerk retries) instead of silently rejecting
 - [ ] 🔎 "Record first, sign in to analyze" gate: Analyze with AI → sign-in → request sent automatically (no second tap)
 
 ### Phase 4 — App shell & first launch
 - [x] First launch: Bloom splash → language pick → 2-screen intro → disclaimer sheet (slide to confirm) → Home
 - [x] Home: big **Record Incident** button + recent incidents from the device database; native tabs Home · Incidents · Settings
-- [x] Permanent **emergency strip** (19 / 177 / 15 / 150 in Morocco, tap to call) on Home and Record; other countries: Phase 4c
-- [ ] Settings screen: language + appearance (light/dark/system) + version + account (sign in / profile) done; Wi-Fi-only video comes with Phase 6
-- [ ] 🔎 Profile screen: avatar (Home header, top end), name, email, member since; sign out; delete account
+- [x] Permanent **emergency strip** (19 / 177 / 15 / 150 in Morocco, tap to call) on Home and Record; follows the country and the person's own list (Phase 4c)
+- [ ] Settings screen: language + appearance (light/dark/system) + region (read-only) + emergency numbers + account (sign in / profile) + version done; Wi-Fi-only video comes with Phase 6
+- [ ] 🔎 Profile screen: avatar (Home header, top end), name, email, member since, region (read-only); sign out; delete account (bottom sheet + slide to delete). A failed deletion shows an error toast instead of closing silently
+- [x] Feedback toasts (AGENTS.md rule 6): `showToast(message, tone)` pill just above the tab bar; success / error / info; decisions stay dialogs or sheets
 
 ### Phase 4c — Region detection & emergency numbers by country
 > V1 targets Morocco, but the emergency strip follows the phone's country. Nothing is asked of the person and nothing ever loads: the strip is read synchronously, detection runs in the background.
-- [ ] 🔎 Detect the country silently: last-known GPS country (only if location access was already granted, never asked for this) → time zone (IANA → country, generated table) → IP country (EAS/Cloudflare/Vercel/CloudFront header) → locale region. Coordinates never leave the phone; only country codes
-- [ ] 🔎 `/api/region`: resolves the country, answers with its numbers in one database read; records each install's country (`install_regions`, via Inngest)
-- [ ] 🔎 Reviewed numbers (Morocco: 19 / 177 / 15 / 150) are used as-is, offline, and never replaced by a search
-- [ ] 🔎 Other countries: researched once per country by Inngest with OpenAI web search (`gpt-5-mini`): two independent searches, only numbers both agree on are kept, digits only, cited sources required; cached in Neon (`emergency_numbers`), refreshed every 90 days, failed research retried after a day. 112 is shown until then
-- [ ] 🔎 Strip shows 1–4 buttons (one per distinct number, e.g. 911 alone, 119 "Ambulance & fire") with the country's flag; disclaimer names the local number
-- [ ] 🔎 Settings → Emergency numbers: the person's own list per country, on the phone only. Add / edit / delete services (translated label) and personal contacts (own name, e.g. "Mom"); drag ≡ to reorder (screen readers: move up/down actions); the first 4 are the strip; "Restore defaults" (confirm dialog). Personal contacts can be filled from the phone's contacts (system picker: iOS needs no permission, Android asks for read-only contacts; only the picked contact is kept, on the phone; several numbers → choose one). Max 12 numbers, the last one can't be deleted. Toasts: added / updated / deleted / restored. Inngest events per change, without contacts' names or numbers
+- [x] Detect the country silently: last-known GPS country (only if location access was already granted, never asked for this) → time zone (IANA → country, generated table) → IP country (EAS/Cloudflare/Vercel/CloudFront header) → locale region. Coordinates never leave the phone; only country codes
+- [x] `/api/region`: resolves the country, answers with its numbers in one database read; records each install's country (`install_regions`, via Inngest)
+- [x] Reviewed numbers (Morocco: 19 / 177 / 15 / 150) are used as-is, offline, and never replaced by a search
+- [x] Other countries: researched once per country by Inngest with OpenAI web search (`gpt-5-mini`): two independent searches, only numbers both agree on are kept, digits only, cited sources required; cached in Neon (`emergency_numbers`), refreshed every 90 days, failed research retried after a day. 112 is shown until then
+- [x] Strip shows 1–4 buttons (one per distinct number, e.g. 911 alone, 119 "Ambulance & fire") with the country's flag; disclaimer names the local number (confirmed: 🇺🇸 911 on the simulator)
+- [ ] 🔎 Region shown read-only in Settings and Profile: flag + country name (EN/FR/AR names shipped with the app) + "Based on your location / time zone / connection / region setting"
+- [x] Western Sahara time zone (`Africa/El_Aaiun`, IANA "EH") is treated as Morocco: Moroccan networks and numbers
+- [ ] 🔎 Settings → Emergency numbers: the person's own list per country, on the phone only. Add / edit / delete services (translated label) and personal contacts (own name, e.g. "Mom"); drag ≡ to reorder (screen readers: move up/down actions); the first 4 are the strip; "Restore defaults" (confirm dialog). Max 12 numbers, the last one can't be deleted. Toasts: added / updated / deleted / restored. Inngest events per change, without contacts' names or numbers
+- [ ] 🔎 Add / edit a number in a bottom sheet; the number placeholder follows the region (service: the country's main number, e.g. 19 / 911; contact: a real-format mobile number with the calling code, e.g. +212 6 50 12 34 56, via `libphonenumber-js`)
+- [ ] 🔎 Personal contacts from the phone's contacts (`expo-contacts`, needs a rebuild): system picker, iOS needs no permission, Android asks for read-only contacts (`WRITE_CONTACTS` blocked); only the picked contact is kept, on the phone; several numbers → choose one
+- [ ] Optional: let the person pick the country by hand if detection is wrong (not requested yet)
 - [ ] Double-check Morocco's reviewed list against official sources (web searches disagreed on police 19/190 and fire 15/150)
 
 ### Phase 4b — First launch: follow-ups
 > From the first-launch review. Decided: the logo stays the Latin "Chameleon AI" wordmark in Arabic and Darija too (no Arabic wordmark for v1).
 - [x] Inngest event per onboarding action: started, step viewed, language confirmed, disclaimer accepted, completed (anonymous install ID, offline queue)
-- [ ] Emergency access during onboarding: a small "Emergency? Call 19" action on every onboarding screen
+- [ ] Emergency access during onboarding: a small "Emergency? Call {local number}" action on every onboarding screen (use the region's strip numbers)
 - [ ] Record from a quick action before onboarding is finished: record first, show the disclaimer before the draft is saved
 - [ ] Disclaimer version bump: existing users see only the new disclaimer sheet, not the whole onboarding
 - [ ] At first sign-in, copy the disclaimer acceptance (version + time) to the account (`users.disclaimer_version`, `users.disclaimer_accepted_at`)
@@ -84,6 +91,7 @@
 
 ### Phase 5 — Capture & local drafts
 - [x] Camera: video (default, 60s free) + photo toggle, flash, flip, timer, permission flow (5 min Pro comes with Phase 11)
+- [ ] 🔎 Camera for someone under stress: screen never sleeps while open (a lock ended clips early); haptics on start / stop / photo / saved / failed; clip limit visible (`00:42 / 01:00`, red + buzz in the last 10 s, clear "limit reached, saved" message); pinch to zoom + `1×` reset; scene location saved to a new incident with its first capture (only if location is already allowed, never asked here; not shown on screen); "What to film" tips (button under the flash); last-capture thumbnail + count (tap = Done); low-storage warning. Emergency strip kept
 - [ ] 🔎 Voice note (2 min, live waveform, playback) + typed description (500 chars, autosave)
 - [ ] 🔎 Incident type picker (6 types + "Not sure" / Other)
 - [ ] 🔎 Location (automatic for a fresh incident once allowed, otherwise one tap) + reverse geocoding; recording works if denied
@@ -111,7 +119,7 @@
 - [ ] Chain-of-custody events written to `evidence_access_log`
 
 ### Phase 7 — Background pipeline (Inngest)
-- [x] Inngest client + `/api/inngest` route + local Inngest Dev Server (`npm run inngest:dev`), `/api/events` with a validated event catalog
+- [x] Inngest client + `/api/inngest` route + local Inngest Dev Server (`npm run inngest:dev`), `/api/events` with a validated event catalog. Functions so far: onboarding, settings, emergency (calls + number edits), incidents, security, auth, users (Clerk sync), analysis request, account deletion, region (research emergency numbers, record install country)
 - [ ] `incident/submitted` function: steps, retries, idempotency by incident ID
 - [ ] Incident status transitions (`uploading` → `processing` → `needs_input` → `ready` / `failed`)
 - [ ] Status API route + progress screen (polling ~3s, step labels)
@@ -157,15 +165,15 @@
 ### Phase 13 — Fast access to recording (outside the app)
 > Incidents happen without warning. Opening the app → Home → Record → start is too slow, so the user needs a way to start recording directly. Details (exact actions, platforms, native setup) will be defined when we reach this phase.
 - [ ] Deep link that opens the Record screen directly, ready to capture (shared by every entry point below)
-- [ ] App icon quick actions (long-press the icon): Record video, Take photo, Voice note, Emergency call
+- [ ] App icon quick actions (long-press the icon): Record video, Take photo, Voice note, Emergency call (first number of the person's strip for their region)
 - [ ] Home screen widgets: Record button + emergency actions (tap-to-call)
 - [ ] Lock screen widget / Control Center button (iOS) and Quick Settings tile (Android) to start recording fast
 - [ ] (Optional) Siri / Google Assistant shortcut and iOS Action Button support
 
 ### Phase 14 — Observability & hardening
-- [ ] Sentry in app (+ source maps), API routes, and Inngest functions
+- [ ] Sentry in app (+ source maps), API routes, and Inngest functions — app wrapped and every API route uses `withSentry`; AI calls traced (`withAgentRun`, Gemini + OpenAI); source maps and Inngest middleware to do
 - [ ] Track: pipeline step failures, Gemini latency/cost, upload failures, purchase failures
-- [ ] Rate limits per user/IP on API routes
+- [ ] Rate limits per user/IP on API routes (`/api/events` and `/api/region` are public; `/api/region` can only trigger research for valid ISO countries, at most once per country per day)
 - [ ] Empty states, error states, slow-network states on every screen
 
 ### Phase 15 — QA & v1 "done"
@@ -188,7 +196,7 @@
 
 ### In scope (v1)
 - One-tap Record: video (default), photo, voice note, text. Works without sign-in, saved locally.
-- Permanent emergency strip (19 police, 177 gendarmerie, 15 ambulance, 150 fire).
+- Permanent emergency strip (Morocco: 19 police, 177 gendarmerie, 15 ambulance, 150 fire). Follows the detected country (numbers researched once per country, 112 until known) and the person's own list (services + personal contacts, per country).
 - Fast access to recording from outside the app: app icon quick actions, home screen widgets (record + emergency actions), lock screen / Control Center button, Android Quick Settings tile. All open the Record screen directly.
 - GPS + address (asked at first record; optional).
 - Clerk sign-in (Email OTP + Google + Apple) required before upload/analysis.
@@ -202,7 +210,7 @@
 - Delete incident / account → cascading hard delete.
 
 ### Out of scope (v1)
-Ongoing chat per incident (v2-ready data model), web app, public share links, data auto-expiry, staging env, E2E suite, lawyer marketplace, authority integrations, other countries.
+Ongoing chat per incident (v2-ready data model), web app, public share links, data auto-expiry, staging env, E2E suite, lawyer marketplace, authority integrations, guidance for other countries (only the emergency numbers work everywhere).
 
 ### Core flows
 1. **First launch:** language → intro + disclaimer → Home. No sign-in wall.
@@ -213,7 +221,7 @@ Ongoing chat per incident (v2-ready data model), web app, public share links, da
 6. **Paywall:** on the 3rd analysis of the month or a Pro feature. Never blocks recording or emergency numbers.
 
 ### Data model (Neon)
-- `users`: clerk_user_id (PK), email, locale, created_at
+- `users` (built): clerk_user_id (PK), email, email_verified, first_name, last_name, image_url, clerk_created_at, clerk_updated_at, created_at, updated_at
 - `incidents`: id, user_id, client_id (unique per user), type, status, title, occurred_at, lat/lng, address, city, locale, danger_flag, timestamps
 - `evidence_items`: id, incident_id, kind, imagekit_file_id, path, mime, size, duration, sha256_client, sha256_server, gemini_file_ref, captured_at, device metadata, upload_status
 - `analyses`: id, incident_id, version, model, status, output JSON, kb_procedure_ids, grounding_sources, is_verified_guidance, tokens/cost
@@ -224,8 +232,8 @@ Ongoing chat per incident (v2-ready data model), web app, public share links, da
 - `entitlements`: user_id, is_pro, expires_at, last_rc_event_id
 - `push_tokens`: user_id, expo_token, platform
 - `evidence_access_log`: chain-of-custody events
-- `emergency_numbers`: country_code (PK), status, numbers JSON, sources, model, researched_at, attempted_at
-- `install_regions`: install_id (PK), country_code, source, ip_country_code, detected_at
+- `emergency_numbers` (built): country_code (PK), status, numbers JSON, sources, model, researched_at, attempted_at
+- `install_regions` (built): install_id (PK), country_code, source, ip_country_code, detected_at
 
 ### Architecture
 - **App:** Expo Router screens in `src/app/`. Other code lives outside it. Drafts stay on the device until synced.
@@ -234,7 +242,8 @@ Ongoing chat per incident (v2-ready data model), web app, public share links, da
 - **Uploads:** compress to 720p + hash on the device → ImageKit auth from an API route → direct upload to ImageKit (private) → register metadata. Media never passes through our API routes.
 - **Gemini media:** a signed ImageKit URL lets Gemini fetch the file directly. Fallback: a server-opened Files API resumable session that the client uploads to. Each piece of evidence is sent to Gemini once; the file reference is cached.
 - **Integrity:** client hash at capture; server metadata cross-check; one streaming re-hash in the background, off the critical path.
-- **Inngest:** analysis pipeline, answers → report, delete cascades, PDF generation. Retries + idempotency.
+- **Inngest:** analysis pipeline, answers → report, delete cascades, PDF generation, emergency-numbers research. Retries + idempotency.
+- **On the phone only:** incident drafts and evidence, the person's emergency numbers (per country), the region cache. Never sent: coordinates, contacts, descriptions.
 - **Webhooks:** Clerk, RevenueCat. Quota enforced server-side.
 - **Sentry:** app + API + Inngest. **CodeRabbit:** PR reviews.
 
@@ -254,6 +263,7 @@ Ongoing chat per incident (v2-ready data model), web app, public share links, da
 10. Local development first; prod instances and EAS profiles set up when hosting is decided.
 11. Unit tests for AI parsing, quota/entitlements, webhooks; plus a manual QA script.
 12. Account deletion purges everything (no legal-hold requirement).
+13. Emergency numbers follow where the phone physically is (GPS → time zone → IP → region setting), not the VPN or the account. Morocco's list is reviewed by us and never replaced by a web search.
 
 ## Open risks / unknowns
 1. **Production hosting deferred.** Because media never passes through the API, host limits matter less. Still to verify: Gemini's signed-URL media limits (fallback: direct client → Files API upload).
@@ -268,13 +278,18 @@ Ongoing chat per incident (v2-ready data model), web app, public share links, da
 
 ## Setup needed from you
 - [x] OpenAI: `OPENAI_API_KEY` (emergency-numbers research only)
-- [ ] Rename `GEMENI_API_KEY` → `GEMINI_API_KEY` and enable billing on the Gemini project
-- [ ] Inngest: `INNGEST_SIGNING_KEY`, `INNGEST_EVENT_KEY`
+- [ ] Gemini: set `GEMINI_API_KEY` (renamed, still empty) and enable billing on the Gemini project
+- [x] Clerk `.env` fix: `CLERK_SECRET_KEY` (`sk_test_…`) and `CLERK_WEBHOOK_SIGNING_SECRET` (`whsec_…`) in place; users synced to Neon
+- [ ] Rotate the Neon database password (it was printed once in a terminal log)
+- [ ] Terms and privacy pages: `EXPO_PUBLIC_TERMS_URL`, `EXPO_PUBLIC_PRIVACY_URL` (the sign-in legal links appear once set)
+- [ ] Confirm Morocco's emergency numbers against an official source
+- [ ] Inngest: `INNGEST_SIGNING_KEY`, `INNGEST_EVENT_KEY` (production only; local development uses the Dev Server, `INNGEST_DEV=1`)
 - [ ] Sentry: org + project slugs (ideally separate app/server DSNs)
-- [ ] Clerk: enable Email OTP, Google, Apple (Apple Developer account)
+- [x] Clerk: enable Email OTP, Google, Apple
 - [ ] RevenueCat: Test Store products, `pro` entitlement, offering
 - [ ] Resend: verified sending domain
-- [ ] GitHub repo + CodeRabbit app installed
+- [x] GitHub repo
+- [ ] CodeRabbit app installed
 - [ ] Expo account + EAS project ID (needed for push tokens)
-- [ ] Tunnel option (Expo `--tunnel` or ngrok) for webhooks
+- [x] Tunnel for webhooks: ngrok (`https://briery-nocturnal-terina.ngrok-free.dev` → Metro on 8081)
 - [ ] Moroccan legal reviewer + native Darija/MSA reviewer
