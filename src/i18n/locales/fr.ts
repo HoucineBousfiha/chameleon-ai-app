@@ -314,7 +314,6 @@ export const fr: Translation = {
     name: "Nom",
     namePlaceholder: "ex. Maman, mon avocat",
     number: "Numéro de téléphone",
-    numberPlaceholder: "ex. 19 ou +212 6 12 34 56 78",
     nameRequired: "Saisissez un nom.",
     numberInvalid:
       "Saisissez un numéro valide : chiffres uniquement, + accepté au début.",

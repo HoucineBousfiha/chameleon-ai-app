@@ -38,12 +38,12 @@ export default function EmergencyNumbersScreen() {
       showToast(t("emergencyNumbers.limit", { count: MAX_ENTRIES }), "info");
       return;
     }
-    router.push("/settings/emergency-number");
+    router.push("/emergency-number");
   };
 
   const edit = (entry: EmergencyEntry) =>
     router.push({
-      pathname: "/settings/emergency-number",
+      pathname: "/emergency-number",
       params: { id: entry.id },
     });
 

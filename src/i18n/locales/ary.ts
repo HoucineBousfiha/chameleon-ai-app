@@ -307,7 +307,6 @@ export const ary: Translation = {
     name: "السمية",
     namePlaceholder: "بحال: ماما، المحامي ديالي",
     number: "نمرة التيليفون",
-    numberPlaceholder: "بحال 19 ولا ‎+212 6 12 34 56 78",
     nameRequired: "كتب سمية.",
     numberInvalid: "كتب نمرة صحيحة: غير الأرقام، و+ مسموحة فالأول.",
     save: "سجّل",

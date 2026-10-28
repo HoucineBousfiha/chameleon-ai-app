@@ -305,7 +305,6 @@ export const ar: Translation = {
     name: "الاسم",
     namePlaceholder: "مثلًا: أمي، محاميّ",
     number: "رقم الهاتف",
-    numberPlaceholder: "مثلًا 19 أو ‎+212 6 12 34 56 78",
     nameRequired: "أدخل اسمًا.",
     numberInvalid: "أدخل رقم هاتف صحيحًا: أرقام فقط، ويُسمح بـ + في البداية.",
     save: "حفظ",

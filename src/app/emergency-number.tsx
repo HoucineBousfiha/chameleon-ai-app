@@ -5,15 +5,14 @@ import { useTranslation } from "react-i18next";
 import {
   Alert,
   Linking,
+  Platform,
   Pressable,
-  ScrollView,
   TextInput,
   View,
 } from "react-native";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { ScreenHeader } from "@/components/navigation/screen-header";
-import { SettingsRow } from "@/components/settings/settings-row";
-import { SettingsSection } from "@/components/settings/settings-section";
 import { AppText } from "@/components/ui/app-text";
 import { useLanguage } from "@/i18n";
 import { pickContact, type PickedNumber } from "@/lib/contact-picker";
@@ -22,6 +21,7 @@ import {
   MAX_CONTACT_NAME,
   MAX_ENTRIES,
   normalizePhoneNumber,
+  primaryServiceEntry,
   type EmergencyEntry,
   type EmergencyLabel,
 } from "@/lib/emergency";
@@ -36,6 +36,7 @@ import {
   EMERGENCY_LABEL_KEYS,
   entryTitle,
 } from "@/lib/emergency-presentation";
+import { exampleMobileNumber } from "@/lib/phone-example";
 import { useEmergencyInfo } from "@/lib/region/detect";
 import { showToast } from "@/lib/toast";
 import { fontFamily } from "@/theme/typography";
@@ -43,10 +44,12 @@ import { usePalette } from "@/theme/use-palette";
 
 type Kind = EmergencyEntry["kind"];
 
-// Add a number (no id) or edit one (?id=…) of the current country's list.
-// A service gets a translated label; a personal contact gets its own name.
-export default function EmergencyNumberScreen() {
+// Bottom sheet: add a number (no id) or edit one (?id=…) of the current
+// country's list. A service gets a translated label; a personal contact gets
+// its own name. The number's placeholder follows the detected country.
+export default function EmergencyNumberSheet() {
   const { t } = useTranslation();
+  const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const { country, entries } = useEmergencyInfo();
   const existing = id ? entries.find((e) => e.id === id) : undefined;
@@ -72,6 +75,13 @@ export default function EmergencyNumberScreen() {
       router.back();
     }
   }, [missing]);
+
+  // A local example: the country's main service number, or a mobile number
+  // in its own format with the calling code ("+" alone if unknown).
+  const numberPlaceholder =
+    kind === "service"
+      ? primaryServiceEntry(entries).number
+      : (exampleMobileNumber(country) ?? "+");
 
   const normalized = normalizePhoneNumber(number);
   const trimmedName = name.trim();
@@ -181,23 +191,31 @@ export default function EmergencyNumberScreen() {
   };
 
   return (
-    <View className="flex-1 bg-canvas dark:bg-canvas-dark">
-      <ScreenHeader
-        title={t(
-          existing ? "emergencyNumbers.editTitle" : "emergencyNumbers.addTitle",
-        )}
-        onBack={() => router.back()}
-      />
-      <ScrollView
-        contentInsetAdjustmentBehavior="automatic"
-        keyboardShouldPersistTaps="handled"
-        className="flex-1"
-        contentContainerStyle={{
-          paddingHorizontal: 16,
-          paddingTop: 4,
-          paddingBottom: 32,
-        }}
+    // Android shows sheets in their own window: gestures need their own root.
+    // Explicit style: the default flex: 1 would break fitToContents.
+    <GestureHandlerRootView style={{ flexGrow: 0 }}>
+      <View
+        className="bg-sheet px-6 dark:bg-sheet-dark"
+        style={{ paddingBottom: Math.max(insets.bottom, 16) + 8 }}
       >
+        {/* iOS draws a native grabber; Android doesn't, so draw one. */}
+        {Platform.OS === "android" ? (
+          <View className="mt-3 h-1 w-10 self-center rounded-full bg-control dark:bg-control-dark" />
+        ) : null}
+
+        <AppText
+          weight="extrabold"
+          accessibilityRole="header"
+          className="mt-6 text-[24px] leading-[30px] text-ink dark:text-ink-dark"
+          style={{ textAlign: "left", letterSpacing: -0.4 }}
+        >
+          {t(
+            existing
+              ? "emergencyNumbers.editTitle"
+              : "emergencyNumbers.addTitle",
+          )}
+        </AppText>
+
         <FieldTitle>{t("emergencyNumbers.type")}</FieldTitle>
         <KindPicker value={kind} onChange={setKind} />
 
@@ -232,7 +250,7 @@ export default function EmergencyNumberScreen() {
           label={t("emergencyNumbers.number")}
           value={number}
           onChangeText={setNumber}
-          placeholder={t("emergencyNumbers.numberPlaceholder")}
+          placeholder={numberPlaceholder}
           keyboardType="phone-pad"
           textContentType="telephoneNumber"
           maxLength={24}
@@ -247,7 +265,7 @@ export default function EmergencyNumberScreen() {
         <Pressable
           accessibilityRole="button"
           onPress={save}
-          className="mb-7 mt-6 h-[54px] items-center justify-center rounded-full bg-electric active:opacity-80 dark:bg-electric-dark"
+          className="mt-6 h-[54px] items-center justify-center rounded-full bg-electric active:opacity-80 dark:bg-electric-dark"
         >
           <AppText
             weight="semibold"
@@ -258,17 +276,21 @@ export default function EmergencyNumberScreen() {
         </Pressable>
 
         {existing ? (
-          <SettingsSection>
-            <SettingsRow
-              icon={{ ios: "trash", android: "delete" }}
-              label={t("emergencyNumbers.delete")}
-              destructive
-              onPress={confirmDelete}
-            />
-          </SettingsSection>
+          <Pressable
+            accessibilityRole="button"
+            onPress={confirmDelete}
+            className="mt-2 h-[48px] flex-row items-center justify-center gap-2 rounded-full active:bg-select dark:active:bg-select-dark"
+          >
+            <AppText
+              weight="semibold"
+              className="text-[16px] text-danger dark:text-danger-dark"
+            >
+              {t("emergencyNumbers.delete")}
+            </AppText>
+          </Pressable>
         ) : null}
-      </ScrollView>
-    </View>
+      </View>
+    </GestureHandlerRootView>
   );
 }
 
@@ -281,7 +303,7 @@ function ChooseContactButton({ onPress }: { onPress: () => void }) {
       accessibilityRole="button"
       accessibilityHint={t("emergencyNumbers.chooseContactHint")}
       onPress={onPress}
-      className="mt-5 h-[52px] flex-row items-center justify-center gap-2 rounded-[16px] border border-line bg-sheet active:bg-select dark:border-line-dark dark:bg-sheet-dark dark:active:bg-select-dark"
+      className="mt-5 h-[52px] flex-row items-center justify-center gap-2 rounded-[16px] border border-line bg-canvas active:bg-select dark:border-line-dark dark:bg-canvas-dark dark:active:bg-select-dark"
     >
       <SymbolView
         name={{ ios: "person.crop.circle.badge.plus", android: "contacts" }}
@@ -303,7 +325,7 @@ function FieldTitle({ children }: { children: string }) {
     <AppText
       weight="semibold"
       accessibilityRole="header"
-      className="mb-2 mt-5 px-1 text-[13px] text-muted dark:text-muted-dark"
+      className="mb-2 mt-4 px-1 text-[13px] text-muted dark:text-muted-dark"
       style={{ textAlign: "left" }}
     >
       {children}
@@ -329,7 +351,7 @@ function KindPicker({
     <View
       accessibilityRole="radiogroup"
       accessibilityLabel={t("emergencyNumbers.type")}
-      className="flex-row gap-1 rounded-[14px] border border-line bg-sheet p-1 dark:border-line-dark dark:bg-sheet-dark"
+      className="flex-row gap-1 rounded-[14px] bg-canvas p-1 dark:bg-canvas-dark"
     >
       {options.map((option) => {
         const selected = option.kind === value;
@@ -398,7 +420,7 @@ function ServiceChips({
             className={`rounded-full border px-4 py-2.5 active:opacity-80 ${
               selected
                 ? "border-electric bg-electric dark:border-electric-dark dark:bg-electric-dark"
-                : "border-line bg-sheet dark:border-line-dark dark:bg-sheet-dark"
+                : "border-line bg-canvas dark:border-line-dark dark:bg-canvas-dark"
             }`}
           >
             <AppText
@@ -438,7 +460,7 @@ function Field({
         {...props}
         accessibilityLabel={label}
         placeholderTextColor={palette.muted}
-        className={`h-[52px] rounded-[16px] border bg-sheet px-3.5 text-[16px] text-ink dark:bg-sheet-dark dark:text-ink-dark ${
+        className={`h-[52px] rounded-[16px] border bg-canvas px-3.5 text-[16px] text-ink dark:bg-canvas-dark dark:text-ink-dark ${
           error
             ? "border-danger dark:border-danger-dark"
             : "border-line dark:border-line-dark"

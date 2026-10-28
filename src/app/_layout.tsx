@@ -98,6 +98,17 @@ function RootLayout() {
                   contentStyle: { backgroundColor: palette.sheet },
                 }}
               />
+              {/* Add or edit one emergency number (Settings → Emergency numbers). */}
+              <Stack.Screen
+                name="emergency-number"
+                options={{
+                  presentation: "formSheet",
+                  sheetAllowedDetents: "fitToContents",
+                  sheetGrabberVisible: true,
+                  sheetCornerRadius: 28,
+                  contentStyle: { backgroundColor: palette.sheet },
+                }}
+              />
               {/* An incident's details and evidence: pushed over the tabs. */}
               <Stack.Screen name="incident/[id]/index" />
               <Stack.Screen name="incident/[id]/evidence" />

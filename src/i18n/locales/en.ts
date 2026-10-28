@@ -313,7 +313,6 @@ export const en = {
     name: "Name",
     namePlaceholder: "e.g. Mom, my lawyer",
     number: "Phone number",
-    numberPlaceholder: "e.g. 19 or +212 6 12 34 56 78",
     nameRequired: "Enter a name.",
     numberInvalid:
       "Enter a valid phone number: digits only, with + allowed at the start.",
