@@ -14,6 +14,8 @@ export function instrumentGemini<T extends object>(client: T): T {
 
 interface AgentRunOptions {
   model: string;
+  /** The provider, as Sentry names it. Defaults to Gemini. */
+  system?: "gcp.gemini" | "openai";
   // Opaque id only (incident UUID): it's used as a URL segment in Sentry Conversations.
   conversationId?: string;
 }
@@ -22,7 +24,7 @@ interface AgentRunOptions {
 // The Gemini calls and tool spans made inside `run` nest under it in the AI Agents view.
 export function withAgentRun<T>(
   agentName: string,
-  { model, conversationId }: AgentRunOptions,
+  { model, system = "gcp.gemini", conversationId }: AgentRunOptions,
   run: () => Promise<T>,
 ): Promise<T> {
   ensureSentry();
@@ -36,7 +38,7 @@ export function withAgentRun<T>(
         "gen_ai.operation.name": "invoke_agent",
         "gen_ai.agent.name": agentName,
         "gen_ai.request.model": model,
-        "gen_ai.system": "gcp.gemini",
+        "gen_ai.system": system,
         ...(conversationId ? { "gen_ai.conversation.id": conversationId } : {}),
       },
     },

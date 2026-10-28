@@ -8,6 +8,7 @@ import { Alert, ScrollView, View } from "react-native";
 
 import { Avatar } from "@/components/account/avatar";
 import { ScreenHeader } from "@/components/navigation/screen-header";
+import { RegionSection } from "@/components/settings/region-section";
 import { SettingsRow } from "@/components/settings/settings-row";
 import { SettingsSection } from "@/components/settings/settings-section";
 import { AppText } from "@/components/ui/app-text";
@@ -86,6 +87,8 @@ export default function ProfileScreen() {
             </AppText>
           ) : null}
         </View>
+
+        <RegionSection />
 
         <SettingsSection>
           <SettingsRow

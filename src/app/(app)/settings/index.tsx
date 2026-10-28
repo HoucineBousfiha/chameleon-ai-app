@@ -6,6 +6,7 @@ import { ScrollView, View } from "react-native";
 
 import { ScreenHeader } from "@/components/navigation/screen-header";
 import { AppearancePicker } from "@/components/settings/appearance-picker";
+import { RegionSection } from "@/components/settings/region-section";
 import { SettingsRow } from "@/components/settings/settings-row";
 import { SettingsSection } from "@/components/settings/settings-section";
 import { AppText } from "@/components/ui/app-text";
@@ -68,6 +69,16 @@ export default function SettingsScreen() {
               />
             </View>
           </View>
+        </SettingsSection>
+
+        <RegionSection />
+
+        <SettingsSection title={t("emergencyNumbers.section")}>
+          <SettingsRow
+            icon={{ ios: "phone.fill", android: "call" }}
+            label={t("emergencyNumbers.title")}
+            onPress={() => router.push("/settings/emergency")}
+          />
         </SettingsSection>
 
         <AccountSection />

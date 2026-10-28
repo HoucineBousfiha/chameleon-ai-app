@@ -3,36 +3,30 @@ import { useTranslation } from "react-i18next";
 import { Alert, Pressable, View } from "react-native";
 
 import { AppText } from "@/components/ui/app-text";
-import {
-  EMERGENCY_NUMBERS,
-  EMERGENCY_SERVICES,
-  type EmergencyService,
-} from "@/lib/emergency";
+import type { EmergencyEntry } from "@/lib/emergency";
 import { callEmergency } from "@/lib/emergency-call";
+import { entryTitle } from "@/lib/emergency-presentation";
 import type { EmergencyScreen } from "@/lib/events/catalog";
+import { flagOf } from "@/lib/region/country-names";
+import { useEmergencyInfo } from "@/lib/region/detect";
 import { usePalette } from "@/theme/use-palette";
 
-const LABEL_KEYS = {
-  police: "emergency.police",
-  gendarmerie: "emergency.gendarmerie",
-  ambulance: "emergency.ambulance",
-  fire: "emergency.fire",
-} as const;
-
 /**
- * The four emergency numbers, each one tap from the dialer (design/Home.png,
- * design/record-screen.png). Solid, so it stays readable over the camera.
+ * The emergency numbers for where the phone is (src/lib/region/detect.ts):
+ * the first four of the person's list, or the country's defaults. Each is
+ * one tap from the dialer (design/Home.png, design/record-screen.png). Solid, so it stays readable over the camera.
  */
 export function EmergencyStrip({ screen }: { screen: EmergencyScreen }) {
   const { t } = useTranslation();
   const { palette } = usePalette();
+  const { country, strip } = useEmergencyInfo();
 
-  const call = async (service: EmergencyService) => {
-    const opened = await callEmergency(service, screen);
+  const call = async (entry: EmergencyEntry) => {
+    const opened = await callEmergency(entry, country, screen);
     if (!opened) {
       Alert.alert(
         t("emergency.cannotCallTitle"),
-        t("emergency.cannotCallBody", { number: EMERGENCY_NUMBERS[service] }),
+        t("emergency.cannotCallBody", { number: entry.number }),
       );
     }
   };
@@ -53,14 +47,24 @@ export function EmergencyStrip({ screen }: { screen: EmergencyScreen }) {
         >
           {t("emergency.title")}
         </AppText>
+        {/* Which country the numbers are for, so a wrong guess is visible. */}
+        {country ? (
+          <AppText
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+            className="text-[15px]"
+          >
+            {flagOf(country)}
+          </AppText>
+        ) : null}
       </View>
 
       <View className="flex-row px-1.5 py-1.5">
-        {EMERGENCY_SERVICES.map((service, i) => {
-          const label = t(LABEL_KEYS[service]);
-          const number = EMERGENCY_NUMBERS[service];
+        {strip.map((entry, i) => {
+          const label = entryTitle(t, entry);
+          const { number } = entry;
           return (
-            <View key={service} className="flex-1 flex-row">
+            <View key={entry.id} className="flex-1 flex-row">
               {i > 0 ? (
                 <View className="my-2 w-px bg-line dark:bg-line-dark" />
               ) : null}
@@ -70,7 +74,7 @@ export function EmergencyStrip({ screen }: { screen: EmergencyScreen }) {
                   service: label,
                   number,
                 })}
-                onPress={() => call(service)}
+                onPress={() => call(entry)}
                 className="flex-1 items-center rounded-[12px] py-2 active:bg-select dark:active:bg-select-dark"
               >
                 <AppText
@@ -83,7 +87,11 @@ export function EmergencyStrip({ screen }: { screen: EmergencyScreen }) {
                 <AppText
                   weight="extrabold"
                   script="latin"
-                  className="mt-0.5 text-[20px] text-danger dark:text-danger-dark"
+                  numberOfLines={1}
+                  // Personal numbers are long: shrink them to fit.
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.5}
+                  className="mt-0.5 px-1 text-[20px] text-danger dark:text-danger-dark"
                 >
                   {number}
                 </AppText>
