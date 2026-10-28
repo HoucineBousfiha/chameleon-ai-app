@@ -43,7 +43,7 @@
 
 ### Phase 3 — Auth (Clerk)
 - [x] Clerk Expo SDK: Email OTP + Google + Apple sign-in screen (design/auth-screen-ui.png); Apple first on iOS, Google first on Android, email last; Google/Apple through browser SSO
-- [ ] 🔎 Secure token cache; sign-out (Settings → Account); session restore
+- [x] Secure token cache; sign-out (Settings → Account); session restore
 - [ ] 🔎 Server helper: verify Clerk session token (`src/server/auth.ts`), used by `/api/incidents/analysis`
 - [x] Clerk webhook (`user.created` / `user.updated` / `user.deleted`) → Inngest → `users` table in Neon (svix-signed, deduplicated by svix-id, out-of-order safe); local tunnel: ngrok. Misconfigured keys fail loudly (500, Clerk retries) instead of silently rejecting
 - [ ] 🔎 "Record first, sign in to analyze" gate: Analyze with AI → sign-in → request sent automatically (no second tap)
@@ -53,7 +53,7 @@
 - [x] Home: big **Record Incident** button + recent incidents from the device database; native tabs Home · Incidents · Settings
 - [x] Permanent **emergency strip** (19 / 177 / 15 / 150 in Morocco, tap to call) on Home and Record; follows the country and the person's own list (Phase 4c)
 - [ ] Settings screen: language + appearance (light/dark/system) + region (read-only) + emergency numbers + account (sign in / profile) + version done; Wi-Fi-only video comes with Phase 6
-- [ ] 🔎 Profile screen: avatar (Home header, top end), name, email, member since, region (read-only); sign out; delete account (bottom sheet + slide to delete). A failed deletion shows an error toast instead of closing silently
+- [x] Profile screen: avatar (Home header, top end), name, email, member since, region (read-only); sign out; delete account (bottom sheet + slide to delete). A failed deletion shows an error toast instead of closing silently
 - [x] Feedback toasts (AGENTS.md rule 6): `showToast(message, tone)` pill just above the tab bar; success / error / info; decisions stay dialogs or sheets
 
 ### Phase 4c — Region detection & emergency numbers by country
@@ -63,11 +63,11 @@
 - [x] Reviewed numbers (Morocco: 19 / 177 / 15 / 150) are used as-is, offline, and never replaced by a search
 - [x] Other countries: researched once per country by Inngest with OpenAI web search (`gpt-5-mini`): two independent searches, only numbers both agree on are kept, digits only, cited sources required; cached in Neon (`emergency_numbers`), refreshed every 90 days, failed research retried after a day. 112 is shown until then
 - [x] Strip shows 1–4 buttons (one per distinct number, e.g. 911 alone, 119 "Ambulance & fire") with the country's flag; disclaimer names the local number (confirmed: 🇺🇸 911 on the simulator)
-- [ ] 🔎 Region shown read-only in Settings and Profile: flag + country name (EN/FR/AR names shipped with the app) + "Based on your location / time zone / connection / region setting"
+- [x] Region shown read-only in Settings and Profile: flag + country name (EN/FR/AR names shipped with the app) + "Based on your location / time zone / connection / region setting"
 - [x] Western Sahara time zone (`Africa/El_Aaiun`, IANA "EH") is treated as Morocco: Moroccan networks and numbers
-- [ ] 🔎 Settings → Emergency numbers: the person's own list per country, on the phone only. Add / edit / delete services (translated label) and personal contacts (own name, e.g. "Mom"); drag ≡ to reorder (screen readers: move up/down actions); the first 4 are the strip; "Restore defaults" (confirm dialog). Max 12 numbers, the last one can't be deleted. Toasts: added / updated / deleted / restored. Inngest events per change, without contacts' names or numbers
-- [ ] 🔎 Add / edit a number in a bottom sheet; the number placeholder follows the region (service: the country's main number, e.g. 19 / 911; contact: a real-format mobile number with the calling code, e.g. +212 6 50 12 34 56, via `libphonenumber-js`)
-- [ ] 🔎 Personal contacts from the phone's contacts (`expo-contacts`, needs a rebuild): system picker, iOS needs no permission, Android asks for read-only contacts (`WRITE_CONTACTS` blocked); only the picked contact is kept, on the phone; several numbers → choose one
+- [x] Settings → Emergency numbers: the person's own list per country, on the phone only. Add / edit / delete services (translated label) and personal contacts (own name, e.g. "Mom"); drag ≡ to reorder (screen readers: move up/down actions); the first 4 are the strip; "Restore defaults" (confirm dialog). Max 12 numbers, the last one can't be deleted. Toasts: added / updated / deleted / restored. Inngest events per change, without contacts' names or numbers
+- [x] Add / edit a number in a bottom sheet; the number placeholder follows the region (service: the country's main number, e.g. 19 / 911; contact: a real-format mobile number with the calling code, e.g. +212 6 50 12 34 56, via `libphonenumber-js`)
+- [x] Personal contacts from the phone's contacts (`expo-contacts`, needs a rebuild): system picker, iOS needs no permission, Android asks for read-only contacts (`WRITE_CONTACTS` blocked); only the picked contact is kept, on the phone; several numbers → choose one
 - [ ] Optional: let the person pick the country by hand if detection is wrong (not requested yet)
 - [ ] Double-check Morocco's reviewed list against official sources (web searches disagreed on police 19/190 and fire 15/150)
 
@@ -91,8 +91,8 @@
 
 ### Phase 5 — Capture & local drafts
 - [x] Camera: video (default, 60s free) + photo toggle, flash, flip, timer, permission flow (5 min Pro comes with Phase 11)
-- [ ] 🔎 Camera for someone under stress: screen never sleeps while open (a lock ended clips early); haptics on start / stop / photo / saved / failed; clip limit visible (`00:42 / 01:00`, red + buzz in the last 10 s, clear "limit reached, saved" message); pinch to zoom + `1×` reset; scene location saved to a new incident with its first capture (only if location is already allowed, never asked here; not shown on screen); "What to film" tips (button under the flash); last-capture thumbnail + count (tap = Done); low-storage warning. Emergency strip kept
-- [ ] 🔎 Voice note (2 min, live waveform, playback) + typed description (500 chars, autosave)
+- [x] Camera for someone under stress: screen never sleeps while open (a lock ended clips early); haptics on start / stop / photo / saved / failed; clip limit visible (`00:42 / 01:00`, red + buzz in the last 10 s, clear "limit reached, saved" message); pinch to zoom + `1×` reset; scene location saved to a new incident with its first capture (only if location is already allowed, never asked here; not shown on screen); "What to film" tips (button under the flash); last-capture thumbnail + count (tap = Done); low-storage warning. Emergency strip kept
+- [x] Voice note (2 min, live waveform, playback) + typed description (500 chars, autosave)
 - [ ] 🔎 Incident type picker (6 types + "Not sure" / Other)
 - [ ] 🔎 Location (automatic for a fresh incident once allowed, otherwise one tap) + reverse geocoding; recording works if denied
 - [x] Local draft storage (expo-file-system + expo-sqlite, versioned migrations), works offline and signed out
