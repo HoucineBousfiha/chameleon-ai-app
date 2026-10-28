@@ -174,6 +174,8 @@
 - [ ] 🔎 13.6 Android home screen widgets: Record (video + photo) and Emergency numbers (tap to call), light/dark
 - [ ] 🔎 13.7 Android Quick Settings tiles: Record video, Call emergency
 - [ ] 🔎 13.8 Native names and descriptions (widget gallery, controls, tiles) in English, French and Arabic (Darija phones show Arabic there; the content itself follows the app language); Inngest function `fast-access-opened`; lint + typecheck clean, widget extension compiled for the simulator, Android module compiled and manifest merged (scratch prebuild)
+- [ ] 🔎 13.9 Instant camera from a shortcut, even after the app was closed: no intro and no slide-up; the native splash stays only until the camera screen draws; the camera mounts on the first frame (last known permission); region detection and widget sync wait 4 s. iOS controls hand their request to the app natively (read on the first frame) instead of a link that only arrived after Home; quick actions are read at launch too
+- [ ] 🔎 13.10 Branding: the Chameleon AI symbol (SF Symbol made from the small-size logo) in the iOS widgets, the Record Lock Screen widget and the Record video control; the logo in the Android widget headers and on the Record tile
 - [ ] (Later) Siri / Google Assistant shortcut; iOS Locked Camera Capture extension (record without unlocking)
 
 ### Phase 14 — Observability & hardening

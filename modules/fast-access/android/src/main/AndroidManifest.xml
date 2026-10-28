@@ -28,7 +28,7 @@
     <service
       android:name="expo.modules.fastaccess.RecordTileService"
       android:exported="true"
-      android:icon="@drawable/fast_access_video"
+      android:icon="@drawable/fast_access_logo"
       android:label="@string/fast_access_record_video"
       android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
       <intent-filter>

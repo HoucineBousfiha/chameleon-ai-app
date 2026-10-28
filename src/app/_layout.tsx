@@ -18,6 +18,7 @@ import { useLanguage } from "@/i18n";
 import "@/theme/appearance";
 import { clerkPublishableKey } from "@/lib/auth/config";
 import { sweepOrphanFiles } from "@/lib/incidents/repository";
+import { launchedForCapture } from "@/lib/fast-access/launch";
 import { startFastAccessSync } from "@/lib/fast-access/sync";
 import { startRegionDetection } from "@/lib/region/detect";
 import { protectAppSwitcher } from "@/lib/security/app-switcher";
@@ -26,11 +27,20 @@ import { usePalette } from "@/theme/use-palette";
 
 // iOS: blur the app in the app switcher, from the very first frame.
 protectAppSwitcher();
-// In the background from the first second: by the time onboarding ends,
-// the emergency strip has the numbers for where the phone is.
-startRegionDetection();
-// Quick actions, widgets, controls and tiles follow the language and numbers.
-startFastAccessSync();
+// Background work: region detection (by the time onboarding ends, the
+// emergency strip has the numbers for where the phone is) and keeping quick
+// actions, widgets, controls and tiles in step with the language and numbers.
+// From the first second, unless a shortcut opened the app for the camera:
+// then the camera starts alone and this waits. The strip shows the numbers
+// already known meanwhile.
+const CAPTURE_LAUNCH_DEFER_MS = 4000;
+function startBackgroundWork() {
+  startRegionDetection();
+  startFastAccessSync();
+}
+if (launchedForCapture)
+  setTimeout(startBackgroundWork, CAPTURE_LAUNCH_DEFER_MS);
+else startBackgroundWork();
 
 // A few seconds after launch, off the critical path: remove evidence files a
 // crash may have left without a database row.
@@ -89,11 +99,16 @@ function RootLayout() {
               {/* Above the tabs, so the camera is full screen with no tab bar. */}
               <Stack.Screen
                 name="record"
-                options={{
+                // From a shortcut (`instant`), the camera is simply there:
+                // no slide-up (src/lib/fast-access/links.ts).
+                options={({ route }) => ({
                   presentation: "fullScreenModal",
-                  animation: "slide_from_bottom",
+                  animation: (route.params as { instant?: string } | undefined)
+                    ?.instant
+                    ? "none"
+                    : "slide_from_bottom",
                   contentStyle: { backgroundColor: palette.camera },
-                }}
+                })}
               />
               {/* Opened when an action needs an account; recording never does. */}
               <Stack.Screen

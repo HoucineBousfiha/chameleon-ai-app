@@ -54,11 +54,10 @@ private struct EmergencyWidgetView: View {
 
   private var header: some View {
     HStack(spacing: 6) {
-      Image(systemName: "phone.fill")
-        .font(.system(size: 12, weight: .bold))
-      Text(verbatim: family == .systemSmall ? entry.labels.emergencyShort : entry.labels.emergency)
-        .font(.system(size: 13, weight: .semibold))
-        .lineLimit(1)
+      BrandHeader(
+        title: family == .systemSmall ? entry.labels.emergencyShort : entry.labels.emergency,
+        tint: Color("danger")
+      )
       Spacer(minLength: 0)
       if let flag = entry.data?.flag, !flag.isEmpty {
         Text(verbatim: flag)
@@ -66,8 +65,6 @@ private struct EmergencyWidgetView: View {
           .accessibilityHidden(true)
       }
     }
-    .foregroundStyle(Color("danger"))
-    .widgetAccentable()
   }
 }
 

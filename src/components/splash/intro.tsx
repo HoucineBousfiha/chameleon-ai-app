@@ -29,6 +29,7 @@ import {
   MAX_REVEAL_SLOTS,
 } from "@/components/splash/bloom-config";
 import { easeOutQuint, progress } from "@/components/splash/bloom-geometry";
+import { launchedForCapture } from "@/lib/fast-access/launch";
 
 // Keep the native splash up until the first screen has drawn the identical frame.
 SplashScreen.preventAutoHideAsync();
@@ -36,6 +37,9 @@ SplashScreen.preventAutoHideAsync();
 // If no screen takes over the native splash by then (a cold start straight into
 // a screen without the organic background), drop the intro and show the app.
 const NATIVE_SPLASH_TIMEOUT = 1000;
+// Opened by a shortcut for the camera: the camera screen ends the splash the
+// moment it draws. This only covers a camera that never shows up.
+const CAPTURE_SPLASH_TIMEOUT = 3000;
 
 /** Where the lockup's pupil sits, in window coordinates. */
 export type PupilTarget = { x: number; y: number; size: number };
@@ -52,6 +56,11 @@ type IntroContextValue = {
   /** The first caller drives the clock. Idempotent per id. */
   claimClock: (id: string) => boolean;
   surfaceReady: () => void;
+  /**
+   * The camera screen drew its first frame. On a cold start for the camera
+   * (a shortcut), this alone ends the splash: Home, underneath, doesn't.
+   */
+  captureReady: () => void;
   handOffReached: () => void;
   finish: () => void;
 };
@@ -60,7 +69,9 @@ const IntroContext = createContext<IntroContextValue | null>(null);
 
 export function IntroProvider({ children }: { children: ReactNode }) {
   const reduceMotion = useReducedMotion();
-  const [playing] = useState(!reduceMotion);
+  // No intro when a shortcut opened the app for the camera: every frame
+  // before the camera is a frame lost (src/lib/fast-access/launch.ts).
+  const [playing] = useState(!reduceMotion && !launchedForCapture);
   const time = useSharedValue(playing ? 0 : INTRO_DONE);
   const nativeSplashHidden = useSharedValue(false);
   const pupilTarget = useSharedValue<PupilTarget | null>(null);
@@ -72,7 +83,7 @@ export function IntroProvider({ children }: { children: ReactNode }) {
     // With motion, our first frame is identical to the native splash, so swap
     // instantly. With Reduce Motion, cross-fade into the resting screen.
     SplashScreen.setOptions(
-      playing
+      playing || launchedForCapture
         ? { duration: 0, fade: false }
         : { duration: BLOOM_TIMELINE.reducedMotionFade, fade: true },
     );
@@ -86,10 +97,13 @@ export function IntroProvider({ children }: { children: ReactNode }) {
   }, [time]);
 
   useEffect(() => {
-    const id = setTimeout(() => {
-      if (!clockOwner.current) finish();
-      hideNativeSplash();
-    }, NATIVE_SPLASH_TIMEOUT);
+    const id = setTimeout(
+      () => {
+        if (!clockOwner.current) finish();
+        hideNativeSplash();
+      },
+      launchedForCapture ? CAPTURE_SPLASH_TIMEOUT : NATIVE_SPLASH_TIMEOUT,
+    );
     return () => clearTimeout(id);
   }, [finish, hideNativeSplash]);
 
@@ -97,6 +111,16 @@ export function IntroProvider({ children }: { children: ReactNode }) {
     clockOwner.current ??= id;
     return clockOwner.current === id;
   }, []);
+
+  // Home draws first, under the camera: it must not reveal itself.
+  const surfaceReady = useCallback(() => {
+    if (!launchedForCapture) hideNativeSplash();
+  }, [hideNativeSplash]);
+
+  const captureReady = useCallback(() => {
+    finish();
+    hideNativeSplash();
+  }, [finish, hideNativeSplash]);
 
   const handOffReached = useCallback(() => setInteractive(true), []);
 
@@ -108,7 +132,8 @@ export function IntroProvider({ children }: { children: ReactNode }) {
       pupilTarget,
       interactive,
       claimClock,
-      surfaceReady: hideNativeSplash,
+      surfaceReady,
+      captureReady,
       handOffReached,
       finish,
     }),
@@ -119,7 +144,8 @@ export function IntroProvider({ children }: { children: ReactNode }) {
       pupilTarget,
       interactive,
       claimClock,
-      hideNativeSplash,
+      surfaceReady,
+      captureReady,
       handOffReached,
       finish,
     ],

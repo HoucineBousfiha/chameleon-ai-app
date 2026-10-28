@@ -11,6 +11,16 @@ import { CameraPermissionPrompt } from "@/components/record/camera-permission-pr
 import { useIntro } from "@/components/splash/intro";
 import { usePalette } from "@/theme/use-palette";
 import { goBack } from "@/lib/navigation";
+import { preferences } from "@/lib/storage";
+
+// The last known answers, read synchronously: the camera can mount on the
+// first frame instead of after the permission round trip. The hooks' real
+// answers take over a moment later (and a revoked access shows the prompt).
+const KNOWN = {
+  camera: "permissions.camera.granted",
+  microphone: "permissions.microphone.granted",
+} as const;
+const known = (key: string) => preferences.get(key) === "1";
 
 // Record an incident: full-screen camera, opened from Home's Record button,
 // or from outside the app in a given mode (`?mode=photo`, see
@@ -23,10 +33,23 @@ export default function RecordScreen() {
   const [microphone, requestMicrophone, getMicrophone] =
     useMicrophonePermissions();
 
-  // Opened by a link at launch, there's no Home to end the splash: hide it
-  // now rather than after its timeout. Already hidden otherwise (no-op).
-  const { surfaceReady } = useIntro();
-  useEffect(() => surfaceReady(), [surfaceReady]);
+  // Opened by a shortcut at launch, the camera ends the splash as soon as it
+  // draws (src/lib/fast-access/launch.ts). Already hidden otherwise (no-op).
+  const { captureReady } = useIntro();
+  useEffect(() => captureReady(), [captureReady]);
+
+  useEffect(() => {
+    if (camera) preferences.set(KNOWN.camera, camera.granted ? "1" : "0");
+  }, [camera]);
+  useEffect(() => {
+    if (microphone) {
+      preferences.set(KNOWN.microphone, microphone.granted ? "1" : "0");
+    }
+  }, [microphone]);
+  const cameraGranted = camera ? camera.granted : known(KNOWN.camera);
+  const microphoneGranted = microphone
+    ? microphone.granted
+    : known(KNOWN.microphone);
 
   // Coming back from Settings: pick up a permission changed there.
   useEffect(() => {
@@ -64,13 +87,13 @@ export default function RecordScreen() {
     }
   };
 
-  if (!camera) {
+  if (!camera && !cameraGranted) {
     return (
       <View className="flex-1" style={{ backgroundColor: palette.camera }} />
     );
   }
 
-  if (!camera.granted) {
+  if (camera && !camera.granted) {
     return (
       <CameraPermissionPrompt
         permission={camera}
@@ -93,7 +116,7 @@ export default function RecordScreen() {
     <>
       <StatusBar style="light" />
       <CameraCapture
-        hasMicrophone={!!microphone?.granted}
+        hasMicrophone={microphoneGranted}
         initialMode={parseRecordMode(mode) ?? "video"}
         incidentId={incidentId ?? null}
         onClose={finish}

@@ -2,8 +2,9 @@ import AppIntents
 import Foundation
 
 // The actions behind the controls (Control Center, Lock Screen buttons,
-// Action button). They open the app, so they must be compiled into both the
-// app and the widget extension: this folder (_shared) is linked to both.
+// Action button). They open the app and run in its process, so they must be
+// compiled into both the app and the widget extension: this folder
+// (_shared) is linked to both.
 // https://developer.apple.com/forums/thread/763851
 
 @available(iOS 18.0, *)
@@ -13,8 +14,9 @@ struct RecordVideoIntent: AppIntent {
   static let openAppWhenRun = true
 
   @MainActor
-  func perform() async throws -> some IntentResult & OpensIntent {
-    .result(opensIntent: OpenURLIntent(FastAccessLink.record(from: .control)))
+  func perform() async throws -> some IntentResult {
+    FastAccessLaunchRequest.post("record-video")
+    return .result()
   }
 }
 
@@ -25,8 +27,9 @@ struct TakePhotoIntent: AppIntent {
   static let openAppWhenRun = true
 
   @MainActor
-  func perform() async throws -> some IntentResult & OpensIntent {
-    .result(opensIntent: OpenURLIntent(FastAccessLink.record(photo: true, from: .control)))
+  func perform() async throws -> some IntentResult {
+    FastAccessLaunchRequest.post("record-photo")
+    return .result()
   }
 }
 
@@ -37,7 +40,8 @@ struct CallEmergencyIntent: AppIntent {
   static let openAppWhenRun = true
 
   @MainActor
-  func perform() async throws -> some IntentResult & OpensIntent {
-    .result(opensIntent: OpenURLIntent(FastAccessLink.call(from: .control)))
+  func perform() async throws -> some IntentResult {
+    FastAccessLaunchRequest.post("call")
+    return .result()
   }
 }

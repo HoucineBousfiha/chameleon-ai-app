@@ -12,9 +12,10 @@ struct RecordVideoControl: ControlWidget {
   var body: some ControlWidgetConfiguration {
     StaticControlConfiguration(kind: "com.houcine-expo.chameleon-ai-app.control.record-video") {
       ControlWidgetButton(action: RecordVideoIntent()) {
+        // The Chameleon AI symbol: this is the app's own record button.
         Label(
           (FastAccessData.load()?.labels ?? FastAccessData.fallbackLabels).recordVideo,
-          systemImage: "video.fill"
+          image: "chameleon"
         )
       }
     }

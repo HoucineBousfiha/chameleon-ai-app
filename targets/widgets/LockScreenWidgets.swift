@@ -10,8 +10,8 @@ struct RecordLockWidget: Widget {
     StaticConfiguration(kind: "record-lock", provider: FastAccessProvider()) { entry in
       ZStack {
         AccessoryWidgetBackground()
-        Image(systemName: "video.fill")
-          .font(.system(size: 22, weight: .semibold))
+        Image("chameleon")
+          .font(.system(size: 26))
           .widgetAccentable()
       }
       .accessibilityLabel(Text(verbatim: entry.labels.recordVideo))

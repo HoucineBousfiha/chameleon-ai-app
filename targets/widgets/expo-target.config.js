@@ -18,6 +18,12 @@ module.exports = (config) => ({
     "com.apple.security.application-groups":
       config.ios.entitlements["com.apple.security.application-groups"],
   },
+  // The Chameleon AI symbol as an SF Symbol (kept outside this folder, which
+  // is copied into the extension): tints and scales like the
+  // system ones, and controls only accept symbols.
+  images: {
+    chameleon: "../../design/logo/kit/symbol/chameleon.sfsymbol.svg",
+  },
   colors: {
     $accent: { light: light.electric, dark: dark.electric },
     $widgetBackground: { light: light.sheet, dark: dark.sheet },

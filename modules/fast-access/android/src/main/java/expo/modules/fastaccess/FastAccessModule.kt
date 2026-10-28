@@ -9,6 +9,12 @@ class FastAccessModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("FastAccess")
 
+    // iOS controls only: Android's tiles, widgets and quick actions open the
+    // app with a link or a shortcut it reads itself.
+    Events("onLaunchRequest")
+
+    Function("consumeLaunchRequest") { null as String? }
+
     Function("setData") { json: String ->
       val context = appContext.reactContext ?: return@Function
       FastAccessData.save(context, json)

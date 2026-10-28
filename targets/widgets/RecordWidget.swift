@@ -25,7 +25,7 @@ private struct RecordWidgetView: View {
     if family == .systemSmall {
       VStack(spacing: 12) {
         Spacer(minLength: 0)
-        RecordGlyph(symbol: "video.fill", size: 64, filled: true)
+        RecordGlyph(size: 64)
         Text(verbatim: entry.labels.recordVideo)
           .font(.system(size: 15, weight: .semibold))
           .foregroundStyle(Color("ink"))
@@ -38,13 +38,7 @@ private struct RecordWidgetView: View {
       .widgetURL(FastAccessLink.record(from: .widget))
     } else {
       VStack(alignment: .leading, spacing: 10) {
-        Label {
-          Text(verbatim: entry.labels.record)
-        } icon: {
-          Image(systemName: "record.circle")
-        }
-        .font(.system(size: 13, weight: .semibold))
-        .foregroundStyle(Color("muted"))
+        BrandHeader(title: entry.labels.record)
 
         HStack(spacing: 10) {
           Link(destination: FastAccessLink.record(from: .widget)) {
@@ -59,21 +53,47 @@ private struct RecordWidgetView: View {
   }
 }
 
+/// The record button: the Chameleon AI symbol in an electric circle, with a
+/// red recording dot.
 private struct RecordGlyph: View {
-  let symbol: String
   let size: CGFloat
-  let filled: Bool
 
   var body: some View {
     ZStack {
-      Circle().fill(filled ? Color("electric") : Color("tint"))
-      Image(systemName: symbol)
-        .font(.system(size: size * 0.38, weight: .semibold))
-        .foregroundStyle(filled ? Color("onElectric") : Color("electric"))
+      Circle().fill(Color("electric"))
+      Image("chameleon")
+        .font(.system(size: size * 0.46))
+        .foregroundStyle(Color("onElectric"))
     }
     .frame(width: size, height: size)
+    .overlay(alignment: .topTrailing) {
+      Circle()
+        .fill(Color("danger"))
+        .frame(width: size * 0.26, height: size * 0.26)
+        .overlay(Circle().stroke(Color("surface"), lineWidth: 2.5))
+    }
     .widgetAccentable()
     .accessibilityHidden(true)
+  }
+}
+
+/// Chameleon AI symbol + a title: says whose widget this is.
+struct BrandHeader: View {
+  let title: String
+  var tint = Color("electric")
+
+  var body: some View {
+    HStack(spacing: 6) {
+      Image("chameleon")
+        .font(.system(size: 15))
+        .foregroundStyle(Color("electric"))
+        .widgetAccentable()
+        .accessibilityHidden(true)
+      Text(verbatim: title)
+        .font(.system(size: 13, weight: .semibold))
+        .foregroundStyle(tint)
+        .lineLimit(1)
+    }
   }
 }
 
