@@ -42,6 +42,8 @@ import { usePalette } from "@/theme/use-palette";
 
 const MAX_WIDTH = 360;
 const HEIGHT_RATIO = 0.8;
+/** The title and subtitle under the eye. */
+const LABEL_HEIGHT = 56;
 
 type Mode = "video" | "photo";
 
@@ -154,11 +156,16 @@ function useWave(period: number, running: boolean) {
   return value;
 }
 
-export function RecordButton() {
+/** `maxHeight`: the space Home leaves it; the eye shrinks to fit small phones. */
+export function RecordButton({ maxHeight }: { maxHeight?: number }) {
   const { t } = useTranslation();
   const { palette, scheme } = usePalette();
   const { width: windowWidth } = useWindowDimensions();
-  const width = Math.min(windowWidth - 32, MAX_WIDTH);
+  const width = Math.min(
+    windowWidth - 32,
+    MAX_WIDTH,
+    maxHeight ? (maxHeight - LABEL_HEIGHT) / HEIGHT_RATIO : Infinity,
+  );
   const height = width * HEIGHT_RATIO;
   const cx = width / 2;
   const cy = height / 2;

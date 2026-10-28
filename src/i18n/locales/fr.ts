@@ -49,8 +49,9 @@ export const fr: Translation = {
     recordTitle: "Enregistrer un incident",
     recordModes: "Vidéo • Photo",
     recordHint: "Ouvre l’appareil photo pour enregistrer des preuves",
-    recentTitle: "Vos incidents récents",
     viewAll: "Tout voir",
+    lastTitle: "Votre dernier incident",
+    privacy: "Enregistré en privé sur votre téléphone · Fonctionne hors ligne",
   },
   incident: {
     types: {

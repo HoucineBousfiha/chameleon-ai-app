@@ -50,8 +50,9 @@ export const ary: Translation = {
     recordTitle: "سجّل حادثة",
     recordModes: "فيديو • تصويرة",
     recordHint: "كيحلّ الكاميرا باش تسجّل الأدلة",
-    recentTitle: "الحوادث الأخيرة ديالك",
     viewAll: "شوف كلشي",
+    lastTitle: "آخر حادثة ديالك",
+    privacy: "كيتحفظ غير فتيليفونك · كيخدم بلا أنترنيت",
   },
   incident: {
     types: {

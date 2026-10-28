@@ -50,8 +50,9 @@ export const en = {
     recordTitle: "Record Incident",
     recordModes: "Video • Photo",
     recordHint: "Opens the camera to record evidence",
-    recentTitle: "Your recent incidents",
     viewAll: "View all",
+    lastTitle: "Your last incident",
+    privacy: "Saved privately on your phone · Works offline",
   },
   incident: {
     types: {

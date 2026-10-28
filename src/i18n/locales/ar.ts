@@ -49,8 +49,9 @@ export const ar: Translation = {
     recordTitle: "سجّل حادثًا",
     recordModes: "فيديو • صورة",
     recordHint: "يفتح الكاميرا لتسجيل الأدلة",
-    recentTitle: "حوادثك الأخيرة",
     viewAll: "عرض الكل",
+    lastTitle: "آخر حادث لك",
+    privacy: "يُحفظ بخصوصية على هاتفك · يعمل دون اتصال",
   },
   incident: {
     types: {
