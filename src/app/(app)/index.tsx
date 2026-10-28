@@ -66,7 +66,11 @@ export default function HomeScreen() {
           style={{ direction: "ltr" }}
         >
           <BrandLockup variant="horizontal" />
-          <ProfileButton />
+          {/* Comes in with the content at the end of the intro, never over
+              the splash animation (the lockup is part of the intro). */}
+          <Reveal slot={0}>
+            <ProfileButton />
+          </Reveal>
         </View>
       </View>
 
