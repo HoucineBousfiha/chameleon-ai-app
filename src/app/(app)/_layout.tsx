@@ -4,6 +4,7 @@ import { DynamicColorIOS, Platform } from "react-native";
 
 import { useIntro } from "@/components/splash/intro";
 import { dark, light } from "@/theme/brand-palette";
+import { useQuickActionRouting } from "@/lib/fast-access/quick-actions";
 import { usePalette } from "@/theme/use-palette";
 
 // The system tab bar (Liquid Glass on iOS 26+, Material on Android):
@@ -11,6 +12,8 @@ import { usePalette } from "@/theme/use-palette";
 export default function AppTabsLayout() {
   const { t } = useTranslation();
   const { palette } = usePalette();
+  // Long-press on the app icon: open what was picked.
+  useQuickActionRouting();
   // Hidden while the splash plays (its first frame must match the native
   // splash); it slides in when the pupil hands off to Home's logo.
   const { interactive } = useIntro();

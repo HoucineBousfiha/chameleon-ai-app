@@ -334,6 +334,14 @@ export const ar: Translation = {
       restored: "تمت استعادة الأرقام الافتراضية",
     },
   },
+  fastAccess: {
+    recordVideo: "تسجيل فيديو",
+    takePhoto: "التقاط صورة",
+    call: "اتصال بـ {{number}}",
+    record: "تسجيل",
+    emergency: "طوارئ",
+    numberGone: "لم يعد هذا الرقم ضمن أرقام الطوارئ الخاصة بك",
+  },
   region: {
     title: "المنطقة",
     country: "البلد",

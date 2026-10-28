@@ -18,6 +18,7 @@ import { useLanguage } from "@/i18n";
 import "@/theme/appearance";
 import { clerkPublishableKey } from "@/lib/auth/config";
 import { sweepOrphanFiles } from "@/lib/incidents/repository";
+import { startFastAccessSync } from "@/lib/fast-access/sync";
 import { startRegionDetection } from "@/lib/region/detect";
 import { protectAppSwitcher } from "@/lib/security/app-switcher";
 import { getSavedLanguage, useLaunchFlow } from "@/lib/launch/launch-flow";
@@ -28,6 +29,8 @@ protectAppSwitcher();
 // In the background from the first second: by the time onboarding ends,
 // the emergency strip has the numbers for where the phone is.
 startRegionDetection();
+// Quick actions, widgets, controls and tiles follow the language and numbers.
+startFastAccessSync();
 
 // A few seconds after launch, off the critical path: remove evidence files a
 // crash may have left without a database row.
@@ -62,6 +65,16 @@ function RootLayout() {
               contentStyle: { backgroundColor: palette.canvas },
             }}
           >
+            {/* Fast-access call link (widgets, controls, tiles, quick
+                actions): outside the guards, so it works during onboarding. */}
+            <Stack.Screen
+              name="call"
+              options={{
+                presentation: "transparentModal",
+                animation: "none",
+                contentStyle: { backgroundColor: "transparent" },
+              }}
+            />
             {/* Groups add nothing to the URL, so the router's default fallback
                 would resolve back to the blocked "/". Redirect explicitly. */}
             <Stack.Protected guard={flow === "first"} redirectTo="/">

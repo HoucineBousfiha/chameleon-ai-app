@@ -11,6 +11,12 @@ import {
   type EmergencyLabel,
 } from "@/lib/emergency";
 import {
+  FAST_ACCESS_ACTIONS,
+  FAST_ACCESS_SOURCES,
+  type FastAccessAction,
+  type FastAccessSource,
+} from "@/lib/fast-access/links";
+import {
   EVIDENCE_KINDS,
   INCIDENT_FIELDS,
   INCIDENT_TYPES,
@@ -30,7 +36,8 @@ export type OnboardingStep = (typeof ONBOARDING_STEPS)[number];
 const LANGUAGES = ["en", "fr", "ar", "ary"] as const;
 type Language = (typeof LANGUAGES)[number];
 
-const EMERGENCY_SCREENS = ["home", "record"] as const;
+// "shortcut": a quick action, widget, control or tile (see fast-access/links.ts).
+const EMERGENCY_SCREENS = ["home", "record", "shortcut"] as const;
 export type EmergencyScreen = (typeof EMERGENCY_SCREENS)[number];
 
 const UNLOCK_RESULTS = [
@@ -95,6 +102,11 @@ export type AppEventData = {
   "app/emergency.number-deleted": EmergencyEdit & { count: number };
   "app/emergency.numbers-reordered": { country: string | null; count: number };
   "app/emergency.numbers-restored": { country: string | null };
+  /** The app was opened from outside: quick action, widget, control or tile. */
+  "app/fast-access.opened": {
+    source: FastAccessSource;
+    action: FastAccessAction;
+  };
   // Incidents: metadata only. No file, no description text, no coordinates
   // ever leave the phone through these events.
   "app/incident.draft-created": {
@@ -210,6 +222,9 @@ const VALIDATORS: {
   "app/emergency.numbers-reordered": (d) =>
     isCountryOrNull(d.country) && isNonNegInt(d.count),
   "app/emergency.numbers-restored": (d) => isCountryOrNull(d.country),
+  "app/fast-access.opened": (d) =>
+    FAST_ACCESS_SOURCES.includes(d.source as FastAccessSource) &&
+    FAST_ACCESS_ACTIONS.includes(d.action as FastAccessAction),
   "app/incident.draft-created": (d) =>
     isId(d.incidentId) && isEvidenceKind(d.firstEvidence),
   "app/incident.evidence-captured": (d) =>

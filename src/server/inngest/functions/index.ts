@@ -2,6 +2,7 @@ import { accountFunctions } from "@/server/inngest/functions/account";
 import { analysisFunctions } from "@/server/inngest/functions/analysis";
 import { authFunctions } from "@/server/inngest/functions/auth";
 import { emergencyFunctions } from "@/server/inngest/functions/emergency";
+import { fastAccessFunctions } from "@/server/inngest/functions/fast-access";
 import { incidentFunctions } from "@/server/inngest/functions/incidents";
 import { onboardingFunctions } from "@/server/inngest/functions/onboarding";
 import { regionFunctions } from "@/server/inngest/functions/region";
@@ -21,4 +22,5 @@ export const functions = [
   ...analysisFunctions,
   ...accountFunctions,
   ...regionFunctions,
+  ...fastAccessFunctions,
 ];

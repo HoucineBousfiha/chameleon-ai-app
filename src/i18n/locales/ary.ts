@@ -335,6 +335,14 @@ export const ary: Translation = {
       restored: "النمرات الأصلية رجعات",
     },
   },
+  fastAccess: {
+    recordVideo: "سجّل فيديو",
+    takePhoto: "صوّر تصويرة",
+    call: "عيّط لـ {{number}}",
+    record: "سجّل",
+    emergency: "الطوارئ",
+    numberGone: "هاد النمرة ما بقاتش فنمر الطوارئ ديالك",
+  },
   region: {
     title: "المنطقة",
     country: "البلاد",

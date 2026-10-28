@@ -1,0 +1,55 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <application>
+    <!-- Home screen widgets (see FastAccessWidgets.kt) -->
+    <receiver
+      android:name="expo.modules.fastaccess.RecordWidgetProvider"
+      android:exported="false"
+      android:label="@string/fast_access_widget_record_name">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+      </intent-filter>
+      <meta-data
+        android:name="android.appwidget.provider"
+        android:resource="@xml/fast_access_record_widget_info" />
+    </receiver>
+    <receiver
+      android:name="expo.modules.fastaccess.EmergencyWidgetProvider"
+      android:exported="false"
+      android:label="@string/fast_access_widget_emergency_name">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+      </intent-filter>
+      <meta-data
+        android:name="android.appwidget.provider"
+        android:resource="@xml/fast_access_emergency_widget_info" />
+    </receiver>
+
+    <!-- Quick Settings tiles (see FastAccessTiles.kt) -->
+    <service
+      android:name="expo.modules.fastaccess.RecordTileService"
+      android:exported="true"
+      android:icon="@drawable/fast_access_video"
+      android:label="@string/fast_access_record_video"
+      android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+      <intent-filter>
+        <action android:name="android.service.quicksettings.action.QS_TILE" />
+      </intent-filter>
+      <meta-data
+        android:name="android.service.quicksettings.TOGGLEABLE_TILE"
+        android:value="false" />
+    </service>
+    <service
+      android:name="expo.modules.fastaccess.CallTileService"
+      android:exported="true"
+      android:icon="@drawable/fast_access_call"
+      android:label="@string/fast_access_emergency_call"
+      android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+      <intent-filter>
+        <action android:name="android.service.quicksettings.action.QS_TILE" />
+      </intent-filter>
+      <meta-data
+        android:name="android.service.quicksettings.TOGGLEABLE_TILE"
+        android:value="false" />
+    </service>
+  </application>
+</manifest>

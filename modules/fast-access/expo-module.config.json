@@ -1,0 +1,9 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": {
+    "modules": ["FastAccessModule"]
+  },
+  "android": {
+    "modules": ["expo.modules.fastaccess.FastAccessModule"]
+  }
+}

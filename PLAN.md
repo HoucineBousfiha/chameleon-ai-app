@@ -163,12 +163,18 @@
 - [ ] PDF export (report + evidence list + hashes + timestamps) → native share sheet
 
 ### Phase 13 — Fast access to recording (outside the app)
-> Incidents happen without warning. Opening the app → Home → Record → start is too slow, so the user needs a way to start recording directly. Details (exact actions, platforms, native setup) will be defined when we reach this phase.
-- [ ] Deep link that opens the Record screen directly, ready to capture (shared by every entry point below)
-- [ ] App icon quick actions (long-press the icon): Record video, Take photo, Voice note, Emergency call (first number of the person's strip for their region)
-- [ ] Home screen widgets: Record button + emergency actions (tap-to-call)
-- [ ] Lock screen widget / Control Center button (iOS) and Quick Settings tile (Android) to start recording fast
-- [ ] (Optional) Siri / Google Assistant shortcut and iOS Action Button support
+> Incidents happen without warning. Opening the app → Home → Record → start is too slow, so the user needs a way to start recording directly. Branch: `fast-access-to-recording`.
+>
+> Every entry point opens one of two links: `chameleonaiapp://record?mode=video|photo` (camera open, ready) or `chameleonaiapp://call?id=<entry id>` (calls one of the person's own emergency numbers; a link can never dial a number that isn't in their list). Widgets, controls and tiles show the app's language (Darija included) and the person's numbers for their region: the app writes them to storage the widgets can read (iOS App Group, Android shared preferences) whenever they change. iOS widgets need iOS 17+, controls iOS 18+.
+- [ ] 🔎 13.1 Links: `record?mode=` opens the camera in that mode; `/call` route dials an entry of the person's list (works during onboarding too); every launch is tracked (`app/fast-access.opened` with source + action) and shows in Inngest
+- [ ] 🔎 13.2 App icon quick actions (long-press): Record video, Take photo, Call {first number of the strip}; titles follow the app language, the number follows the region and the person's list
+- [ ] 🔎 13.3 Shared data: local Expo module `fast-access` that saves the widget data (labels + numbers) and refreshes widgets, controls and tiles
+- [ ] 🔎 13.4 iOS widget extension (`targets/widgets`): Record widget (small = video, medium = video + photo), Emergency numbers widget (tap a number to call it; small = first number, medium = 4), Lock Screen widgets (record, call)
+- [ ] 🔎 13.5 iOS controls (Control Center, Lock Screen buttons, Action button; iOS 18+): Record video, Take photo, Call emergency
+- [ ] 🔎 13.6 Android home screen widgets: Record (video + photo) and Emergency numbers (tap to call), light/dark
+- [ ] 🔎 13.7 Android Quick Settings tiles: Record video, Call emergency
+- [ ] 🔎 13.8 Native names and descriptions (widget gallery, controls, tiles) in English, French and Arabic (Darija phones show Arabic there; the content itself follows the app language); Inngest function `fast-access-opened`; lint + typecheck clean, widget extension compiled for the simulator, Android module compiled and manifest merged (scratch prebuild)
+- [ ] (Later) Siri / Google Assistant shortcut; iOS Locked Camera Capture extension (record without unlocking)
 
 ### Phase 14 — Observability & hardening
 - [ ] Sentry in app (+ source maps), API routes, and Inngest functions — app wrapped and every API route uses `withSentry`; AI calls traced (`withAgentRun`, Gemini + OpenAI); source maps and Inngest middleware to do
@@ -293,3 +299,4 @@ Ongoing chat per incident (v2-ready data model), web app, public share links, da
 - [ ] Expo account + EAS project ID (needed for push tokens)
 - [x] Tunnel for webhooks: ngrok (`https://briery-nocturnal-terina.ngrok-free.dev` → Metro on 8081)
 - [ ] Moroccan legal reviewer + native Darija/MSA reviewer
+- [ ] Fast access (Phase 13): new native build needed (`npx expo prebuild --clean`, then `npx expo run:ios` / `run:android`, or EAS). iOS: the App Group `group.com.houcine-expo.chameleon-ai-app` and the widget extension `com.houcine-expo.chameleon-ai-app.widgets` are registered by Xcode's automatic signing (team `PTSLRDC539`) or by EAS credentials

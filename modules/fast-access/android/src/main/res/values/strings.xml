@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Widget picker, Quick Settings and the text shown before the app has
+     shared its own (in the app's language, Darija included). -->
+<resources>
+  <string name="fast_access_widget_record_name">Record</string>
+  <string name="fast_access_widget_record_description">Open the camera, ready to record an incident.</string>
+  <string name="fast_access_widget_emergency_name">Emergency numbers</string>
+  <string name="fast_access_widget_emergency_description">Call your emergency numbers in one tap.</string>
+  <string name="fast_access_record">Record</string>
+  <string name="fast_access_record_video">Record video</string>
+  <string name="fast_access_take_photo">Take photo</string>
+  <string name="fast_access_emergency">Emergency numbers</string>
+  <string name="fast_access_emergency_short">Emergency</string>
+  <string name="fast_access_emergency_call">Emergency call</string>
+  <string name="fast_access_open_app">Open Chameleon AI once to show your emergency numbers here.</string>
+</resources>

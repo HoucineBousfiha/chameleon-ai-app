@@ -15,8 +15,15 @@
       },
       "bundleIdentifier": "com.houcine-expo.chameleon-ai-app",
       "infoPlist": {
-        "CFBundleAllowMixedLocalizations": true
-      }
+        "CFBundleAllowMixedLocalizations": true,
+        "FastAccessAppGroup": "group.com.houcine-expo.chameleon-ai-app"
+      },
+      "entitlements": {
+        "com.apple.security.application-groups": [
+          "group.com.houcine-expo.chameleon-ai-app"
+        ]
+      },
+      "appleTeamId": "PTSLRDC539"
     },
     "android": {
       "adaptiveIcon": {
@@ -133,7 +140,9 @@
           "faceIDPermission": "Chameleon AI uses Face ID to keep your incident evidence private: only you can open it."
         }
       ],
-      "@clerk/expo"
+      "@clerk/expo",
+      "expo-quick-actions",
+      "@bacons/apple-targets"
     ],
     "experiments": {
       "typedRoutes": true,

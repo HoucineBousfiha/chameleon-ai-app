@@ -344,6 +344,14 @@ export const en = {
       restored: "Default numbers restored",
     },
   },
+  fastAccess: {
+    recordVideo: "Record video",
+    takePhoto: "Take photo",
+    call: "Call {{number}}",
+    record: "Record",
+    emergency: "Emergency",
+    numberGone: "That number is no longer in your emergency numbers",
+  },
   region: {
     title: "Region",
     country: "Country",

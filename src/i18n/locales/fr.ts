@@ -349,6 +349,14 @@ export const fr: Translation = {
       restored: "Numéros par défaut rétablis",
     },
   },
+  fastAccess: {
+    recordVideo: "Filmer une vidéo",
+    takePhoto: "Prendre une photo",
+    call: "Appeler le {{number}}",
+    record: "Enregistrer",
+    emergency: "Urgence",
+    numberGone: "Ce numéro ne fait plus partie de vos numéros d’urgence",
+  },
   region: {
     title: "Région",
     country: "Pays",

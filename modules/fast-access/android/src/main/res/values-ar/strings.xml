@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="fast_access_widget_record_name">تسجيل</string>
+  <string name="fast_access_widget_record_description">يفتح الكاميرا جاهزة لتسجيل حادث.</string>
+  <string name="fast_access_widget_emergency_name">أرقام الطوارئ</string>
+  <string name="fast_access_widget_emergency_description">اتصل بأرقام الطوارئ بلمسة واحدة.</string>
+  <string name="fast_access_record">تسجيل</string>
+  <string name="fast_access_record_video">تسجيل فيديو</string>
+  <string name="fast_access_take_photo">التقاط صورة</string>
+  <string name="fast_access_emergency">أرقام الطوارئ</string>
+  <string name="fast_access_emergency_short">طوارئ</string>
+  <string name="fast_access_emergency_call">اتصال طوارئ</string>
+  <string name="fast_access_open_app">افتح Chameleon AI مرة واحدة لعرض أرقام الطوارئ هنا.</string>
+</resources>
