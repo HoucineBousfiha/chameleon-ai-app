@@ -51,6 +51,7 @@ export const fr: Translation = {
     recordHint: "Ouvre l’appareil photo pour enregistrer des preuves",
     viewAll: "Tout voir",
     lastTitle: "Votre dernier incident",
+    recentTitle: "Vos incidents récents",
     privacy: "Enregistré en privé sur votre téléphone · Fonctionne hors ligne",
   },
   incident: {

@@ -51,6 +51,7 @@ export const ar: Translation = {
     recordHint: "يفتح الكاميرا لتسجيل الأدلة",
     viewAll: "عرض الكل",
     lastTitle: "آخر حادث لك",
+    recentTitle: "حوادثك الأخيرة",
     privacy: "يُحفظ بخصوصية على هاتفك · يعمل دون اتصال",
   },
   incident: {

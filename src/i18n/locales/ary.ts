@@ -52,6 +52,7 @@ export const ary: Translation = {
     recordHint: "كيحلّ الكاميرا باش تسجّل الأدلة",
     viewAll: "شوف كلشي",
     lastTitle: "آخر حادثة ديالك",
+    recentTitle: "الحوادث الأخيرة ديالك",
     privacy: "كيتحفظ غير فتيليفونك · كيخدم بلا أنترنيت",
   },
   incident: {

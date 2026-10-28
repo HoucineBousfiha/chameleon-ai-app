@@ -52,6 +52,7 @@ export const en = {
     recordHint: "Opens the camera to record evidence",
     viewAll: "View all",
     lastTitle: "Your last incident",
+    recentTitle: "Your recent incidents",
     privacy: "Saved privately on your phone · Works offline",
   },
   incident: {

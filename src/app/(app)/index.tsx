@@ -1,8 +1,10 @@
 // Home (design/Home.png): one fixed screen, nothing to scroll.
 // - Top: the brand header (where the every-launch splash lands).
-// - Middle: the Record eye, centred and sized to the space left, then either
-//   the last incident (to pick it up again) or, before the first one, a line
-//   that says where recordings go.
+// - Middle: the Record eye, then either the last incidents (up to three, to
+//   pick one up again) or, before the first one, a line that says where
+//   recordings go. The more incidents, the more the eye shrinks and moves
+//   up; on a small phone fewer rows are shown so the eye stays a real
+//   button ("View all" has the rest).
 // - Bottom: the emergency numbers, pinned just above the tab bar.
 import { router } from "expo-router";
 import { SymbolView } from "expo-symbols";
@@ -22,21 +24,36 @@ import { AppText } from "@/components/ui/app-text";
 import { useIncidents, type IncidentSummary } from "@/lib/incidents/repository";
 import { usePalette } from "@/theme/use-palette";
 
-/** Room kept under the eye for the last incident, or the privacy line. */
-const LAST_INCIDENT_HEIGHT = 120;
+const MAX_RECENT = 3;
+// Heights of what goes under the eye (see RecentIncidents, IncidentRow).
+const LIST_TOP = 16 + 28; // margin + "Your recent incidents" row
+const ROW = 72;
+const ROW_GAP = 8;
 const PRIVACY_LINE_HEIGHT = 40;
+/** The eye never gets smaller than this (its whole height, label included). */
+const MIN_EYE_HEIGHT = 250;
+const EYE_GAP = 16;
+
+const listHeight = (rows: number) =>
+  rows === 0
+    ? PRIVACY_LINE_HEIGHT
+    : LIST_TOP + rows * ROW + (rows - 1) * ROW_GAP;
 
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
-  const { incidents } = useIncidents(1);
-  const last = incidents?.[0] ?? null;
+  const { incidents } = useIncidents(MAX_RECENT);
   // The middle area's height, measured: the eye fits any phone, no scroll.
   const [middle, setMiddle] = useState(0);
 
   // Tab screens end at the tab bar (checked on iOS); a small gap above it,
   // plus the home indicator's inset on iOS.
   const bottom = Platform.OS === "ios" ? insets.bottom + 12 : 16;
-  const below = last ? LAST_INCIDENT_HEIGHT : PRIVACY_LINE_HEIGHT;
+  // As many of the last incidents as fit with a full-size eye.
+  let rows = Math.min(incidents?.length ?? 0, MAX_RECENT);
+  while (rows > 1 && middle - listHeight(rows) - EYE_GAP < MIN_EYE_HEIGHT) {
+    rows -= 1;
+  }
+  const recent = incidents?.slice(0, rows) ?? [];
 
   return (
     <View className="flex-1">
@@ -61,10 +78,16 @@ export default function HomeScreen() {
           {middle > 0 ? (
             <>
               <Reveal slot={0}>
-                <RecordButton maxHeight={middle - below - 16} />
+                <RecordButton
+                  maxHeight={middle - listHeight(recent.length) - EYE_GAP}
+                />
               </Reveal>
               <Reveal slot={1}>
-                {last ? <LastIncident incident={last} /> : <PrivacyLine />}
+                {recent.length > 0 ? (
+                  <RecentIncidents incidents={recent} />
+                ) : (
+                  <PrivacyLine />
+                )}
               </Reveal>
             </>
           ) : null}
@@ -78,8 +101,8 @@ export default function HomeScreen() {
   );
 }
 
-/** The latest incident, to pick it up again, and the way to all of them. */
-function LastIncident({ incident }: { incident: IncidentSummary }) {
+/** The latest incidents, to pick one up again, and the way to all of them. */
+function RecentIncidents({ incidents }: { incidents: IncidentSummary[] }) {
   const { t } = useTranslation();
 
   return (
@@ -90,7 +113,7 @@ function LastIncident({ incident }: { incident: IncidentSummary }) {
           accessibilityRole="header"
           className="text-[15px] text-ink dark:text-ink-dark"
         >
-          {t("home.lastTitle")}
+          {incidents.length === 1 ? t("home.lastTitle") : t("home.recentTitle")}
         </AppText>
         <Pressable
           accessibilityRole="link"
@@ -105,7 +128,11 @@ function LastIncident({ incident }: { incident: IncidentSummary }) {
           </AppText>
         </Pressable>
       </View>
-      <IncidentRow incident={incident} />
+      <View style={{ gap: ROW_GAP }}>
+        {incidents.map((incident) => (
+          <IncidentRow key={incident.id} incident={incident} />
+        ))}
+      </View>
     </View>
   );
 }
