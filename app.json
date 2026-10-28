@@ -111,7 +111,20 @@
         {
           "locationWhenInUsePermission": "Chameleon AI uses your location to note where an incident happened. It stays on your phone unless you choose to analyze the incident."
         }
-      ]
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Chameleon AI uses Face ID to keep your incident evidence private: only you can open it."
+        }
+      ],
+      [
+        "expo-secure-store",
+        {
+          "faceIDPermission": "Chameleon AI uses Face ID to keep your incident evidence private: only you can open it."
+        }
+      ],
+      "@clerk/expo"
     ],
     "experiments": {
       "typedRoutes": true,

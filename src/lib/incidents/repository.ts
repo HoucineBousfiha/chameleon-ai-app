@@ -40,6 +40,7 @@ export type IncidentSummary = {
   videoCount: number;
   photoCount: number;
   voiceCount: number;
+  analysisRequestedAt: string | null;
 };
 
 export type Evidence = {
@@ -68,6 +69,7 @@ export type IncidentDetail = {
   occurredAt: string;
   updatedAt: string;
   revision: number;
+  analysisRequestedAt: string | null;
   /** Videos and photos, oldest first. */
   media: Evidence[];
   voiceNote: Evidence | null;
@@ -326,6 +328,20 @@ export async function updateIncident(
   return { revision, changed };
 }
 
+/** Records that the server accepted an analysis request for this incident. */
+export async function markAnalysisRequested(id: string, at: Date = new Date()) {
+  const result = await db.runAsync(
+    `UPDATE incidents
+        SET analysis_requested_at = ?, updated_at = ?, revision = revision + 1
+      WHERE id = ?`,
+    at.toISOString(),
+    at.toISOString(),
+    id,
+  );
+  if (result.changes === 0) throw new Error(`Incident ${id} not found`);
+  notify();
+}
+
 /** Removes one piece of evidence. The file goes once the row is gone. */
 export async function deleteEvidence(
   evidenceId: string,
@@ -381,6 +397,29 @@ export async function deleteIncident(
   }
   notify();
   return { evidenceCount };
+}
+
+/**
+ * Erases every incident on this phone: all rows, then all evidence files.
+ * Used when someone deletes their account and chooses to remove local data.
+ */
+export async function deleteAllIncidents(): Promise<number> {
+  let count = 0;
+  await db.withExclusiveTransactionAsync(async (txn) => {
+    const row = await txn.getFirstAsync<{ n: number }>(
+      "SELECT COUNT(*) AS n FROM incidents",
+    );
+    count = row?.n ?? 0;
+    await txn.runAsync("DELETE FROM incidents");
+  });
+  try {
+    const root = new Directory(Paths.document, ROOT);
+    if (root.exists) root.delete();
+  } catch {
+    // Left for sweepOrphanFiles().
+  }
+  notify();
+  return count;
 }
 
 /**
@@ -440,6 +479,7 @@ type SummaryRow = {
   video_count: number | null;
   photo_count: number | null;
   voice_count: number | null;
+  analysis_requested_at: string | null;
 };
 
 export async function listIncidents(
@@ -447,6 +487,7 @@ export async function listIncidents(
 ): Promise<IncidentSummary[]> {
   const rows = await db.getAllAsync<SummaryRow>(
     `SELECT i.id, i.status, i.type, i.city, i.occurred_at, i.updated_at,
+            i.analysis_requested_at,
             SUM(e.kind = 'video') AS video_count,
             SUM(e.kind = 'photo') AS photo_count,
             SUM(e.kind = 'voice') AS voice_count
@@ -467,6 +508,7 @@ export async function listIncidents(
     videoCount: row.video_count ?? 0,
     photoCount: row.photo_count ?? 0,
     voiceCount: row.voice_count ?? 0,
+    analysisRequestedAt: row.analysis_requested_at,
   }));
 }
 
@@ -484,6 +526,7 @@ type DetailRow = {
   occurred_at: string;
   updated_at: string;
   revision: number;
+  analysis_requested_at: string | null;
 };
 
 type EvidenceRow = {
@@ -515,7 +558,7 @@ export async function getIncident(id: string): Promise<IncidentDetail | null> {
   const row = await db.getFirstAsync<DetailRow>(
     `SELECT id, status, type, description, latitude, longitude,
             location_accuracy_m, address, city, located_at, occurred_at,
-            updated_at, revision
+            updated_at, revision, analysis_requested_at
        FROM incidents WHERE id = ?`,
     id,
   );
@@ -563,6 +606,7 @@ export async function getIncident(id: string): Promise<IncidentDetail | null> {
     occurredAt: row.occurred_at,
     updatedAt: row.updated_at,
     revision: row.revision,
+    analysisRequestedAt: row.analysis_requested_at,
     media: evidence.filter((e) => e.kind !== "voice"),
     voiceNote: evidence.find((e) => e.kind === "voice") ?? null,
   };

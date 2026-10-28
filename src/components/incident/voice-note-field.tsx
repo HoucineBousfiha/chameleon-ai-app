@@ -31,8 +31,10 @@ import {
   type Capture,
   type Evidence,
 } from "@/lib/incidents/repository";
+import { withEvidenceTask } from "@/lib/security/evidence-lock";
 import { Sentry } from "@/lib/sentry";
 import { usePalette } from "@/theme/use-palette";
+import { showToast } from "@/lib/toast";
 
 const BARS = 48;
 const SAMPLE_MS = 100;
@@ -69,7 +71,8 @@ export function VoiceNoteField({
 
   const finish = useCallback((): Promise<void> => {
     // One stop-and-save at a time, whoever asks (button, timer, leaving).
-    finishing.current ??= (async () => {
+    // Relocking waits for this save (withEvidenceTask), so it is never cut off.
+    finishing.current ??= withEvidenceTask(async () => {
       const began = startedAt.current;
       setPhase("saving");
       try {
@@ -92,13 +95,13 @@ export function VoiceNoteField({
         trackCaptureSaved(capture, saved);
       } catch (error) {
         Sentry.captureException(error, { tags: { feature: "voice-note" } });
-        Alert.alert(t("details.voice.saveFailed"));
+        showToast(t("details.voice.saveFailed"), "error");
       } finally {
         startedAt.current = null;
         finishing.current = null;
         setPhase("idle");
       }
-    })();
+    });
     return finishing.current;
   }, [incidentId, recorder, t]);
 
@@ -167,7 +170,7 @@ export function VoiceNoteField({
     } catch (error) {
       startedAt.current = null;
       Sentry.captureException(error, { tags: { feature: "voice-note" } });
-      Alert.alert(t("details.voice.saveFailed"));
+      showToast(t("details.voice.saveFailed"), "error");
     }
   };
 
@@ -181,8 +184,10 @@ export function VoiceNoteField({
         onPress: async () => {
           try {
             const removed = await deleteEvidence(voiceNote.id);
-            if (removed)
+            if (removed) {
               trackEvidenceDeleted(incidentId, voiceNote.id, "voice");
+              showToast(t("toast.voiceDeleted"));
+            }
           } catch (error) {
             Sentry.captureException(error, { tags: { feature: "voice-note" } });
           }

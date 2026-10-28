@@ -29,6 +29,17 @@ type Language = (typeof LANGUAGES)[number];
 const EMERGENCY_SCREENS = ["home", "record"] as const;
 export type EmergencyScreen = (typeof EMERGENCY_SCREENS)[number];
 
+const UNLOCK_RESULTS = [
+  "success",
+  "cancelled",
+  "failed",
+  "unprotected",
+] as const;
+type UnlockResult = (typeof UNLOCK_RESULTS)[number];
+
+const SIGN_IN_METHODS = ["apple", "google", "email"] as const;
+type SignInMethod = (typeof SIGN_IN_METHODS)[number];
+
 const APPEARANCES = ["system", "light", "dark"] as const;
 type Appearance = (typeof APPEARANCES)[number];
 
@@ -91,6 +102,11 @@ export type AppEventData = {
     kind: EvidenceKind;
   };
   "app/incident.deleted": { incidentId: string; evidenceCount: number };
+  /** Opening evidence: the outcome only, never anything biometric. */
+  "app/security.evidence-unlock": { result: UnlockResult };
+  /** How someone signed in; the account itself stays with Clerk. */
+  "app/auth.signed-in": { method: SignInMethod; newAccount: boolean };
+  "app/auth.signed-out": Record<string, never>;
 };
 
 export type AppEventName = keyof AppEventData;
@@ -171,6 +187,12 @@ const VALIDATORS: {
     isId(d.incidentId) && isId(d.evidenceId) && isEvidenceKind(d.kind),
   "app/incident.deleted": (d) =>
     isId(d.incidentId) && isNonNegInt(d.evidenceCount),
+  "app/security.evidence-unlock": (d) =>
+    UNLOCK_RESULTS.includes(d.result as UnlockResult),
+  "app/auth.signed-in": (d) =>
+    SIGN_IN_METHODS.includes(d.method as SignInMethod) &&
+    typeof d.newAccount === "boolean",
+  "app/auth.signed-out": () => true,
 };
 
 const ID_PATTERN = /^[0-9a-f-]{36}$/i;

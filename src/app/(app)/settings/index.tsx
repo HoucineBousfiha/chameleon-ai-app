@@ -1,3 +1,4 @@
+import { useAuth, useUser } from "@clerk/expo";
 import Constants from "expo-constants";
 import { router } from "expo-router";
 import { useTranslation } from "react-i18next";
@@ -17,9 +18,9 @@ import {
   type AppearanceSetting,
 } from "@/theme/appearance";
 
-// Only settings that work end to end live here. Account, subscription,
-// privacy and account deletion are added with sign-in (Phase 3), RevenueCat
-// (Phase 11) and the privacy policy.
+// Only settings that work end to end live here. Subscription, privacy and
+// account deletion are added with RevenueCat (Phase 11), the privacy policy
+// and the server-side purge (Phase 9).
 export default function SettingsScreen() {
   const { t } = useTranslation();
   const { endonym } = useLanguage();
@@ -69,6 +70,8 @@ export default function SettingsScreen() {
           </View>
         </SettingsSection>
 
+        <AccountSection />
+
         {/* QA tool, development builds only. */}
         {__DEV__ ? (
           <SettingsSection title={t("settings.developer")}>
@@ -93,5 +96,40 @@ export default function SettingsScreen() {
         </View>
       </ScrollView>
     </View>
+  );
+}
+
+/** Signed out: a way in. Signed in: who you are, and a way out. */
+function AccountSection() {
+  const { t } = useTranslation();
+  const { isLoaded, isSignedIn } = useAuth();
+  const { user } = useUser();
+
+  if (!isLoaded) return null;
+
+  if (!isSignedIn) {
+    return (
+      <SettingsSection
+        title={t("account.title")}
+        footer={t("account.signInHint")}
+      >
+        <SettingsRow
+          icon={{ ios: "person.crop.circle", android: "person" }}
+          label={t("account.signIn")}
+          onPress={() => router.push("/sign-in")}
+        />
+      </SettingsSection>
+    );
+  }
+
+  return (
+    <SettingsSection title={t("account.title")}>
+      <SettingsRow
+        icon={{ ios: "person.crop.circle.fill", android: "person" }}
+        label={user?.fullName?.trim() || t("profile.title")}
+        value={user?.primaryEmailAddress?.emailAddress}
+        onPress={() => router.push("/profile")}
+      />
+    </SettingsSection>
   );
 }

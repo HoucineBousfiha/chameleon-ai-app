@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next";
 import { Alert, Pressable, ScrollView, View } from "react-native";
 
 import { ScreenHeader } from "@/components/navigation/screen-header";
+import { EvidenceGate } from "@/components/security/evidence-gate";
 import { AppText } from "@/components/ui/app-text";
 import { PrimaryButton } from "@/components/ui/primary-button";
 import { useLanguage } from "@/i18n";
@@ -20,6 +21,7 @@ import {
 import { useVideoThumbnail } from "@/lib/media/use-video-thumbnail";
 import { Sentry } from "@/lib/sentry";
 import { usePalette } from "@/theme/use-palette";
+import { showToast } from "@/lib/toast";
 
 export default function IncidentEvidenceScreen() {
   const { t } = useTranslation();
@@ -35,7 +37,10 @@ export default function IncidentEvidenceScreen() {
         onPress: async () => {
           try {
             const removed = await deleteEvidence(item.id);
-            if (removed) trackEvidenceDeleted(id, item.id, item.kind);
+            if (removed) {
+              trackEvidenceDeleted(id, item.id, item.kind);
+              showToast(t("toast.evidenceDeleted"));
+            }
           } catch (error) {
             Sentry.captureException(error, { tags: { feature: "evidence" } });
           }
@@ -49,35 +54,37 @@ export default function IncidentEvidenceScreen() {
   return (
     <View className="flex-1 bg-canvas dark:bg-canvas-dark">
       <ScreenHeader title={t("evidence.title")} onBack={() => router.back()} />
-      <ScrollView
-        contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 32 }}
-      >
-        {incident && media.length === 0 ? (
-          <AppText className="py-10 text-center text-[15px] text-muted dark:text-muted-dark">
-            {t("evidence.empty")}
-          </AppText>
-        ) : (
-          <View className="gap-2">
-            {media.map((item) => (
-              <EvidenceItem
-                key={item.id}
-                incidentId={id}
-                item={item}
-                onRemove={() => remove(item)}
-              />
-            ))}
-          </View>
-        )}
+      <EvidenceGate incidentId={id}>
+        <ScrollView
+          contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 32 }}
+        >
+          {incident && media.length === 0 ? (
+            <AppText className="py-10 text-center text-[15px] text-muted dark:text-muted-dark">
+              {t("evidence.empty")}
+            </AppText>
+          ) : (
+            <View className="gap-2">
+              {media.map((item) => (
+                <EvidenceItem
+                  key={item.id}
+                  incidentId={id}
+                  item={item}
+                  onRemove={() => remove(item)}
+                />
+              ))}
+            </View>
+          )}
 
-        <View className="mt-6">
-          <PrimaryButton
-            label={t("evidence.add")}
-            onPress={() =>
-              router.push({ pathname: "/record", params: { incidentId: id } })
-            }
-          />
-        </View>
-      </ScrollView>
+          <View className="mt-6">
+            <PrimaryButton
+              label={t("evidence.add")}
+              onPress={() =>
+                router.push({ pathname: "/record", params: { incidentId: id } })
+              }
+            />
+          </View>
+        </ScrollView>
+      </EvidenceGate>
     </View>
   );
 }

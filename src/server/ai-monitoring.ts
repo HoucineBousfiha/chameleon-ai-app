@@ -46,7 +46,10 @@ export function withAgentRun<T>(
 
 // Span for a tool the agent runs (KB lookup, ImageKit signed URL, etc.).
 // Tool input/output is not recorded, for the same privacy reason as prompts.
-export function withAgentTool<T>(toolName: string, run: () => Promise<T>): Promise<T> {
+export function withAgentTool<T>(
+  toolName: string,
+  run: () => Promise<T>,
+): Promise<T> {
   return Sentry.startSpan(
     {
       op: "gen_ai.execute_tool",

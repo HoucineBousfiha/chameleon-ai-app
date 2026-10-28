@@ -29,6 +29,8 @@ type SlideToConfirmProps = {
   /** Screen readers can't drag: they double-tap instead, and hear this. */
   accessibilityHint: string;
   onConfirm: () => void;
+  /** "danger": red, for destructive actions (delete account). */
+  tone?: "primary" | "danger";
 };
 
 /**
@@ -36,12 +38,14 @@ type SlideToConfirmProps = {
  * toward the reading end (right in LTR, left in RTL).
  */
 export function SlideToConfirm({
+  tone = "primary",
   label,
   hint,
   accessibilityHint,
   onConfirm,
 }: SlideToConfirmProps) {
   const { palette } = usePalette();
+  const accent = tone === "danger" ? palette.danger : palette.electric;
   const { rtl } = useLanguage();
   const [confirmed, setConfirmed] = useState(false);
 
@@ -107,7 +111,11 @@ export function SlideToConfirm({
         if (event.nativeEvent.actionName === "activate") confirm();
       }}
       onLayout={onLayout}
-      className="justify-center overflow-hidden rounded-full bg-electric dark:bg-electric-dark"
+      className={`justify-center overflow-hidden rounded-full ${
+        tone === "danger"
+          ? "bg-danger dark:bg-danger-dark"
+          : "bg-electric dark:bg-electric-dark"
+      }`}
       style={{ height: TRACK_HEIGHT }}
     >
       <Animated.View
@@ -166,9 +174,9 @@ export function SlideToConfirm({
           ]}
         >
           {confirmed ? (
-            <CheckIcon size={22} color={palette.electric} />
+            <CheckIcon size={22} color={accent} />
           ) : (
-            <ArrowForwardIcon size={22} color={palette.electric} rtl={rtl} />
+            <ArrowForwardIcon size={22} color={accent} rtl={rtl} />
           )}
         </Animated.View>
       </GestureDetector>

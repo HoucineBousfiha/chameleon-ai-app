@@ -5,6 +5,7 @@ import { useEffect } from "react";
 import { AppState, View } from "react-native";
 
 import { CameraCapture } from "@/components/record/camera-capture";
+import { grantFreshIncident } from "@/lib/security/evidence-lock";
 import { CameraPermissionPrompt } from "@/components/record/camera-permission-prompt";
 import { usePalette } from "@/theme/use-palette";
 
@@ -42,7 +43,11 @@ export default function RecordScreen() {
   const close = () => router.back();
   const finish = (savedIncidentId: string | null) => {
     if (incidentId || !savedIncidentId) router.back();
-    else router.replace(`/incident/${savedIncidentId}`);
+    else {
+      // The person just recorded it: they may open this one incident.
+      grantFreshIncident(savedIncidentId);
+      router.replace(`/incident/${savedIncidentId}`);
+    }
   };
 
   if (!camera) {

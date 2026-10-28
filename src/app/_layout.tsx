@@ -1,21 +1,29 @@
 // Must stay the first import so Sentry is initialized before anything else runs.
-import { Sentry } from "@/lib/sentry";
+import { Sentry, setSentryUser } from "@/lib/sentry";
 
 import "../global.css";
 
+import { ClerkProvider, useAuth } from "@clerk/expo";
+import { tokenCache } from "@clerk/expo/token-cache";
 import { LocaleProvider, Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 
+import { ToastHost } from "@/components/feedback/toast-host";
 import { IntroProvider } from "@/components/splash/intro";
 // Importing @/i18n initialises i18next synchronously, so the first frame has the right language.
 import { useLanguage } from "@/i18n";
 // Applies the saved Appearance setting (light / dark / system) before the first frame.
 import "@/theme/appearance";
+import { clerkPublishableKey } from "@/lib/auth/config";
 import { sweepOrphanFiles } from "@/lib/incidents/repository";
+import { protectAppSwitcher } from "@/lib/security/app-switcher";
 import { getSavedLanguage, useLaunchFlow } from "@/lib/launch/launch-flow";
 import { usePalette } from "@/theme/use-palette";
+
+// iOS: blur the app in the app switcher, from the very first frame.
+protectAppSwitcher();
 
 // A few seconds after launch, off the critical path: remove evidence files a
 // crash may have left without a database row.
@@ -70,6 +78,22 @@ function RootLayout() {
                   contentStyle: { backgroundColor: palette.camera },
                 }}
               />
+              {/* Opened when an action needs an account; recording never does. */}
+              <Stack.Screen
+                name="sign-in"
+                options={{ presentation: "modal", gestureEnabled: true }}
+              />
+              <Stack.Screen name="profile" />
+              <Stack.Screen
+                name="delete-account"
+                options={{
+                  presentation: "formSheet",
+                  sheetAllowedDetents: "fitToContents",
+                  sheetGrabberVisible: true,
+                  sheetCornerRadius: 28,
+                  contentStyle: { backgroundColor: palette.sheet },
+                }}
+              />
               {/* An incident's details and evidence: pushed over the tabs. */}
               <Stack.Screen name="incident/[id]/index" />
               <Stack.Screen name="incident/[id]/evidence" />
@@ -83,10 +107,34 @@ function RootLayout() {
               />
             </Stack.Protected>
           </Stack>
+          {/* Short feedback for main actions, above every screen. */}
+          <ToastHost />
         </GestureHandlerRootView>
       </LocaleProvider>
     </IntroProvider>
   );
 }
 
-export default Sentry.wrap(RootLayout);
+/** Errors reported to Sentry carry the Clerk user id (never email or name). */
+function SentryUser() {
+  const { isLoaded, userId } = useAuth();
+  useEffect(() => {
+    if (isLoaded) setSentryUser(userId ?? null);
+  }, [isLoaded, userId]);
+  return null;
+}
+
+// Fails fast, with instructions, if the publishable key is missing.
+const publishableKey = clerkPublishableKey();
+
+function App() {
+  return (
+    // Session tokens live in the device's encrypted secure storage.
+    <ClerkProvider publishableKey={publishableKey} tokenCache={tokenCache}>
+      <SentryUser />
+      <RootLayout />
+    </ClerkProvider>
+  );
+}
+
+export default Sentry.wrap(App);

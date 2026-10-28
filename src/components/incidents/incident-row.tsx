@@ -35,7 +35,11 @@ export function IncidentRow({ incident }: { incident: IncidentSummary }) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${title}, ${subtitle}, ${t("incident.statusDraft")}`}
+      accessibilityLabel={`${title}, ${subtitle}, ${
+        incident.analysisRequestedAt
+          ? t("incident.statusRequested")
+          : t("incident.statusDraft")
+      }`}
       onPress={() => router.push(`/incident/${incident.id}`)}
       className="flex-row items-center gap-3 rounded-[16px] border border-line bg-sheet p-3 active:opacity-80 dark:border-line-dark dark:bg-sheet-dark"
     >
@@ -66,7 +70,9 @@ export function IncidentRow({ incident }: { incident: IncidentSummary }) {
           weight="semibold"
           className="text-[12px] text-muted dark:text-muted-dark"
         >
-          {t("incident.statusDraft")}
+          {incident.analysisRequestedAt
+            ? t("incident.statusRequested")
+            : t("incident.statusDraft")}
         </AppText>
       </View>
       <ChevronForwardIcon size={16} color={palette.muted} rtl={rtl} />

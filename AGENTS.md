@@ -67,6 +67,25 @@ Any image used in the app UI — backgrounds, logos, illustrations, onboarding a
 - In the app, load them with `expo-image` from `EXPO_PUBLIC_IMAGEKIT_URL_ENDPOINT`, using ImageKit transformations (width, format, quality) for the right size per device.
 - Exception: files that native config needs locally (app icon, adaptive icons, splash image, favicon referenced in `app.json`) stay in `assets/`.
 
+### 6. Feedback: decide toast, dialog, or nothing for every action
+
+For each user action a feature adds, decide how its outcome is reported, and say which in the task summary. The app has a toast system: `showToast(message, tone)` from `src/lib/toast.ts` (tones `success`, `error`, `info`), rendered once by `<ToastHost />` in the root layout. A toast is a small pill just above the native tab bar that disappears by itself; keep its message to one short, translated line.
+
+| Situation | Use | Examples |
+| --- | --- | --- |
+| A **main action** completed and its result isn't already obvious on screen | `success` toast | signed in / out, draft saved (once when leaving after changes), draft or evidence deleted, analysis requested, account deleted |
+| A failure the person can only retry (nothing to choose) | `error` toast | save failed, request failed, location unavailable |
+| A gentle "not yet" that needs no decision | `info` toast | "Add a photo, video or voice note first" |
+| The person must **decide** (confirm, cancel, or pick an option) | Native dialog (`Alert.alert` with buttons) or a bottom sheet for big decisions | delete confirmations, "Open Settings" after a denied permission, the delete-account sheet |
+| The result is already visible, or it's a background detail | Nothing | every autosave keystroke, toggling a switch, changing a tab, navigation, the language/appearance changing in front of you |
+
+Rules of thumb:
+
+- One toast per action, never one per keystroke or per background retry.
+- Don't toast what the screen already shows (a button turning into "Analysis requested" plus the same toast is fine; a toast for opening a screen is not).
+- Never put a decision in a toast, and never use a dialog just to say "done".
+- Every toast message goes through i18next in all four languages (rule 2).
+
 ## Expo has changed — do not trust your training data
 
 Expo ships breaking changes every SDK release. APIs you remember are likely renamed, moved, or removed. Before writing any code that touches an Expo, EAS, or React Native API:
