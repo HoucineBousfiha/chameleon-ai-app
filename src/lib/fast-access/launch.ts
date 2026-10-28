@@ -70,6 +70,16 @@ export const launchedForCapture =
   getLaunchFlow() === "home" &&
   (startupAction === "record-video" || startupAction === "record-photo");
 
+/**
+ * The launch request, once. A plain function on purpose: the React Compiler
+ * mustn't see this module variable being read and cleared inside the hook.
+ */
+function takeStartupRequest(): Request | null {
+  const request = startupRequest;
+  startupRequest = null;
+  return request;
+}
+
 function open(request: Request) {
   track("app/fast-access.opened", request);
   router.navigate(hrefFor(request.action) as Href);
@@ -83,11 +93,8 @@ function open(request: Request) {
  */
 export function useFastAccessRouting() {
   useEffect(() => {
-    if (startupRequest) {
-      const request = startupRequest;
-      startupRequest = null;
-      open(request);
-    }
+    const startup = takeStartupRequest();
+    if (startup) open(startup);
     const quickActions = QuickActions.addListener((action) => {
       const request = quickActionRequest(action);
       if (request) open(request);
