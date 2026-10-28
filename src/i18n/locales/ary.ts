@@ -159,6 +159,7 @@ export const ary: Translation = {
       permissionBody:
         "حلّ اللوكاليزاسيون لـ Chameleon AI من الإعدادات باش تزيد البلاصة.",
       optionsTitle: "البلاصة",
+      openMaps: "حلّ فالخرائط",
     },
     remove: {
       button: "مسح المسودة",

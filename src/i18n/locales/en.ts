@@ -160,6 +160,7 @@ export const en = {
       permissionBody:
         "Turn on location access for Chameleon AI in Settings to add where it happened.",
       optionsTitle: "Location",
+      openMaps: "Open in Maps",
     },
     remove: {
       button: "Delete draft",

@@ -164,6 +164,7 @@ export const fr: Translation = {
       permissionBody:
         "Activez l’accès à la position pour Chameleon AI dans les Réglages pour ajouter le lieu.",
       optionsTitle: "Lieu",
+      openMaps: "Ouvrir dans Plans",
     },
     remove: {
       button: "Supprimer le brouillon",

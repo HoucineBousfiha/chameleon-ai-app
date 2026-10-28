@@ -158,6 +158,7 @@ export const ar: Translation = {
       permissionBody:
         "فعّل وصول Chameleon AI إلى الموقع من الإعدادات لإضافة مكان الحادث.",
       optionsTitle: "الموقع",
+      openMaps: "فتح في الخرائط",
     },
     remove: {
       button: "حذف المسودة",
