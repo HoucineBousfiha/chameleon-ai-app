@@ -11,6 +11,7 @@ type Events = { onLaunchRequest(event: { action: string }): void };
 declare class FastAccessNative extends NativeModule<Events> {
   setData(json: string): void;
   consumeLaunchRequest(): string | null;
+  consumePendingCalls(): string;
 }
 
 // Optional: a development build made before this module existed has no
@@ -32,4 +33,25 @@ export function addLaunchRequestListener(listener: (action: string) => void) {
     listener(event.action),
   );
   return { remove: () => sub?.remove() };
+}
+
+/** A call made from a widget, control or tile without opening the app. */
+export type PendingCall = {
+  service: string;
+  number: string;
+  source: string;
+  /** Where the numbers applied, or null if unknown. */
+  country: string | null;
+  /** Seconds since 1970. */
+  at: number;
+};
+
+/** Calls made outside the app since it last ran, once; then cleared. */
+export function consumePendingCalls(): PendingCall[] {
+  try {
+    const parsed: unknown = JSON.parse(native?.consumePendingCalls?.() ?? "[]");
+    return Array.isArray(parsed) ? (parsed as PendingCall[]) : [];
+  } catch {
+    return [];
+  }
 }

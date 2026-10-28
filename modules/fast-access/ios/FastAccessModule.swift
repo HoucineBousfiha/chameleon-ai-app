@@ -13,6 +13,14 @@ public class FastAccessModule: Module {
   static let requestNotification = Notification.Name("FastAccessLaunchRequest")
   /// Older requests are stale (e.g. the app was closed before reading one).
   static let requestMaxAge: TimeInterval = 30
+  // Same key in targets/widgets/CallNumberIntent.swift.
+  static let pendingCallsKey = "fastAccess.pendingCalls"
+
+  static var groupDefaults: UserDefaults? {
+    guard let group = Bundle.main.object(forInfoDictionaryKey: "FastAccessAppGroup") as? String
+    else { return nil }
+    return UserDefaults(suiteName: group)
+  }
 
   private var observer: NSObjectProtocol?
 
@@ -35,10 +43,7 @@ public class FastAccessModule: Module {
     Events("onLaunchRequest")
 
     Function("setData") { (json: String) in
-      guard
-        let group = Bundle.main.object(forInfoDictionaryKey: "FastAccessAppGroup") as? String,
-        let defaults = UserDefaults(suiteName: group)
-      else { return }
+      guard let defaults = Self.groupDefaults else { return }
       defaults.set(json, forKey: Self.dataKey)
       WidgetCenter.shared.reloadAllTimelines()
       if #available(iOS 18.0, *) {
@@ -49,6 +54,18 @@ public class FastAccessModule: Module {
     // Read on the first frame: a control that launched the app.
     Function("consumeLaunchRequest") { () -> String? in
       Self.takeRequest()
+    }
+
+    // Calls made from a widget or control without the app (iOS 18+), to be
+    // reported now. Read and cleared, as JSON.
+    Function("consumePendingCalls") { () -> String in
+      guard
+        let defaults = Self.groupDefaults,
+        let calls = defaults.array(forKey: Self.pendingCallsKey)
+      else { return "[]" }
+      defaults.removeObject(forKey: Self.pendingCallsKey)
+      let data = (try? JSONSerialization.data(withJSONObject: calls)) ?? Data("[]".utf8)
+      return String(data: data, encoding: .utf8) ?? "[]"
     }
 
     // A control used while the app is already running.

@@ -24,6 +24,15 @@
         android:resource="@xml/fast_access_emergency_widget_info" />
     </receiver>
 
+    <!-- Emergency number from a widget or tile → dialer, no app (CallActivity.kt) -->
+    <activity
+      android:name="expo.modules.fastaccess.CallActivity"
+      android:excludeFromRecents="true"
+      android:exported="false"
+      android:noHistory="true"
+      android:taskAffinity=""
+      android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
     <!-- Quick Settings tiles (see FastAccessTiles.kt) -->
     <service
       android:name="expo.modules.fastaccess.RecordTileService"

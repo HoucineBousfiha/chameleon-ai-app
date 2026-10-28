@@ -19,6 +19,7 @@ import "@/theme/appearance";
 import { clerkPublishableKey } from "@/lib/auth/config";
 import { sweepOrphanFiles } from "@/lib/incidents/repository";
 import { launchedForCapture } from "@/lib/fast-access/launch";
+import { startPendingCallReports } from "@/lib/fast-access/pending-calls";
 import { startFastAccessSync } from "@/lib/fast-access/sync";
 import { startRegionDetection } from "@/lib/region/detect";
 import { protectAppSwitcher } from "@/lib/security/app-switcher";
@@ -37,6 +38,8 @@ const CAPTURE_LAUNCH_DEFER_MS = 4000;
 function startBackgroundWork() {
   startRegionDetection();
   startFastAccessSync();
+  // Calls made from a widget, control or tile while the app was closed.
+  startPendingCallReports();
 }
 if (launchedForCapture)
   setTimeout(startBackgroundWork, CAPTURE_LAUNCH_DEFER_MS);

@@ -15,6 +15,12 @@ class FastAccessModule : Module() {
 
     Function("consumeLaunchRequest") { null as String? }
 
+    // Calls made from a widget or tile without the app, to be reported now.
+    Function("consumePendingCalls") {
+      val context = appContext.reactContext ?: return@Function "[]"
+      FastAccessCallLog.consume(context)
+    }
+
     Function("setData") { json: String ->
       val context = appContext.reactContext ?: return@Function
       FastAccessData.save(context, json)

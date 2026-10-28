@@ -6,7 +6,13 @@ import org.json.JSONObject
 // What the app last shared (src/lib/fast-access/widget-data.ts): labels in
 // the app's language and the person's emergency numbers for their region.
 
-internal data class FastAccessEntry(val id: String, val title: String, val number: String)
+internal data class FastAccessEntry(
+  val id: String,
+  val title: String,
+  val number: String,
+  /** The service ("police"...), or "contact". */
+  val service: String,
+)
 
 internal data class FastAccessLabels(
   val record: String,
@@ -21,6 +27,7 @@ internal class FastAccessData(
   val rtl: Boolean,
   val labels: FastAccessLabels,
   val flag: String,
+  val country: String?,
   val entries: List<FastAccessEntry>,
 ) {
   companion object {
@@ -52,9 +59,15 @@ internal class FastAccessData(
             callFirst = labels.getString("callFirst"),
           ),
           flag = root.optString("flag"),
+          country = if (root.isNull("country")) null else root.optString("country"),
           entries = (0 until entries.length()).map { i ->
             val entry = entries.getJSONObject(i)
-            FastAccessEntry(entry.getString("id"), entry.getString("title"), entry.getString("number"))
+            FastAccessEntry(
+              entry.getString("id"),
+              entry.getString("title"),
+              entry.getString("number"),
+              entry.optString("service", "general"),
+            )
           },
         )
       } catch (_: Exception) {

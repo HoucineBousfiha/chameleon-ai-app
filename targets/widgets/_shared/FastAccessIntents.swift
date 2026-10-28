@@ -1,8 +1,9 @@
 import AppIntents
 import Foundation
 
-// The actions behind the controls (Control Center, Lock Screen buttons,
-// Action button). They open the app and run in its process, so they must be
+// The actions behind the record controls (Control Center, Lock Screen
+// buttons, Action button). The call control doesn't open the app: see
+// CallNumberIntent.swift. They open the app and run in its process, so they must be
 // compiled into both the app and the widget extension: this folder
 // (_shared) is linked to both.
 // https://developer.apple.com/forums/thread/763851
@@ -29,19 +30,6 @@ struct TakePhotoIntent: AppIntent {
   @MainActor
   func perform() async throws -> some IntentResult {
     FastAccessLaunchRequest.post("record-photo")
-    return .result()
-  }
-}
-
-@available(iOS 18.0, *)
-struct CallEmergencyIntent: AppIntent {
-  static let title: LocalizedStringResource = "Emergency call"
-  static let isDiscoverable = false
-  static let openAppWhenRun = true
-
-  @MainActor
-  func perform() async throws -> some IntentResult {
-    FastAccessLaunchRequest.post("call")
     return .result()
   }
 }

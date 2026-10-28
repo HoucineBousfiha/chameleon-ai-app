@@ -1,7 +1,9 @@
 package expo.modules.fastaccess
 
+import android.app.PendingIntent
 import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.service.quicksettings.Tile
@@ -23,7 +25,11 @@ internal object FastAccessTiles {
 }
 
 abstract class FastAccessTileService : TileService() {
-  abstract val link: Uri
+  /** What a tap opens, given what the app last shared. */
+  internal abstract fun target(data: FastAccessData?): PendingIntent
+
+  /** The same, as an Intent (Android 13 and older). */
+  internal abstract fun targetIntent(data: FastAccessData?): Intent
 
   internal abstract fun label(data: FastAccessData?, labels: FastAccessLabels): String
 
@@ -41,12 +47,13 @@ abstract class FastAccessTileService : TileService() {
 
   override fun onClick() {
     super.onClick()
+    val data = FastAccessData.load(this)
     val open = Runnable {
       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-        startActivityAndCollapse(FastAccessLinks.pending(this, link))
+        startActivityAndCollapse(target(data))
       } else {
         @Suppress("DEPRECATION")
-        startActivityAndCollapse(FastAccessLinks.intent(this, link))
+        startActivityAndCollapse(targetIntent(data))
       }
     }
     if (isLocked) unlockAndRun(open) else open.run()
@@ -55,14 +62,31 @@ abstract class FastAccessTileService : TileService() {
 
 /** Opens the camera, ready to record a video. */
 class RecordTileService : FastAccessTileService() {
-  override val link: Uri get() = FastAccessLinks.record(photo = false, source = FastAccessLinks.TILE)
+  private val link: Uri get() = FastAccessLinks.record(photo = false, source = FastAccessLinks.TILE)
+
+  override fun target(data: FastAccessData?) = FastAccessLinks.pending(this, link)
+
+  override fun targetIntent(data: FastAccessData?) = FastAccessLinks.intent(this, link)
 
   override fun label(data: FastAccessData?, labels: FastAccessLabels) = labels.recordVideo
 }
 
-/** Calls the first number of the person's list for their region. */
+/**
+ * Calls the first number of the person's list for their region: straight to
+ * the dialer, or through the app until it has shared the numbers.
+ */
 class CallTileService : FastAccessTileService() {
-  override val link: Uri get() = FastAccessLinks.call("first", FastAccessLinks.TILE)
+  private val link: Uri get() = FastAccessLinks.call("first", FastAccessLinks.TILE)
+
+  override fun target(data: FastAccessData?): PendingIntent {
+    val first = data?.entries?.firstOrNull() ?: return FastAccessLinks.pending(this, link)
+    return CallActivity.pending(this, first, FastAccessLinks.TILE)
+  }
+
+  override fun targetIntent(data: FastAccessData?): Intent {
+    val first = data?.entries?.firstOrNull() ?: return FastAccessLinks.intent(this, link)
+    return CallActivity.intent(this, first, FastAccessLinks.TILE)
+  }
 
   override fun label(data: FastAccessData?, labels: FastAccessLabels) =
     labels.callFirst.ifEmpty { labels.emergencyShort }

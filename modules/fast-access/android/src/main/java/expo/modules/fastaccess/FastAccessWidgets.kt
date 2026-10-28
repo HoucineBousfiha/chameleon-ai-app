@@ -113,10 +113,8 @@ class EmergencyWidgetProvider : AppWidgetProvider() {
         views.setTextViewText(NUMBERS[i], entry.number)
         views.setTextViewText(TITLES[i], entry.title)
         views.setContentDescription(slot, "${entry.title}, ${entry.number}")
-        views.setOnClickPendingIntent(
-          slot,
-          FastAccessLinks.pending(context, FastAccessLinks.call(entry.id, FastAccessLinks.WIDGET)),
-        )
+        // Straight to the dialer with the number, without the app.
+        views.setOnClickPendingIntent(slot, CallActivity.pending(context, entry, FastAccessLinks.WIDGET))
       }
       manager.updateAppWidget(ids, views)
     }

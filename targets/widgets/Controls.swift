@@ -44,14 +44,14 @@ struct TakePhotoControl: ControlWidget {
 struct CallEmergencyControl: ControlWidget {
   var body: some ControlWidgetConfiguration {
     StaticControlConfiguration(kind: "com.houcine-expo.chameleon-ai-app.control.call") {
-      ControlWidgetButton(action: CallEmergencyIntent()) {
-        let labels = FastAccessData.load()?.labels
-        // "Call 19" once the app has shared the person's first number.
-        Label(
-          labels.map { $0.callFirst.isEmpty ? $0.emergencyShort : $0.callFirst }
-            ?? FastAccessData.fallbackLabels.callFirst,
-          systemImage: "phone.fill"
-        )
+      let data = FastAccessData.load()
+      // "Call 19" once the app has shared the person's first number.
+      let label = data.map { $0.labels.callFirst.isEmpty ? $0.labels.emergencyShort : $0.labels.callFirst }
+        ?? FastAccessData.fallbackLabels.callFirst
+      // Straight to the system "Call / Cancel" prompt, no app. Before the
+      // app has shared the numbers, the intent opens the app instead.
+      ControlWidgetButton(action: CallNumberIntent(data?.entries.first, from: .control)) {
+        Label(label, systemImage: "phone.fill")
       }
     }
     .displayName("Emergency call")

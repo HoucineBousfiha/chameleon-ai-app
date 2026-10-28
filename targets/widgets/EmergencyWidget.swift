@@ -2,7 +2,9 @@ import SwiftUI
 import WidgetKit
 
 // Home screen: the person's emergency numbers for where they are (the strip
-// in the app). Tap a number to call it; the app opens and starts the call.
+// in the app). Tap a number to call it. iOS 18+: straight to the system
+// "Call / Cancel" prompt, without opening the app (CallNumberIntent).
+// iOS 17: through the app, which starts the call.
 // Small: the first number. Medium: up to four.
 struct EmergencyWidget: Widget {
   var body: some WidgetConfiguration {
@@ -31,13 +33,11 @@ private struct EmergencyWidgetView: View {
           .foregroundStyle(Color("muted"))
           .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
       } else if family == .systemSmall, let first = entry.entries.first {
-        NumberTile(entry: first, large: true)
+        CallButton(entry: first, large: true)
       } else {
         HStack(spacing: 8) {
           ForEach(entry.entries.prefix(4)) { number in
-            Link(destination: FastAccessLink.call(number.id, from: .widget)) {
-              NumberTile(entry: number, large: false)
-            }
+            CallButton(entry: number, large: false)
           }
         }
       }
@@ -45,10 +45,12 @@ private struct EmergencyWidgetView: View {
     .widgetURL(smallURL)
   }
 
-  /// Small widgets have a single tap target: the first number (or the app).
+  /// iOS 17 small widgets have a single tap target: the first number (or
+  /// the app). iOS 18+ uses a button instead, which calls directly.
   private var smallURL: URL? {
     guard family == .systemSmall else { return nil }
     guard let first = entry.entries.first else { return FastAccessLink.app }
+    if #available(iOS 18.0, *) { return nil }
     return FastAccessLink.call(first.id, from: .widget)
   }
 
@@ -63,6 +65,29 @@ private struct EmergencyWidgetView: View {
         Text(verbatim: flag)
           .font(.system(size: 13))
           .accessibilityHidden(true)
+      }
+    }
+  }
+}
+
+/// One number: calls it directly (iOS 18+) or through the app (iOS 17).
+private struct CallButton: View {
+  let entry: FastAccessEntry
+  let large: Bool
+  @Environment(\.widgetFamily) private var family
+
+  var body: some View {
+    if #available(iOS 18.0, *) {
+      Button(intent: CallNumberIntent(entry, from: .widget)) {
+        NumberTile(entry: entry, large: large)
+      }
+      .buttonStyle(.plain)
+    } else if family == .systemSmall {
+      // Small widget: its widgetURL handles the tap.
+      NumberTile(entry: entry, large: large)
+    } else {
+      Link(destination: FastAccessLink.call(entry.id, from: .widget)) {
+        NumberTile(entry: entry, large: large)
       }
     }
   }

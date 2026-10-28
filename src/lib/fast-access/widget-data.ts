@@ -9,6 +9,7 @@ import { setFastAccessData } from "../../../modules/fast-access";
 
 import { i18n } from "@/i18n";
 import { LANGUAGES, isAppLanguage } from "@/i18n/languages";
+import type { EmergencyLabel } from "@/lib/emergency";
 import { entryIcon, entryTitle } from "@/lib/emergency-presentation";
 import { flagOf } from "@/lib/region/country-names";
 import type { EmergencyInfo } from "@/lib/region/detect";
@@ -29,11 +30,15 @@ export type WidgetData = {
   };
   /** Emoji flag of the country the numbers are for, or "" if unknown. */
   flag: string;
+  /** Where the numbers apply (for the call event), or null if unknown. */
+  country: string | null;
   /** The strip: the person's first four numbers for the region. */
   entries: {
     id: string;
     title: string;
     number: string;
+    /** The service, or "contact": logged with a call made from a widget. */
+    service: EmergencyLabel | "contact";
     /** SF Symbol name (iOS). */
     symbol: string;
   }[];
@@ -55,12 +60,14 @@ export function buildWidgetData(info: EmergencyInfo): WidgetData {
       callFirst: first ? t("fastAccess.call", { number: first.number }) : "",
     },
     flag: info.country ? flagOf(info.country) : "",
+    country: info.country,
     entries: info.strip.map((entry) => {
       const icon = entryIcon(entry);
       return {
         id: entry.id,
         title: entryTitle(t, entry),
         number: entry.number,
+        service: entry.kind === "service" ? entry.label : "contact",
         symbol: typeof icon === "string" ? icon : (icon.ios ?? "phone.fill"),
       };
     }),

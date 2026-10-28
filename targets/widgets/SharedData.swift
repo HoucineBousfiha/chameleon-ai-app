@@ -10,6 +10,8 @@ struct FastAccessEntry: Codable, Hashable, Identifiable {
   let id: String
   let title: String
   let number: String
+  /// The service ("police"...), or "contact". Optional: older data lacks it.
+  let service: String?
   /// SF Symbol for the service, or a person for a personal contact.
   let symbol: String
 }
@@ -28,17 +30,23 @@ struct FastAccessData: Codable, Hashable {
   let rtl: Bool
   let labels: FastAccessLabels
   let flag: String
+  let country: String?
   let entries: [FastAccessEntry]
 
   // Same key in modules/fast-access/ios/FastAccessModule.swift.
   private static let dataKey = "fastAccess.data"
   private static let version = 1
 
+  static var groupDefaults: UserDefaults? {
+    guard let group = Bundle.main.object(forInfoDictionaryKey: "FastAccessAppGroup") as? String
+    else { return nil }
+    return UserDefaults(suiteName: group)
+  }
+
   /// Nil until the app has been opened once (or after an incompatible update).
   static func load() -> FastAccessData? {
     guard
-      let group = Bundle.main.object(forInfoDictionaryKey: "FastAccessAppGroup") as? String,
-      let json = UserDefaults(suiteName: group)?.string(forKey: dataKey),
+      let json = groupDefaults?.string(forKey: dataKey),
       let decoded = try? JSONDecoder().decode(FastAccessData.self, from: Data(json.utf8)),
       decoded.v == version
     else { return nil }
