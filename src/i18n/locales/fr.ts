@@ -383,5 +383,13 @@ export const fr: Translation = {
     version: "Version {{version}}",
     developer: "Développeur",
     resetOnboarding: "Réinitialiser l’accueil",
+    directionChange: {
+      title: "Passer en {{language}} ?",
+      toRtl:
+        "Cette langue se lit de droite à gauche : toute la mise en page de l’app va s’inverser. Chameleon AI va se fermer puis se rouvrir tout seul pour l’appliquer. Rien de ce que vous avez enregistré n’est perdu.",
+      toLtr:
+        "Cette langue se lit de gauche à droite : toute la mise en page de l’app va s’inverser. Chameleon AI va se fermer puis se rouvrir tout seul pour l’appliquer. Rien de ce que vous avez enregistré n’est perdu.",
+      confirm: "Changer et redémarrer",
+    },
   },
 };

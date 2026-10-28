@@ -378,6 +378,14 @@ export const en = {
     version: "Version {{version}}",
     developer: "Developer",
     resetOnboarding: "Reset onboarding",
+    directionChange: {
+      title: "Switch to {{language}}?",
+      toRtl:
+        "{{language}} is read from right to left, so the whole layout of the app will flip. Chameleon AI will close and reopen by itself to apply it. Nothing you recorded is lost.",
+      toLtr:
+        "{{language}} is read from left to right, so the whole layout of the app will flip. Chameleon AI will close and reopen by itself to apply it. Nothing you recorded is lost.",
+      confirm: "Switch and restart",
+    },
   },
 };
 

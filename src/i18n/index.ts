@@ -70,6 +70,17 @@ export function confirmLanguage(language: AppLanguage) {
   syncNativeDirection(language);
 }
 
+/**
+ * For a switch between left-to-right and right-to-left: saves the choice and
+ * the native direction without changing the screen now. The app reloads
+ * right after, so everything (native tab bar and navigation included) starts
+ * in the new direction at once instead of flipping half-way.
+ */
+export function confirmLanguageForReload(language: AppLanguage) {
+  saveLanguage(language);
+  syncNativeDirection(language);
+}
+
 export function useLanguage() {
   const { i18n: instance } = useTranslation();
   const language: AppLanguage = isAppLanguage(instance.language)

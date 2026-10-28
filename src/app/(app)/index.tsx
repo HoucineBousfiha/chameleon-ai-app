@@ -27,7 +27,12 @@ export default function HomeScreen() {
     <View className="flex-1">
       <OrganicBackground flow="home" />
       <View className="px-4" style={{ paddingTop: insets.top + 6 }}>
-        <View className="flex-row items-center justify-between py-1.5">
+        {/* Always logo on the left, profile on the right, in every
+            language (Arabic and Darija included). */}
+        <View
+          className="flex-row items-center justify-between py-1.5"
+          style={{ direction: "ltr" }}
+        >
           <BrandLockup variant="horizontal" />
           <ProfileButton />
         </View>
