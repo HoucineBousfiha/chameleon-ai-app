@@ -1,6 +1,6 @@
 // Full-screen viewer for one photo or video of an incident.
 import { Image } from "expo-image";
-import { router, useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { SymbolView } from "expo-symbols";
 import { useVideoPlayer, VideoView } from "expo-video";
@@ -11,6 +11,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { EvidenceGate } from "@/components/security/evidence-gate";
 import { useIncident } from "@/lib/incidents/repository";
 import { usePalette } from "@/theme/use-palette";
+import { goBack } from "@/lib/navigation";
 
 export default function EvidenceViewerScreen() {
   const { t } = useTranslation();
@@ -43,7 +44,7 @@ export default function EvidenceViewerScreen() {
         accessibilityRole="button"
         accessibilityLabel={t("viewer.close")}
         hitSlop={8}
-        onPress={() => router.back()}
+        onPress={goBack}
         className="absolute start-4 h-11 w-11 items-center justify-center rounded-full bg-scrim active:opacity-70"
         style={{ top: insets.top + 8 }}
       >

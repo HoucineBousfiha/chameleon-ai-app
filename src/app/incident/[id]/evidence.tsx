@@ -22,6 +22,7 @@ import { useVideoThumbnail } from "@/lib/media/use-video-thumbnail";
 import { Sentry } from "@/lib/sentry";
 import { usePalette } from "@/theme/use-palette";
 import { showToast } from "@/lib/toast";
+import { goBack } from "@/lib/navigation";
 
 export default function IncidentEvidenceScreen() {
   const { t } = useTranslation();
@@ -53,7 +54,7 @@ export default function IncidentEvidenceScreen() {
 
   return (
     <View className="flex-1 bg-canvas dark:bg-canvas-dark">
-      <ScreenHeader title={t("evidence.title")} onBack={() => router.back()} />
+      <ScreenHeader title={t("evidence.title")} onBack={goBack} />
       <EvidenceGate incidentId={id}>
         <ScrollView
           showsVerticalScrollIndicator={false}

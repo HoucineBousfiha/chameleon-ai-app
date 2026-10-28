@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Alert, AppState, View } from "react-native";
@@ -7,6 +7,7 @@ import { callEmergency } from "@/lib/emergency-call";
 import { FIRST_ENTRY_ID } from "@/lib/fast-access/links";
 import { currentEmergencyInfo } from "@/lib/region/detect";
 import { showToast } from "@/lib/toast";
+import { goBack } from "@/lib/navigation";
 
 /** Once the app is in front: the dialer can't open from the background. */
 function whenActive(run: () => void) {
@@ -20,11 +21,6 @@ function whenActive(run: () => void) {
     run();
   });
   return () => sub.remove();
-}
-
-function leave() {
-  if (router.canGoBack()) router.back();
-  else router.replace("/");
 }
 
 // chameleonaiapp://call?id=… from a widget, control, tile or quick action
@@ -48,7 +44,7 @@ export default function CallRoute() {
         requested === FIRST_ENTRY_ID
           ? strip[0]
           : entries.find((e) => e.id === requested);
-      leave();
+      goBack();
       if (!entry) {
         // Removed from the list since the widget last refreshed.
         showToast(t("fastAccess.numberGone"), "info");

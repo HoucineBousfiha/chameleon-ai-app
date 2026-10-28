@@ -2,7 +2,7 @@
 // draft incident. Every change is saved on the device at once; there is no
 // Save button and nothing to lose. "Analyze with AI" needs an account; the
 // upload and the AI itself attach to its request (PLAN.md Phases 6–8).
-import { router, useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Alert, Pressable, ScrollView, View } from "react-native";
@@ -29,6 +29,7 @@ import {
 } from "@/lib/incidents/repository";
 import { Sentry } from "@/lib/sentry";
 import { showToast } from "@/lib/toast";
+import { goBack } from "@/lib/navigation";
 
 export default function IncidentDetailsScreen() {
   const { t } = useTranslation();
@@ -93,7 +94,7 @@ export default function IncidentDetailsScreen() {
               trackIncidentDeleted(id, removed.evidenceCount);
               showToast(t("toast.draftDeleted"));
             }
-            router.back();
+            goBack();
           } catch (error) {
             deleted.current = false;
             setDeleting(false);
@@ -109,7 +110,7 @@ export default function IncidentDetailsScreen() {
 
   return (
     <View className="flex-1 bg-canvas dark:bg-canvas-dark">
-      <ScreenHeader title={t("details.title")} onBack={() => router.back()} />
+      <ScreenHeader title={t("details.title")} onBack={goBack} />
 
       {loading || deleting ? null : !incident ? (
         <View className="flex-1 items-center justify-center px-8">

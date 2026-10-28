@@ -10,6 +10,7 @@ import { grantFreshIncident } from "@/lib/security/evidence-lock";
 import { CameraPermissionPrompt } from "@/components/record/camera-permission-prompt";
 import { useIntro } from "@/components/splash/intro";
 import { usePalette } from "@/theme/use-palette";
+import { goBack } from "@/lib/navigation";
 
 // Record an incident: full-screen camera, opened from Home's Record button,
 // or from outside the app in a given mode (`?mode=photo`, see
@@ -53,10 +54,7 @@ export default function RecordScreen() {
     mode?: string;
   }>();
   // Opened by a link at launch, the camera is the only screen: close to Home.
-  const close = () => {
-    if (router.canGoBack()) router.back();
-    else router.replace("/");
-  };
+  const close = goBack;
   const finish = (savedIncidentId: string | null) => {
     if (incidentId || !savedIncidentId) close();
     else {
