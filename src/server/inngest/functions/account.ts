@@ -2,7 +2,9 @@
 // safe to repeat: an account already gone in Clerk, or a row already gone in
 // Neon, counts as done. Clerk then also sends user.deleted, which the users
 // sync handles idempotently.
-// Phase 6/9 add steps here for uploaded evidence (ImageKit) and incidents.
+// Incidents sent for analysis go first: their Gemini files, the person's
+// ImageKit evidence folder, then the rows (evidence, analyses, reports
+// cascade).
 
 import { isClerkAPIResponseError } from "@clerk/backend/errors";
 import { eq } from "drizzle-orm";
@@ -12,6 +14,10 @@ import { inngest } from "@/server/inngest/client";
 import { clerk } from "@/server/clerk";
 import { db } from "@/server/db/client";
 import { users } from "@/server/db/schema";
+import { deleteGeminiFile } from "@/server/gemini";
+import { deleteFolder } from "@/server/imagekit";
+import { drizzleStore } from "@/server/incidents/drizzle-store";
+import { evidenceFolder } from "@/server/incidents/service";
 
 export const deleteAccount = inngest.createFunction(
   {
@@ -23,6 +29,19 @@ export const deleteAccount = inngest.createFunction(
   },
   async ({ event, step, logger }) => {
     const { userId } = event.data;
+
+    const geminiFiles = await step.run("list-gemini-files", () =>
+      drizzleStore.geminiFiles({ userId }),
+    );
+    await step.run("delete-gemini-files", async () => {
+      for (const name of geminiFiles) await deleteGeminiFile(name);
+    });
+    await step.run("delete-evidence-files", () =>
+      deleteFolder(evidenceFolder(userId)),
+    );
+    const incidentsDeleted = await step.run("delete-incidents", () =>
+      drizzleStore.deleteIncidents({ userId }),
+    );
 
     // Database first: our data goes even if Clerk is briefly unreachable.
     const rowsDeleted = await step.run("delete-database-user", async () => {
@@ -45,8 +64,13 @@ export const deleteAccount = inngest.createFunction(
       }
     });
 
-    logger.info("Account deleted", { userId, rowsDeleted, clerk: clerkResult });
-    return { userId, rowsDeleted, clerk: clerkResult };
+    logger.info("Account deleted", {
+      userId,
+      rowsDeleted,
+      incidentsDeleted,
+      clerk: clerkResult,
+    });
+    return { userId, rowsDeleted, incidentsDeleted, clerk: clerkResult };
   },
 );
 

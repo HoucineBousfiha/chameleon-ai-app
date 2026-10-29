@@ -1,7 +1,8 @@
 // "Add details" (design/draft-dertails-screen-ui.png): everything about one
 // draft incident. Every change is saved on the device at once; there is no
-// Save button and nothing to lose. "Analyze with AI" needs an account; the
-// upload and the AI itself attach to its request (PLAN.md Phases 6–8).
+// Save button and nothing to lose. "Analyze with AI" needs an account; it
+// uploads this incident's evidence and opens the report (PLAN.md 6–9).
+import { useAuth } from "@clerk/expo";
 import { useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -27,6 +28,7 @@ import {
   useIncident,
   type IncidentPatch,
 } from "@/lib/incidents/repository";
+import { deleteServerCopy } from "@/lib/reports/api";
 import { Sentry } from "@/lib/sentry";
 import { showToast } from "@/lib/toast";
 import { goBack } from "@/lib/navigation";
@@ -35,6 +37,7 @@ export default function IncidentDetailsScreen() {
   const { t } = useTranslation();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { incident, loading } = useIncident(id);
+  const { getToken } = useAuth();
   const [deleting, setDeleting] = useState(false);
 
   // "Draft saved", once, when leaving after something changed during this
@@ -80,32 +83,48 @@ export default function IncidentDetailsScreen() {
   );
 
   const confirmDelete = () => {
-    Alert.alert(t("details.remove.title"), t("details.remove.body"), [
-      { text: t("common.cancel"), style: "cancel" },
-      {
-        text: t("common.delete"),
-        style: "destructive",
-        onPress: async () => {
-          setDeleting(true);
-          deleted.current = true;
-          try {
-            const removed = await deleteIncident(id);
-            if (removed) {
-              trackIncidentDeleted(id, removed.evidenceCount);
-              showToast(t("toast.draftDeleted"));
+    // Sent for analysis: the copy on our servers goes too.
+    const uploaded = incident?.analysisRequestedAt != null;
+    Alert.alert(
+      t("details.remove.title"),
+      uploaded ? t("details.remove.bodyUploaded") : t("details.remove.body"),
+      [
+        { text: t("common.cancel"), style: "cancel" },
+        {
+          text: t("common.delete"),
+          style: "destructive",
+          onPress: async () => {
+            // Server first: if it can't be reached, nothing is deleted and the
+            // person can try again. Signed out, the server copy goes with the
+            // account (Settings → Profile → Delete account).
+            if (uploaded) {
+              const server = await deleteServerCopy(() => getToken(), id);
+              if (server === "failed") {
+                showToast(t("details.remove.serverFailed"), "error");
+                return;
+              }
             }
-            goBack();
-          } catch (error) {
-            deleted.current = false;
-            setDeleting(false);
-            Sentry.captureException(error, {
-              tags: { feature: "incident-details" },
-            });
-            showToast(t("details.remove.failed"), "error");
-          }
+            setDeleting(true);
+            deleted.current = true;
+            try {
+              const removed = await deleteIncident(id);
+              if (removed) {
+                trackIncidentDeleted(id, removed.evidenceCount);
+                showToast(t("toast.draftDeleted"));
+              }
+              goBack();
+            } catch (error) {
+              deleted.current = false;
+              setDeleting(false);
+              Sentry.captureException(error, {
+                tags: { feature: "incident-details" },
+              });
+              showToast(t("details.remove.failed"), "error");
+            }
+          },
         },
-      },
-    ]);
+      ],
+    );
   };
 
   return (

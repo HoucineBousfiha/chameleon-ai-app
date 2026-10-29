@@ -168,6 +168,10 @@ export const fr: Translation = {
       title: "Supprimer ce brouillon ?",
       body: "Ses vidéos, photos et note vocale seront supprimées de ce téléphone. Action irréversible.",
       failed: "Impossible de supprimer le brouillon. Réessayez.",
+      bodyUploaded:
+        "Ses vidéos, photos et note vocale seront supprimées de ce téléphone et de nos serveurs. Action irréversible.",
+      serverFailed:
+        "Impossible de supprimer la copie sur nos serveurs. Vérifiez votre connexion et réessayez.",
     },
     saveFailed: "Impossible d’enregistrer votre modification. Réessayez.",
   },
@@ -228,6 +232,138 @@ export const fr: Translation = {
     failed:
       "Impossible d’envoyer votre demande. Vérifiez votre connexion et réessayez.",
     needsEvidence: "Ajoutez d’abord une photo, une vidéo ou une note vocale.",
+    preparing: "Préparation…",
+    uploading: "Envoi {{done}} sur {{total}} · {{percent}}",
+    viewReport: "Voir le rapport",
+  },
+  report: {
+    title: "Rapport d’incident",
+    loading: "Chargement du rapport",
+    status: {
+      queued: "En attente de démarrage…",
+      processing: "Analyse de vos preuves…",
+      processingBody:
+        "Cela prend en général une ou deux minutes. Vous pouvez quitter cet écran : l’analyse continue.",
+      updating: "Mise à jour du rapport avec vos dernières informations…",
+      failedTitle: "L’analyse n’a pas abouti",
+      failedBody: "Vos preuves sont en sécurité sur ce téléphone. Vous pouvez réessayer.",
+      failure: {
+        evidence_unavailable: "Aucune preuve n’a pu être traitée.",
+        ai_unavailable: "Le service d’IA n’a pas répondu.",
+        invalid_output: "La réponse de l’IA n’était pas exploitable.",
+        queue_unavailable: "La demande n’a pas pu être mise en file d’attente.",
+        stalled: "Cela prend beaucoup plus de temps que prévu.",
+        unknown: "Un problème est survenu.",
+      },
+      retry: "Réessayer",
+      notSentTitle: "Pas encore envoyé",
+      notSentBody:
+        "Les preuves de cet incident n’ont pas encore été envoyées pour analyse.",
+      send: "Envoyer pour analyse",
+      signedOutTitle: "Connectez-vous pour voir le rapport",
+      signedOutBody: "Les rapports sont conservés avec votre compte.",
+      signIn: "Se connecter",
+      unavailableTitle: "Impossible de charger le rapport",
+      unavailableBody: "Vérifiez votre connexion et réessayez.",
+      partial:
+        "Certaines preuves n’ont pas pu être analysées. Ce rapport repose sur les autres.",
+    },
+    summary: "Résumé",
+    category: {
+      title: "Catégorie de l’incident",
+      unknown: "Pas clair d’après les preuves",
+      yourChoice: "Votre choix : {{type}}",
+    },
+    confidence: {
+      high: "Confiance élevée",
+      medium: "Confiance moyenne",
+      low: "Confiance faible",
+    },
+    quality: {
+      label: "Qualité des preuves",
+      good: "Bonne",
+      limited: "Limitée",
+      poor: "Faible",
+      insufficient: "Insuffisante pour conclure",
+    },
+    region: {
+      label: "Région",
+      unknown: "Inconnue : aucun contexte local supposé",
+      uncertain: "{{country}} (non confirmé)",
+    },
+    generated: "Généré le {{date}}",
+    keyMoments: "Moments clés",
+    timeline: {
+      title: "Chronologie",
+      captured: {
+        video: "Vidéo {{index}} enregistrée",
+        photo: "Photo {{index}} prise",
+        voice: "Note vocale enregistrée",
+      },
+      note: "Les heures viennent de l’horloge de votre téléphone. Les moments dans les enregistrements sont approximatifs.",
+    },
+    findings: {
+      visual: "Ce que l’on voit",
+      audio: "Ce que l’on entend",
+      other: "Autres constats",
+    },
+    basis: {
+      observed: "Observé",
+      interpretation: "Interprétation",
+    },
+    visibleText: "Texte visible",
+    asSaid: "Tel que dit",
+    translation: "Traduction",
+    uncertainty: "Incertain : {{text}}",
+    approximately: "≈ {{time}}",
+    evidenceName: {
+      video: "Vidéo {{index}}",
+      photo: "Photo {{index}}",
+      voice: "Note vocale",
+    },
+    openEvidence: "Ouvrir {{evidence}}",
+    transcripts: {
+      title: "Transcriptions",
+      word: "Minutage tiré des mots de l’enregistrement",
+      approximate: "Minutage approximatif",
+      unclear: "En partie inaudible",
+      speaker: "Voix {{index}}",
+    },
+    account: {
+      title: "Ce que vous nous avez dit",
+      description: "Votre description",
+      summary: "Résumé de votre récit",
+      conflicts: "Là où les preuves diffèrent ou ne le montrent pas",
+      answers: "Vos réponses",
+    },
+    interpretations: {
+      title: "Explications possibles",
+      note: "Ce sont des possibilités, pas des faits établis.",
+    },
+    evidence: {
+      title: "Preuves disponibles",
+      analyzed: "Analysée",
+      noSound: "Sans son",
+      issue: {
+        unsupported: "Format non pris en charge",
+        processing_failed: "N’a pas pu être traitée",
+        integrity_mismatch: "Ne correspond pas à l’original, non analysée",
+      },
+    },
+    missing: "Informations manquantes",
+    limitations: "Incertitudes et limites",
+    questions: {
+      title: "Questions pour compléter le rapport",
+      hint: "Facultatif. Vos réponses sont conservées comme vos propres informations, séparées de l’analyse.",
+      placeholder: "Votre réponse",
+      save: "Enregistrer les réponses",
+      saveFailed: "Impossible d’enregistrer vos réponses. Réessayez.",
+    },
+    update: "Mettre à jour le rapport",
+    updateHint:
+      "Relance l’analyse avec vos réponses et les modifications du brouillon.",
+    disclaimer:
+      "Ce rapport décrit ce que montrent les preuves. Il ne désigne pas de responsable et ne constitue pas un conseil juridique.",
   },
   account: {
     title: "Compte",
@@ -271,6 +407,8 @@ export const fr: Translation = {
     draftDeleted: "Brouillon supprimé",
     evidenceDeleted: "Supprimé",
     voiceDeleted: "Note vocale supprimée",
+    answersSaved: "Réponses enregistrées",
+    reportUpdating: "Mise à jour du rapport",
   },
   tabs: {
     home: "Accueil",

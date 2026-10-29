@@ -122,6 +122,14 @@ function localHints(): RegionHints {
   };
 }
 
+/**
+ * The same hints, for the server to decide an incident's country when it's
+ * sent for analysis (country codes and the time zone name only).
+ */
+export function regionHints(): RegionHints {
+  return localHints();
+}
+
 const hintsKeyOf = (hints: RegionHints) =>
   [hints.gps, hints.timeZone, hints.locale].join("|");
 
