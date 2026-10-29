@@ -7,6 +7,7 @@ export const fr: Translation = {
     a11yLabel: "Chameleon AI, Incident Guide",
   },
   common: {
+    loading: "Chargement",
     cancel: "Annuler",
     delete: "Supprimer",
     openSettings: "Ouvrir les Réglages",
@@ -26,7 +27,7 @@ export const fr: Translation = {
       title: "Capturez l’instant",
       body: "Enregistrez ce qui se passe en un geste : vidéo, photo, voix ou texte.",
       offline: "Fonctionne hors ligne, sans compte",
-      private: "Enregistré en privé sur votre téléphone",
+      private: "Enregistré en privé sur votre appareil",
       proof: "Horodaté et authentifié comme preuve",
     },
     guide: {
@@ -49,8 +50,10 @@ export const fr: Translation = {
     recordTitle: "Enregistrer un incident",
     recordModes: "Vidéo • Photo",
     recordHint: "Ouvre l’appareil photo pour enregistrer des preuves",
-    recentTitle: "Vos incidents récents",
     viewAll: "Tout voir",
+    lastTitle: "Votre dernier incident",
+    recentTitle: "Vos incidents récents",
+    privacy: "Enregistré en privé sur votre appareil · Fonctionne hors ligne",
   },
   incident: {
     types: {
@@ -73,7 +76,7 @@ export const fr: Translation = {
     limitReached:
       "Limite du clip ({{limit}}) atteinte. Il est enregistré : appuyez sur enregistrer pour continuer.",
     lowStorage:
-      "Votre téléphone est presque plein. L’enregistrement peut s’arrêter plus tôt.",
+      "Votre appareil est presque plein. L’enregistrement peut s’arrêter plus tôt.",
     zoomReset: "Réinitialiser le zoom",
     doneA11y: "Terminé, {{count}} enregistré(s)",
     tips: {
@@ -107,7 +110,7 @@ export const fr: Translation = {
     noSound: "Sans son",
     permissionTitle: "Autoriser l’appareil photo",
     permissionBody:
-      "Pour enregistrer un incident, Chameleon AI a besoin de l’appareil photo, et du micro pour le son. Tout reste sur votre téléphone.",
+      "Pour enregistrer un incident, Chameleon AI a besoin de l’appareil photo, et du micro pour le son. Tout reste sur votre appareil.",
     permissionAllow: "Continuer",
     permissionDeniedTitle: "L’accès à l’appareil photo est désactivé",
     permissionDeniedBody:
@@ -115,7 +118,18 @@ export const fr: Translation = {
     openSettings: "Ouvrir les Réglages",
   },
   details: {
+    context: {
+      title: "Ajouter du contexte",
+      optional: "Facultatif",
+      note: "Enregistrez une note vocale ou décrivez ce qui s’est passé. Cela aide l’IA à comprendre vos preuves.",
+      or: "ou",
+    },
     title: "Ajouter des détails",
+    dev: {
+      uploadVideo: "Importer une vidéo (dev)",
+      added: "Vidéo ajoutée",
+      unsupported: "Choisissez une vidéo MP4 ou MOV.",
+    },
     notFound: "Cet incident n’existe plus.",
     media: {
       play: "Lire la vidéo",
@@ -125,7 +139,6 @@ export const fr: Translation = {
       position: "{{current}} sur {{total}}",
     },
     voice: {
-      title: "Ajouter une note vocale",
       record: "Enregistrer une note vocale",
       hint: "Touchez pour enregistrer, jusqu’à 2 minutes",
       stop: "Arrêter l’enregistrement",
@@ -133,7 +146,7 @@ export const fr: Translation = {
       pause: "Pause",
       remove: "Supprimer la note vocale",
       removeTitle: "Supprimer cette note vocale ?",
-      removeBody: "Elle sera supprimée de ce téléphone.",
+      removeBody: "Elle sera supprimée de cet appareil.",
       recording: "Enregistrement, {{time}}",
       permissionTitle: "L’accès au micro est désactivé",
       permissionBody:
@@ -141,15 +154,17 @@ export const fr: Translation = {
       saveFailed: "Impossible d’enregistrer la note vocale. Réessayez.",
     },
     description: {
-      title: "Ou décrivez en quelques mots",
       placeholder: "Que s’est-il passé ? Qui était impliqué ?",
       label: "Description",
       counter: "{{count}}/{{max}}",
     },
     type: {
+      note: "Votre choix est une indication : l’IA peut proposer un autre type.",
       title: "Type d’incident",
     },
     location: {
+      sectionTitle: "Où cela s’est passé",
+      note: "Seul le nom de la ville est envoyé pour l’analyse, jamais votre position exacte.",
       title: "Lieu",
       automatic: "(automatique)",
       add: "Ajouter le lieu de l’incident",
@@ -162,12 +177,17 @@ export const fr: Translation = {
       permissionBody:
         "Activez l’accès à la position pour Chameleon AI dans les Réglages pour ajouter le lieu.",
       optionsTitle: "Lieu",
+      openMaps: "Ouvrir dans Plans",
     },
     remove: {
       button: "Supprimer le brouillon",
       title: "Supprimer ce brouillon ?",
-      body: "Ses vidéos, photos et note vocale seront supprimées de ce téléphone. Action irréversible.",
+      body: "Ses vidéos, photos et note vocale seront supprimées de cet appareil. Action irréversible.",
       failed: "Impossible de supprimer le brouillon. Réessayez.",
+      bodyUploaded:
+        "Ses vidéos, photos et note vocale seront supprimées de cet appareil et de nos serveurs. Action irréversible.",
+      serverFailed:
+        "Impossible de supprimer la copie sur nos serveurs. Vérifiez votre connexion et réessayez.",
     },
     saveFailed: "Impossible d’enregistrer votre modification. Réessayez.",
   },
@@ -178,7 +198,7 @@ export const fr: Translation = {
     add: "Ajouter des photos ou vidéos",
     empty: "Aucune photo ni vidéo pour l’instant.",
     removeTitle: "Supprimer cet élément ?",
-    removeBody: "Il sera supprimé de ce téléphone. Action irréversible.",
+    removeBody: "Il sera supprimé de cet appareil. Action irréversible.",
   },
   viewer: {
     close: "Fermer",
@@ -191,6 +211,10 @@ export const fr: Translation = {
     prompt: "Déverrouillez vos preuves",
   },
   auth: {
+    reportNotice: {
+      title: "Connectez-vous pour voir ce rapport",
+      body: "Les rapports sont enregistrés avec votre compte, pas sur cet appareil. Votre incident et vos preuves sont toujours là.",
+    },
     legal:
       "En continuant, vous acceptez nos\n<terms>Conditions d’utilisation</terms> et notre <privacy>Politique de confidentialité</privacy>.",
     title: "Connectez-vous pour continuer",
@@ -228,6 +252,205 @@ export const fr: Translation = {
     failed:
       "Impossible d’envoyer votre demande. Vérifiez votre connexion et réessayez.",
     needsEvidence: "Ajoutez d’abord une photo, une vidéo ou une note vocale.",
+    viewReport: "Voir le rapport",
+  },
+  report: {
+    share: {
+      needsUpdate: "Mettez l’app à jour pour exporter en PDF.",
+      button: "Partager le rapport",
+      title: "Partager le rapport",
+      subtitle: "Un PDF du rapport complet, organisé et facile à lire.",
+      export: "Exporter en PDF",
+      exportHint: "Enregistrez-le ou partagez-le vers n’importe quelle app.",
+      email: "Envoyer par e-mail",
+      emailHint: "Nous envoyons le PDF avec un court résumé.",
+      toMe: "À moi",
+      toOther: "À quelqu’un d’autre",
+      emailLabel: "Adresse e-mail",
+      emailPlaceholder: "nom@exemple.com",
+      send: "Envoyer le rapport",
+      preparing: "Préparation du PDF…",
+      sending: "Envoi…",
+      sent: "Rapport envoyé à {{email}}",
+      pdfFailed: "Impossible de créer le PDF. Réessayez.",
+      emailFailed: "Impossible d’envoyer l’e-mail. Réessayez.",
+      rateLimited:
+        "Vous avez envoyé beaucoup de rapports aujourd’hui. Réessayez demain.",
+      invalidEmail: "Saisissez une adresse e-mail valide.",
+      noAccountEmail:
+        "Votre compte n’a pas d’adresse e-mail vérifiée. Choisissez « À quelqu’un d’autre ».",
+      privacy:
+        "Le destinataire verra le rapport complet et votre adresse e-mail pour vous répondre.",
+    },
+    title: "Rapport IA",
+    complete: "Analyse terminée",
+    observedFacts: "Faits observés",
+    analyzing: {
+      title: "L’IA analyse votre incident",
+      subtitle: "Cela peut prendre quelques instants.",
+      steps: {
+        upload: "Envoi des preuves",
+        verify: "Vérification des fichiers",
+        analyze: "Analyse",
+      },
+      inProgress: "En cours…",
+      uploadDetail: "{{done}} sur {{total}} · {{percent}}",
+      queued: "Démarrage imminent…",
+      leave: "Vous pouvez quitter cet écran : l’analyse continue.",
+      state: { done: "terminé", active: "en cours", pending: "en attente" },
+    },
+    notLegal: "Observations de l’IA, pas une décision juridique.",
+    viewClip: "Voir l’extrait",
+    viewPhoto: "Voir la photo",
+    unclear: { title: "Ce qui reste incertain" },
+    details: { title: "Plus de détails" },
+    loading: "Chargement du rapport",
+    status: {
+      updating: "Mise à jour du rapport avec vos dernières informations…",
+      failedTitle: "L’analyse n’a pas abouti",
+      failedBody:
+        "Vos preuves sont en sécurité sur cet appareil. Vous pouvez réessayer.",
+      failure: {
+        evidence_unavailable: "Aucune preuve n’a pu être traitée.",
+        ai_unavailable: "Le service d’IA n’a pas répondu.",
+        invalid_output: "La réponse de l’IA n’était pas exploitable.",
+        queue_unavailable: "La demande n’a pas pu être mise en file d’attente.",
+        stalled: "Cela prend beaucoup plus de temps que prévu.",
+        unknown: "Un problème est survenu.",
+      },
+      retry: "Réessayer",
+      notSentTitle: "Pas encore envoyé",
+      notSentBody:
+        "Les preuves de cet incident n’ont pas encore été envoyées pour analyse.",
+      send: "Envoyer pour analyse",
+      signedOutTitle: "Connectez-vous pour voir le rapport",
+      signedOutBody: "Les rapports sont conservés avec votre compte.",
+      signIn: "Se connecter",
+      unavailableTitle: "Impossible de charger le rapport",
+      unavailableBody: "Vérifiez votre connexion et réessayez.",
+      partial:
+        "Certaines preuves n’ont pas pu être analysées. Ce rapport repose sur les autres.",
+    },
+    summary: "Ce que nous avons constaté",
+    category: {
+      why: "Pourquoi cette catégorie",
+      title: "Catégorie de l’incident",
+      unknown: "Pas clair d’après les preuves",
+      yourChoice: "Votre choix : {{type}}",
+    },
+    confidence: {
+      high: "Confiance élevée",
+      medium: "Confiance moyenne",
+      low: "Confiance faible",
+    },
+    quality: {
+      label: "Qualité des preuves",
+      good: "Bonne",
+      limited: "Limitée",
+      poor: "Faible",
+      insufficient: "Insuffisante pour conclure",
+    },
+    region: {
+      label: "Région",
+      unknownShort: "Inconnue",
+      notConfirmed: "Région (non confirmée)",
+    },
+    generated: "Généré le {{date}}",
+    keyMoments: "Moments clés",
+    timeline: {
+      title: "Chronologie",
+      captured: {
+        video: "Vidéo {{index}} enregistrée",
+        photo: "Photo {{index}} prise",
+        voice: "Note vocale enregistrée",
+      },
+      note: "Les heures viennent de l’horloge de votre appareil. Les moments dans les enregistrements sont approximatifs.",
+    },
+    findings: {
+      visual: "Ce que l’on voit",
+      audio: "Ce que l’on entend",
+      other: "Autres constats",
+    },
+    basis: {
+      observed: "Observé",
+      interpretation: "Interprétation",
+    },
+    visibleText: "Texte visible",
+    asSaid: "Tel que dit",
+    translation: "Traduction",
+    uncertainty: "Incertain : {{text}}",
+    approximately: "≈ {{time}}",
+    evidenceName: {
+      video: "Vidéo {{index}}",
+      photo: "Photo {{index}}",
+      voice: "Note vocale",
+    },
+    openEvidence: "Ouvrir {{evidence}}",
+    transcripts: {
+      title: "Transcriptions",
+      word: "Minutage tiré des mots de l’enregistrement",
+      approximate: "Minutage approximatif",
+      unclear: "En partie inaudible",
+      speaker: "Voix {{index}}",
+    },
+    account: {
+      title: "Ce que vous nous avez dit",
+      description: "Votre description",
+      summary: "Résumé de votre récit",
+      conflicts: "Là où les preuves diffèrent ou ne le montrent pas",
+      answers: "Vos réponses",
+    },
+    interpretations: {
+      title: "Explications possibles",
+      note: "Ce sont des possibilités, pas des faits établis.",
+    },
+    evidence: {
+      title: "Preuves disponibles",
+      analyzed: "Analysée",
+      noSound: "Sans son",
+      issue: {
+        unsupported: "Format non pris en charge",
+        processing_failed: "N’a pas pu être traitée",
+        integrity_mismatch: "Ne correspond pas à l’original, non analysée",
+      },
+    },
+    missing: "Informations manquantes",
+    limitations: "Incertitudes et limites",
+    questions: {
+      title: "Complétez votre rapport",
+      hint: "Facultatif. Vos réponses sont conservées comme vos propres informations, séparées de l’analyse, et utilisées quand vous mettez à jour le rapport.",
+      placeholder: "Votre réponse (facultatif)",
+      saveFailed: "Impossible d’enregistrer vos réponses. Réessayez.",
+    },
+    update: "Mettre à jour le rapport",
+    updateHint:
+      "Relance l’analyse avec vos réponses et les modifications du brouillon.",
+    disclaimer:
+      "Ce rapport décrit ce que montrent les preuves. Il ne désigne pas de responsable et ne constitue pas un conseil juridique.",
+  },
+  pdf: {
+    title: "Rapport d’incident IA",
+    reference: "Référence",
+    version: "Version {{n}}",
+    occurred: "Survenu",
+    place: "Lieu",
+    notGiven: "Non indiqué",
+    analyzed: "Analysé",
+    language: "Langue du rapport",
+    time: "Heure",
+    speaker: "Voix",
+    speech: "Paroles",
+    exported: "Exporté le {{date}}",
+    integrity: {
+      title: "Preuves et intégrité",
+      note: "L’empreinte SHA-256 de chaque fichier a été prise sur l’appareil au moment de l’enregistrement. Chacun peut la recalculer à partir du fichier original pour vérifier qu’il n’a pas été modifié.",
+      item: "Élément",
+      captured: "Enregistré",
+      duration: "Durée",
+      size: "Taille",
+      status: "Analyse",
+      fingerprint: "Empreinte SHA-256",
+    },
   },
   account: {
     title: "Compte",
@@ -236,7 +459,7 @@ export const fr: Translation = {
       "Nécessaire pour analyser les incidents. Enregistrer ne demande jamais de compte.",
     signOut: "Se déconnecter",
     signOutTitle: "Se déconnecter ?",
-    signOutBody: "Vos incidents restent sur ce téléphone.",
+    signOutBody: "Vos incidents restent sur cet appareil.",
   },
   profile: {
     title: "Profil",
@@ -255,9 +478,9 @@ export const fr: Translation = {
       pointServer:
         "Tout ce que nous conservons sur vous sur nos serveurs est supprimé définitivement.",
       pointFinal: "Action irréversible.",
-      eraseToggle: "Effacer aussi les incidents de ce téléphone",
+      eraseToggle: "Effacer aussi les incidents de cet appareil",
       eraseHint:
-        "Sinon, ils restent sur ce téléphone et fonctionnent sans compte.",
+        "Sinon, ils restent sur cet appareil et fonctionnent sans compte.",
       slideLabel: "Supprimer le compte",
       slideHint: "Glissez pour supprimer",
       slideA11yHint: "Touchez deux fois pour supprimer votre compte",
@@ -271,6 +494,7 @@ export const fr: Translation = {
     draftDeleted: "Brouillon supprimé",
     evidenceDeleted: "Supprimé",
     voiceDeleted: "Note vocale supprimée",
+    reportUpdating: "Mise à jour du rapport",
   },
   tabs: {
     home: "Accueil",
@@ -299,13 +523,13 @@ export const fr: Translation = {
   emergencyNumbers: {
     chooseContact: "Choisir dans les contacts",
     chooseContactHint:
-      "Ouvre les contacts du téléphone. Seul le contact choisi est utilisé.",
+      "Ouvre les contacts de l’appareil. Seul le contact choisi est utilisé.",
     chooseNumberTitle: "Quel numéro pour {{name}} ?",
     contactNoNumber: "Ce contact n’a pas de numéro de téléphone.",
     contactsUnavailable: "Impossible d’ouvrir vos contacts. Réessayez.",
     contactsBlockedTitle: "Autoriser l’accès aux contacts",
     contactsBlockedBody:
-      "Pour choisir un contact, autorisez Chameleon AI à lire vos contacts dans les Réglages. Seul le contact choisi est enregistré, sur ce téléphone.",
+      "Pour choisir un contact, autorisez Chameleon AI à lire vos contacts dans les Réglages. Seul le contact choisi est enregistré, sur cet appareil.",
     section: "Urgences",
     title: "Numéros d’urgence",
     intro:
@@ -363,9 +587,9 @@ export const fr: Translation = {
     unknown: "Non détecté",
     basedOn: {
       gps: "D’après votre position.",
-      timeZone: "D’après le fuseau horaire de votre téléphone.",
+      timeZone: "D’après le fuseau horaire de votre appareil.",
       ip: "D’après votre connexion internet.",
-      locale: "D’après le réglage de région de votre téléphone.",
+      locale: "D’après le réglage de région de votre appareil.",
     },
     usage: "Il détermine les numéros d’urgence affichés dans l’app.",
     unknownHint:

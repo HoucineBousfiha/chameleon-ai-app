@@ -1,12 +1,17 @@
 import { createVideoPlayer, type VideoThumbnail } from "expo-video";
 import { useEffect, useState } from "react";
 
-// A still frame for a local video, generated natively once per file and kept
-// in memory for the app's lifetime (evidence files never change).
+// A still frame for a local video, generated natively once per file and
+// moment, and kept in memory for the app's lifetime (evidence files never
+// change). By default a frame just after the start; the report asks for the
+// frame at a key moment.
 
 const cache = new Map<string, Promise<VideoThumbnail | null>>();
 
-function generate(uri: string): Promise<VideoThumbnail | null> {
+function generate(
+  uri: string,
+  atSeconds: number,
+): Promise<VideoThumbnail | null> {
   return new Promise((resolve) => {
     const player = createVideoPlayer({ uri });
     let settled = false;
@@ -23,7 +28,7 @@ function generate(uri: string): Promise<VideoThumbnail | null> {
     const subscription = player.addListener("statusChange", ({ status }) => {
       if (status === "readyToPlay") {
         // A frame just after the start: the very first one is often black.
-        player.generateThumbnailsAsync(0.3).then(
+        player.generateThumbnailsAsync(atSeconds).then(
           (frames) => done(frames[0] ?? null),
           () => done(null),
         );
@@ -34,22 +39,31 @@ function generate(uri: string): Promise<VideoThumbnail | null> {
   });
 }
 
-export function useVideoThumbnail(uri: string | null) {
+/** The frame at `atSeconds`, outside React (e.g. for the PDF export). */
+export function videoFrame(
+  uri: string,
+  atSeconds = 0.3,
+): Promise<VideoThumbnail | null> {
+  const key = `${uri}@${atSeconds}`;
+  let pending = cache.get(key);
+  if (!pending) {
+    pending = generate(uri, atSeconds);
+    cache.set(key, pending);
+  }
+  return pending;
+}
+
+export function useVideoThumbnail(uri: string | null, atSeconds = 0.3) {
   const [thumbnail, setThumbnail] = useState<VideoThumbnail | null>(null);
 
   useEffect(() => {
     if (!uri) return;
     let alive = true;
-    let pending = cache.get(uri);
-    if (!pending) {
-      pending = generate(uri);
-      cache.set(uri, pending);
-    }
-    pending.then((frame) => alive && setThumbnail(frame));
+    videoFrame(uri, atSeconds).then((frame) => alive && setThumbnail(frame));
     return () => {
       alive = false;
     };
-  }, [uri]);
+  }, [uri, atSeconds]);
 
   return uri ? thumbnail : null;
 }

@@ -1,62 +1,69 @@
 import { useAuth } from "@clerk/expo";
 import { router } from "expo-router";
 import { SymbolView } from "expo-symbols";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { ActivityIndicator, Pressable, View } from "react-native";
+import { Pressable } from "react-native";
 
 import { AppText } from "@/components/ui/app-text";
+import { ChevronForwardIcon } from "@/components/ui/icons";
+import { useLanguage } from "@/i18n";
 import {
   setPendingAnalysis,
   takePendingAnalysis,
 } from "@/lib/auth/pending-analysis";
-import { requestAnalysis } from "@/lib/incidents/analysis";
 import type { IncidentDetail } from "@/lib/incidents/repository";
-import { Sentry } from "@/lib/sentry";
 import { usePalette } from "@/theme/use-palette";
 import { showToast } from "@/lib/toast";
 
 /**
  * "Analyze with AI" (design: bottom of Add details). Needs an account:
- * signed out, it opens sign-in and the request goes out by itself once the
- * person is signed in (no second tap). The server checks the session.
+ * signed out, it opens sign-in and continues by itself once the person is
+ * signed in (no second tap). Opens the analysing screen
+ * (design/ai-analyse-screen-ui.png), which uploads this incident's evidence
+ * and queues the analysis. Once requested, it becomes "View report"; signed
+ * out, that opens the sign-in sheet (saying the report needs an account)
+ * and then the report.
  */
 export function AnalyzeButton({ incident }: { incident: IncidentDetail }) {
   const { t } = useTranslation();
   const { palette } = usePalette();
-  const { isLoaded, isSignedIn, getToken } = useAuth();
-  const [busy, setBusy] = useState(false);
+  const { rtl } = useLanguage();
+  const { isLoaded, isSignedIn } = useAuth();
 
   const hasEvidence = incident.media.length > 0 || incident.voiceNote !== null;
   const requested = incident.analysisRequestedAt !== null;
 
-  const send = useCallback(async () => {
-    setBusy(true);
-    try {
-      const result = await requestAnalysis(incident, () => getToken());
-      if (result === "signed-out") {
-        setPendingAnalysis(incident.id);
-        router.push("/sign-in");
-      } else if (result === "failed") {
-        showToast(t("analysis.failed"), "error");
-      } else {
-        showToast(t("analysis.requested"));
-      }
-    } catch (error) {
-      Sentry.captureException(error, { tags: { feature: "analysis" } });
-      showToast(t("analysis.failed"), "error");
-    } finally {
-      setBusy(false);
-    }
-  }, [getToken, incident, t]);
+  const start = useCallback(() => {
+    router.push({
+      pathname: "/incident/[id]/report",
+      params: { id: incident.id, send: "1" },
+    });
+  }, [incident.id]);
 
-  // Back from sign-in: continue the request that was waiting for it.
+  const openReport = useCallback(() => {
+    router.push(`/incident/${incident.id}/report`);
+  }, [incident.id]);
+
+  // Back from sign-in: continue what was waiting for it.
   useEffect(() => {
-    if (!isLoaded || !isSignedIn || !takePendingAnalysis(incident.id)) return;
-    // Next tick: lets the sign-in sheet finish closing before the request.
-    const id = setTimeout(() => void send(), 0);
+    if (!isLoaded || !isSignedIn) return;
+    const action = takePendingAnalysis(incident.id);
+    if (!action) return;
+    // Next tick: lets the sign-in sheet finish closing first.
+    const id = setTimeout(action === "report" ? openReport : start, 0);
     return () => clearTimeout(id);
-  }, [isLoaded, isSignedIn, incident.id, send]);
+  }, [isLoaded, isSignedIn, incident.id, openReport, start]);
+
+  const viewReport = () => {
+    // Reports live with the account: sign in first, then straight to it.
+    if (isLoaded && !isSignedIn) {
+      setPendingAnalysis(incident.id, "report");
+      router.push({ pathname: "/sign-in", params: { reason: "report" } });
+      return;
+    }
+    openReport();
+  };
 
   const onPress = () => {
     if (!hasEvidence) {
@@ -68,24 +75,30 @@ export function AnalyzeButton({ incident }: { incident: IncidentDetail }) {
       router.push("/sign-in");
       return;
     }
-    void send();
+    start();
   };
 
   if (requested) {
     return (
-      <View className="h-[54px] flex-row items-center justify-center gap-2 rounded-full bg-select dark:bg-select-dark">
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t("analysis.viewReport")}
+        onPress={viewReport}
+        className="h-[54px] flex-row items-center justify-center gap-2 rounded-full bg-electric active:opacity-80 dark:bg-electric-dark"
+      >
         <SymbolView
-          name={{ ios: "checkmark.circle.fill", android: "check_circle" }}
+          name={{ ios: "doc.text.magnifyingglass", android: "summarize" }}
           size={18}
-          tintColor={palette.electric}
+          tintColor={palette.onElectric}
         />
         <AppText
           weight="semibold"
-          className="text-[16px] text-electric dark:text-electric-dark"
+          className="text-[17px] text-on-electric dark:text-on-electric-dark"
         >
-          {t("analysis.requested")}
+          {t("analysis.viewReport")}
         </AppText>
-      </View>
+        <ChevronForwardIcon size={14} color={palette.onElectric} rtl={rtl} />
+      </Pressable>
     );
   }
 
@@ -93,28 +106,22 @@ export function AnalyzeButton({ incident }: { incident: IncidentDetail }) {
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={t("analysis.analyze")}
-      accessibilityState={{ busy, disabled: busy || !isLoaded }}
-      disabled={busy || !isLoaded}
+      accessibilityState={{ disabled: !isLoaded }}
+      disabled={!isLoaded}
       onPress={onPress}
       className="h-[54px] flex-row items-center justify-center gap-2 rounded-full bg-electric active:opacity-80 dark:bg-electric-dark"
     >
-      {busy ? (
-        <ActivityIndicator color={palette.onElectric} />
-      ) : (
-        <>
-          <SymbolView
-            name={{ ios: "sparkles", android: "auto_awesome" }}
-            size={18}
-            tintColor={palette.onElectric}
-          />
-          <AppText
-            weight="semibold"
-            className="text-[17px] text-on-electric dark:text-on-electric-dark"
-          >
-            {t("analysis.analyze")}
-          </AppText>
-        </>
-      )}
+      <SymbolView
+        name={{ ios: "sparkles", android: "auto_awesome" }}
+        size={18}
+        tintColor={palette.onElectric}
+      />
+      <AppText
+        weight="semibold"
+        className="text-[17px] text-on-electric dark:text-on-electric-dark"
+      >
+        {t("analysis.analyze")}
+      </AppText>
     </Pressable>
   );
 }

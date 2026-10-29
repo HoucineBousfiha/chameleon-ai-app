@@ -1,9 +1,16 @@
-// Home (design/Home.png): the brand header (where the every-launch splash
-// lands), the Record button, the latest incidents from the device, and the
-// emergency numbers.
+// Home (design/Home.png): one fixed screen, nothing to scroll.
+// - Top: the brand header (where the every-launch splash lands).
+// - Middle: the Record eye, then either the last incidents (up to three, to
+//   pick one up again) or, before the first one, a line that says where
+//   recordings go. The more incidents, the more the eye shrinks and moves
+//   up; on a small phone fewer rows are shown so the eye stays a real
+//   button ("View all" has the rest).
+// - Bottom: the emergency numbers, pinned just above the tab bar.
 import { router } from "expo-router";
+import { SymbolView } from "expo-symbols";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, ScrollView, View } from "react-native";
+import { Platform, Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { ProfileButton } from "@/components/account/profile-button";
@@ -14,14 +21,39 @@ import { IncidentRow } from "@/components/incidents/incident-row";
 import { OrganicBackground } from "@/components/splash/organic-background";
 import { Reveal } from "@/components/splash/reveal";
 import { AppText } from "@/components/ui/app-text";
-import { useIncidents } from "@/lib/incidents/repository";
+import { useIncidents, type IncidentSummary } from "@/lib/incidents/repository";
+import { usePalette } from "@/theme/use-palette";
 
-const RECENT_LIMIT = 3;
+const MAX_RECENT = 3;
+// Heights of what goes under the eye (see RecentIncidents, IncidentRow).
+const LIST_TOP = 16 + 28; // margin + "Your recent incidents" row
+const ROW = 72;
+const ROW_GAP = 8;
+const PRIVACY_LINE_HEIGHT = 40;
+/** The eye never gets smaller than this (its whole height, label included). */
+const MIN_EYE_HEIGHT = 250;
+const EYE_GAP = 16;
+
+const listHeight = (rows: number) =>
+  rows === 0
+    ? PRIVACY_LINE_HEIGHT
+    : LIST_TOP + rows * ROW + (rows - 1) * ROW_GAP;
 
 export default function HomeScreen() {
-  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
-  const { incidents } = useIncidents(RECENT_LIMIT);
+  const { incidents } = useIncidents(MAX_RECENT);
+  // The middle area's height, measured: the eye fits any phone, no scroll.
+  const [middle, setMiddle] = useState(0);
+
+  // Tab screens end at the tab bar (checked on iOS); a small gap above it,
+  // plus the home indicator's inset on iOS.
+  const bottom = Platform.OS === "ios" ? insets.bottom + 12 : 16;
+  // As many of the last incidents as fit with a full-size eye.
+  let rows = Math.min(incidents?.length ?? 0, MAX_RECENT);
+  while (rows > 1 && middle - listHeight(rows) - EYE_GAP < MIN_EYE_HEIGHT) {
+    rows -= 1;
+  }
+  const recent = incidents?.slice(0, rows) ?? [];
 
   return (
     <View className="flex-1">
@@ -34,60 +66,99 @@ export default function HomeScreen() {
           style={{ direction: "ltr" }}
         >
           <BrandLockup variant="horizontal" />
-          <ProfileButton />
+          {/* Comes in with the content at the end of the intro, never over
+              the splash animation (the lockup is part of the intro). */}
+          <Reveal slot={0}>
+            <ProfileButton />
+          </Reveal>
         </View>
       </View>
 
-      {/* On iOS the first ScrollView clears the tab bar automatically. */}
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        showsHorizontalScrollIndicator={false}
-        contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 24 }}
-      >
-        <Reveal slot={0}>
-          <View className="py-5">
-            <RecordButton />
-          </View>
-        </Reveal>
-
-        {incidents && incidents.length > 0 ? (
-          <Reveal slot={1}>
-            <View className="mb-6">
-              <View className="mb-2 flex-row items-center justify-between px-1">
-                <AppText
-                  weight="bold"
-                  accessibilityRole="header"
-                  className="text-[17px] text-ink dark:text-ink-dark"
-                >
-                  {t("home.recentTitle")}
-                </AppText>
-                <Pressable
-                  accessibilityRole="link"
-                  hitSlop={8}
-                  onPress={() => router.navigate("/incidents")}
-                >
-                  <AppText
-                    weight="semibold"
-                    className="text-[14px] text-electric dark:text-electric-dark"
-                  >
-                    {t("home.viewAll")}
-                  </AppText>
-                </Pressable>
-              </View>
-              <View className="gap-2">
-                {incidents.map((incident) => (
-                  <IncidentRow key={incident.id} incident={incident} />
-                ))}
-              </View>
-            </View>
-          </Reveal>
-        ) : null}
+      <View className="flex-1 px-4" style={{ paddingBottom: bottom }}>
+        <View
+          className="flex-1 justify-center"
+          onLayout={(e) => setMiddle(e.nativeEvent.layout.height)}
+        >
+          {middle > 0 ? (
+            <>
+              <Reveal slot={0}>
+                <RecordButton
+                  maxHeight={middle - listHeight(recent.length) - EYE_GAP}
+                />
+              </Reveal>
+              <Reveal slot={1}>
+                {recent.length > 0 ? (
+                  <RecentIncidents incidents={recent} />
+                ) : (
+                  <PrivacyLine />
+                )}
+              </Reveal>
+            </>
+          ) : null}
+        </View>
 
         <Reveal slot={2}>
           <EmergencyStrip screen="home" />
         </Reveal>
-      </ScrollView>
+      </View>
+    </View>
+  );
+}
+
+/** The latest incidents, to pick one up again, and the way to all of them. */
+function RecentIncidents({ incidents }: { incidents: IncidentSummary[] }) {
+  const { t } = useTranslation();
+
+  return (
+    <View className="mt-4">
+      <View className="mb-2 flex-row items-center justify-between px-1">
+        <AppText
+          weight="bold"
+          accessibilityRole="header"
+          className="text-[15px] text-ink dark:text-ink-dark"
+        >
+          {incidents.length === 1 ? t("home.lastTitle") : t("home.recentTitle")}
+        </AppText>
+        <Pressable
+          accessibilityRole="link"
+          hitSlop={8}
+          onPress={() => router.navigate("/incidents")}
+        >
+          <AppText
+            weight="semibold"
+            className="text-[14px] text-electric dark:text-electric-dark"
+          >
+            {t("home.viewAll")}
+          </AppText>
+        </Pressable>
+      </View>
+      <View style={{ gap: ROW_GAP }}>
+        {incidents.map((incident) => (
+          <IncidentRow key={incident.id} incident={incident} />
+        ))}
+      </View>
+    </View>
+  );
+}
+
+/** Before the first incident: where recordings go, in one quiet line. */
+function PrivacyLine() {
+  const { t } = useTranslation();
+  const { palette } = usePalette();
+  return (
+    <View className="mt-3 flex-row items-center justify-center gap-1.5 px-6">
+      <SymbolView
+        name={{ ios: "lock.fill", android: "lock" }}
+        size={13}
+        tintColor={palette.muted}
+      />
+      <AppText
+        weight="medium"
+        numberOfLines={2}
+        className="shrink text-center text-[13px] text-muted dark:text-muted-dark"
+      >
+        {t("home.privacy")}
+      </AppText>
     </View>
   );
 }

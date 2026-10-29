@@ -1,20 +1,30 @@
-// "Analyze" pressed while signed out: remember which incident, so analysis
-// starts by itself once the person has signed in (PLAN.md sign-in rules: no
-// second tap). In memory only: closing the app forgets it, which is fine.
+// An action that needed an account, remembered while the person signs in,
+// so it continues by itself afterwards (PLAN.md sign-in rules: no second
+// tap). "analyze": send the incident for analysis. "report": open its
+// report. In memory only: closing the app forgets it, which is fine.
 
-let pendingIncidentId: string | null = null;
+export type PendingAction = "analyze" | "report";
 
-export function setPendingAnalysis(incidentId: string) {
-  pendingIncidentId = incidentId;
+let pending: { incidentId: string; action: PendingAction } | null = null;
+
+export function setPendingAnalysis(
+  incidentId: string,
+  action: PendingAction = "analyze",
+) {
+  pending = { incidentId, action };
 }
 
-/** Returns true (and forgets it) if this incident was waiting for sign-in. */
-export function takePendingAnalysis(incidentId: string): boolean {
-  if (pendingIncidentId !== incidentId) return false;
-  pendingIncidentId = null;
-  return true;
+/**
+ * The action waiting for sign-in on this incident (and forgets it), or null
+ * if none.
+ */
+export function takePendingAnalysis(incidentId: string): PendingAction | null {
+  if (pending?.incidentId !== incidentId) return null;
+  const { action } = pending;
+  pending = null;
+  return action;
 }
 
 export function clearPendingAnalysis() {
-  pendingIncidentId = null;
+  pending = null;
 }

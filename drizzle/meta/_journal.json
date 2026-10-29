@@ -15,6 +15,20 @@
       "when": 1793142130163,
       "tag": "0001_red_omega_sentinel",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1793298520535,
+      "tag": "0002_incident_reports",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1793307901881,
+      "tag": "0003_report_emails",
+      "breakpoints": true
     }
   ]
 }

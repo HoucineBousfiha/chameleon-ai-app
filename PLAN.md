@@ -36,7 +36,7 @@
 
 ### Phase 2 — Database (Neon)
 - [x] Drizzle ORM + Neon serverless driver setup, migrations in repo (`drizzle/`, `npm run db:generate` / `db:migrate` / `db:studio`)
-- [ ] Schema: `users`, `emergency_numbers`, `install_regions` ✅ (applied to Neon) · `incidents`, `evidence_items`, `analyses`, `follow_up_questions`, `reports` to come
+- [ ] Schema: `users`, `emergency_numbers`, `install_regions` ✅ (applied to Neon) · 🔎 `incidents`, `evidence_items`, `analyses`, `reports` in `drizzle/0002_incident_reports.sql` (run `npm run db:migrate`); follow-up questions live in the report, answers beside it (`reports.answers`), so no `follow_up_questions` table
 - [ ] Schema: `procedures` (KB), `usage_periods`, `entitlements`, `push_tokens`, `evidence_access_log`
 - [x] Run migrations on Neon (`0000` users, `0001` emergency numbers + install regions); run `npm run db:migrate` on any new database/branch
 - [ ] Seed script for KB procedures (placeholder content, marked unverified)
@@ -109,45 +109,45 @@
 - [ ] 🔎 iOS file protection: `NSFileProtectionCompleteUnlessOpen` app-wide — closed evidence files can't be opened while the phone is locked (applies to files created from this build on)
 
 ### Phase 6 — Upload & evidence (ImageKit)
-- [ ] API route: short-lived ImageKit upload auth (private files, per-user folder)
-- [ ] Direct client → ImageKit upload with progress + automatic retry
-- [ ] API route: register incident (idempotent by `client_id`) + evidence (file ID, size, client hash)
-- [ ] Server cross-check (size, MIME, ImageKit metadata); delete local copy only after confirmation
-- [ ] Inngest background job: streaming re-hash (photos/audio right away, video before PDF export)
+- [ ] 🔎 API route: short-lived ImageKit upload auth (private files, per-user folder) — `POST /api/incidents/analysis` signs a V2 JWT per file that pins folder, name and privacy
+- [ ] 🔎 Direct client → ImageKit upload with progress + automatic retry (`File.upload`, 3 attempts, progress on the Analyze button)
+- [ ] 🔎 API route: register incident (idempotent by the phone's incident id) + evidence (file ID, size, client hash)
+- [ ] 🔎 Server cross-check (path, privacy, size via ImageKit file details: `POST /api/incidents/:id/uploads`). The local copy is kept (evidence stays on the phone)
+- [ ] 🔎 Re-hash: every file is SHA-256-checked against the phone's capture hash before it goes to Gemini; a mismatch is not analysed (`integrity_mismatch`)
 - [ ] Signed URLs for viewing evidence; thumbnails through ImageKit transformations
 - [ ] "Wi-Fi only for video" setting
 - [ ] Chain-of-custody events written to `evidence_access_log`
 
 ### Phase 7 — Background pipeline (Inngest)
 - [x] Inngest client + `/api/inngest` route + local Inngest Dev Server (`npm run inngest:dev`), `/api/events` with a validated event catalog. Functions so far: onboarding, settings, emergency (calls + number edits), incidents, security, auth, users (Clerk sync), analysis request, account deletion, region (research emergency numbers, record install country)
-- [ ] `incident/submitted` function: steps, retries, idempotency by incident ID
-- [ ] Incident status transitions (`uploading` → `processing` → `needs_input` → `ready` / `failed`)
-- [ ] Status API route + progress screen (polling ~3s, step labels)
-- [ ] Failure state with retry action in the app
+- [ ] 🔎 `incident/analysis.requested` function: steps, retries, idempotency by incident + analysis version (`src/server/analysis/pipeline.ts`)
+- [ ] 🔎 Incident status transitions (`uploading` → `queued` → `processing` → `ready` / `failed`; stalled after 20 min). Follow-up questions don't block: the report is ready, answers feed "Update report"
+- [ ] 🔎 Status API route (`GET /api/incidents/:id`) + report screen polling every 3 s
+- [ ] 🔎 Failure state with retry action in the app (reason shown; evidence untouched)
 
 ### Phase 8 — AI analysis (Gemini)
-- [ ] Gemini client (server only) + structured JSON output schemas + validation
-- [ ] Media sent to Gemini without passing through our server (signed URL or direct client upload); Gemini file reference cached
-- [ ] Analysis prompt: confirmed vs assumed facts, uncertainties, danger flag, type reclassification
-- [ ] Follow-up questions: up to 3 cards, one round, quick-reply chips + text/voice + Skip
-- [ ] `incident/answers.submitted` → report generation
+- [ ] 🔎 Gemini client (server only, REST) + structured JSON output schema + backend validation (`src/server/analysis/validate.ts`)
+- [ ] 🔎 Media goes ImageKit → Gemini Files API from the Inngest step (signed 10-min URL, never through an API route); Gemini file reference cached 48 h per evidence item
+- [ ] 🔎 Analysis prompt: observed vs interpretation vs the person's account, uncertainties, missing information, type reclassification, region-aware reading of local context (danger flag not done)
+- [ ] 🔎 Follow-up questions: up to 3 in the report, optional text answers (chips and voice not done)
+- [ ] 🔎 Answers → "Update report" (new analysis version with the answers as the person's information)
 - [ ] Curated KB injected for the 6 known types (FR canonical → output in user's language)
 - [ ] "Other" type: Google Search grounding with citations + "General guidance – not verified" badge
-- [ ] Token usage + cost tracked per analysis
-- [ ] Unit tests: AI output parsing/validation
+- [ ] 🔎 Token usage tracked per analysis (`analyses.input_tokens` / `output_tokens`); cost not computed yet
+- [ ] 🔎 Unit tests: AI output validation, transcription parsing, pipeline, service rules (`npm test`, 36 tests, no paid calls)
 
 ### Phase 9 — Report & incident management
-- [ ] Report screen: summary, facts, evidence list, uncertainties, options, steps, authorities
+- [ ] 🔎 Report screen (`/incident/[id]/report`): summary, category, key moments, timeline, findings, transcripts, the person's account, interpretations, evidence, missing information, limitations, questions. Options, steps and authorities wait for the Guidance step
 - [ ] Danger flag moves the emergency strip to the top of the report
 - [ ] Incident detail: report + evidence + actions
-- [ ] Delete incident → Inngest cascade (Neon + ImageKit)
-- [ ] Delete account → full purge: 🔎 Clerk + Neon done (Face ID / passcode confirmation, Inngest job, idempotent, choice to keep or erase incidents on the phone); ImageKit + incidents join with Phases 6 and 9
+- [ ] 🔎 Delete incident → Inngest cascade (Neon + ImageKit folder + Gemini files)
+- [ ] Delete account → full purge: 🔎 Clerk + Neon done (Face ID / passcode confirmation, Inngest job, idempotent, choice to keep or erase incidents on the phone); 🔎 incidents, ImageKit evidence folder and Gemini files now purged too
 
 ### Phase 10 — Notifications (Expo push + Resend)
 - [ ] expo-notifications: permission, token registration → `push_tokens`
 - [ ] Push "Report ready" from the pipeline; tapping it opens the report (deep link)
 - [ ] Resend: "report ready" email + subscription notices
-- [ ] Resend: email a report/PDF to self or another address
+- [ ] 🔎 Resend: email a report PDF to self or another address (AI report → Share → Send by email). Email built on the server from the stored report, in its language, with the app identity; PDF attached; replies go to the sender; max 10 per person per day (`report_emails`, `drizzle/0003`)
 
 ### Phase 11 — Monetization (RevenueCat)
 - [ ] RevenueCat SDK with Test Store key; identify user with Clerk ID
@@ -160,7 +160,7 @@
 
 ### Phase 12 — Pro features
 - [ ] Statement / complaint draft generation (Gemini, from report + KB)
-- [ ] PDF export (report + evidence list + hashes + timestamps) → native share sheet
+- [ ] 🔎 PDF export (report + evidence list + hashes + timestamps) → native share sheet: AI report → Share → Export PDF. Made on the device (expo-print) with key-moment frames and photos; needs a new dev build (expo-print, expo-sharing, expo-image-manipulator). Not gated to Pro yet (Phase 11)
 
 ### Phase 13 — Fast access to recording (outside the app)
 > Incidents happen without warning. Opening the app → Home → Record → start is too slow, so the user needs a way to start recording directly. Branch: `fast-access-to-recording`.
@@ -252,7 +252,7 @@ Ongoing chat per incident (v2-ready data model), web app, public share links, da
 - **Gemini media:** a signed ImageKit URL lets Gemini fetch the file directly. Fallback: a server-opened Files API resumable session that the client uploads to. Each piece of evidence is sent to Gemini once; the file reference is cached.
 - **Integrity:** client hash at capture; server metadata cross-check; one streaming re-hash in the background, off the critical path.
 - **Inngest:** analysis pipeline, answers → report, delete cascades, PDF generation, emergency-numbers research. Retries + idempotency.
-- **On the phone only:** incident drafts and evidence, the person's emergency numbers (per country), the region cache. Never sent: coordinates, contacts, descriptions.
+- **On the phone only:** incident drafts and evidence, the person's emergency numbers (per country), the region cache. Never sent: coordinates, street address, contacts. The description, city name and evidence are sent only for the incident the person asks to analyse (never in events).
 - **Webhooks:** Clerk, RevenueCat. Quota enforced server-side.
 - **Sentry:** app + API + Inngest. **CodeRabbit:** PR reviews.
 
@@ -296,7 +296,7 @@ Ongoing chat per incident (v2-ready data model), web app, public share links, da
 - [ ] Sentry: org + project slugs (ideally separate app/server DSNs)
 - [x] Clerk: enable Email OTP, Google, Apple
 - [ ] RevenueCat: Test Store products, `pro` entitlement, offering
-- [ ] Resend: verified sending domain
+- [ ] Resend: verified sending domain, then set `RESEND_FROM` (until then only `onboarding@resend.dev` → your Resend account address works). `RESEND_API_KEY` is set
 - [x] GitHub repo
 - [ ] CodeRabbit app installed
 - [ ] Expo account + EAS project ID (needed for push tokens)

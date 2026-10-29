@@ -1,4 +1,5 @@
-// Full-screen viewer for one photo or video of an incident.
+// Full-screen viewer for one photo or video of an incident. `at` (seconds)
+// starts a video at a moment the report points to.
 import { Image } from "expo-image";
 import { useLocalSearchParams } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -17,10 +18,12 @@ export default function EvidenceViewerScreen() {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const { palette } = usePalette();
-  const { id, evidenceId } = useLocalSearchParams<{
+  const { id, evidenceId, at } = useLocalSearchParams<{
     id: string;
     evidenceId: string;
+    at?: string;
   }>();
+  const startAt = Number(at);
   const { incident } = useIncident(id);
   const item = incident?.media.find((e) => e.id === evidenceId) ?? null;
 
@@ -29,7 +32,10 @@ export default function EvidenceViewerScreen() {
       <StatusBar style="light" />
       <EvidenceGate incidentId={id} tone="camera">
         {item?.kind === "video" ? (
-          <VideoPlayback uri={item.uri} />
+          <VideoPlayback
+            uri={item.uri}
+            startAt={Number.isFinite(startAt) && startAt > 0 ? startAt : 0}
+          />
         ) : item ? (
           <Image
             source={{ uri: item.uri }}
@@ -58,8 +64,9 @@ export default function EvidenceViewerScreen() {
   );
 }
 
-function VideoPlayback({ uri }: { uri: string }) {
+function VideoPlayback({ uri, startAt }: { uri: string; startAt: number }) {
   const player = useVideoPlayer({ uri }, (p) => {
+    if (startAt > 0) p.currentTime = startAt;
     p.play();
   });
   return (

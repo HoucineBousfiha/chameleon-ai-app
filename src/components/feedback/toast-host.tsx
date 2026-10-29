@@ -5,13 +5,10 @@ import Animated, { FadeInDown, FadeOutDown } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { FullWindowOverlay } from "react-native-screens";
 
+import { TAB_BAR_HEIGHT } from "@/components/navigation/tab-bar";
 import { AppText } from "@/components/ui/app-text";
 import { hideToast, useCurrentToast, type ToastTone } from "@/lib/toast";
 import { usePalette } from "@/theme/use-palette";
-
-// Space taken by the native tab bar above the bottom safe area, so the toast
-// sits just above it (iOS floating tab bar / Android Material navigation bar).
-const TAB_BAR_HEIGHT = Platform.select({ ios: 62, default: 80 });
 
 const ICONS: Record<ToastTone, SymbolViewProps["name"]> = {
   success: { ios: "checkmark.circle.fill", android: "check_circle" },

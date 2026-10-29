@@ -143,6 +143,18 @@ function RootLayout() {
               {/* An incident's details and evidence: pushed over the tabs. */}
               <Stack.Screen name="incident/[id]/index" />
               <Stack.Screen name="incident/[id]/evidence" />
+              <Stack.Screen name="incident/[id]/report" />
+              {/* Share the report: export as PDF or send by email. */}
+              <Stack.Screen
+                name="incident/[id]/share"
+                options={{
+                  presentation: "formSheet",
+                  sheetAllowedDetents: "fitToContents",
+                  sheetGrabberVisible: true,
+                  sheetCornerRadius: 28,
+                  contentStyle: { backgroundColor: palette.sheet },
+                }}
+              />
               <Stack.Screen
                 name="incident/[id]/media/[evidenceId]"
                 options={{

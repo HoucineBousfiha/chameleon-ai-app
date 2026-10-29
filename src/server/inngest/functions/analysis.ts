@@ -1,34 +1,93 @@
-// The analysis pipeline's entry point. Today it records the request; the
-// upload (Phase 6), the pipeline steps (Phase 7) and Gemini (Phase 8) are
-// added as steps of this same function, so requests made now aren't lost.
+// Steps 4–5 in the background: one run per incident and analysis version
+// (src/server/analysis/pipeline.ts). Retries go step by step; duplicate
+// events and retried runs reuse finished steps, so nothing is uploaded,
+// analysed, stored or (later, Phase 11) counted twice. A run that fails
+// leaves the incident "failed" with a reason, never stuck: the person can
+// start it again. The workflow ends at the report: no guidance is queued.
 
-import { analysisRequested } from "@/server/inngest/analysis-events";
+import { runAnalysisPipeline } from "@/server/analysis/pipeline";
+import { liveDeps } from "@/server/analysis/live";
+import { deleteGeminiFile } from "@/server/gemini";
+import { deleteFolder } from "@/server/imagekit";
+import { drizzleStore } from "@/server/incidents/drizzle-store";
+import { evidenceFolder } from "@/server/incidents/service";
+import {
+  analysisRequested,
+  incidentDeletionRequested,
+} from "@/server/inngest/analysis-events";
 import { inngest } from "@/server/inngest/client";
 
 export const incidentAnalysisRequested = inngest.createFunction(
   {
     id: "incident-analysis-requested",
-    name: "Incident: analysis requested",
+    name: "Incident: analyse and build report",
     triggers: analysisRequested,
-    // One run per person and incident, even if the event id differed.
-    idempotency: 'event.data.userId + "-" + event.data.incidentId',
+    idempotency: "event.data.runKey",
+    // One run at a time per incident.
+    concurrency: { key: "event.data.incidentId", limit: 1 },
+    retries: 3,
+    onFailure: async ({ event, step }) => {
+      const { incidentId, version } = event.data.event.data;
+      if (typeof version !== "number") return;
+      await step.run("mark-failed", async () => {
+        const now = new Date().toISOString();
+        await drizzleStore.updateAnalysis(incidentId, version, {
+          status: "failed",
+          failure: "unknown",
+          completedAt: now,
+        });
+        await drizzleStore.setStatus(
+          incidentId,
+          version,
+          "failed",
+          "unknown",
+          now,
+        );
+      });
+    },
   },
   async ({ event, step, logger }) => {
-    return step.run("record-request", () => {
-      const { userId, incidentId, type, videoCount, photoCount } = event.data;
-      logger.info("Analysis requested", {
-        userId,
-        incidentId,
-        type,
-        videoCount,
-        photoCount,
-        hasVoiceNote: event.data.hasVoiceNote,
-        hasDescription: event.data.hasDescription,
-        hasLocation: event.data.hasLocation,
-      });
-      return { userId, incidentId, status: "requested" as const };
-    });
+    const { userId, incidentId, version } = event.data;
+    // Requests queued before evidence upload existed carry no version:
+    // nothing on the server to analyse. The app sends them again.
+    if (typeof version !== "number") {
+      return { outcome: "skipped", reason: "legacy-request" };
+    }
+    const result = await runAnalysisPipeline(
+      { userId, incidentId, version },
+      (id, fn) => step.run(id, fn) as never,
+      liveDeps(),
+    );
+    logger.info("Incident analysis", { incidentId, version, ...result });
+    return result;
   },
 );
 
-export const analysisFunctions = [incidentAnalysisRequested];
+/** Deletes an incident's server copy: Gemini files, ImageKit folder, rows. */
+export const incidentDeletion = inngest.createFunction(
+  {
+    id: "incident-delete",
+    name: "Incident: delete server copy",
+    triggers: incidentDeletionRequested,
+    idempotency: "event.data.incidentId",
+    concurrency: { key: "event.data.incidentId", limit: 1 },
+  },
+  async ({ event, step }) => {
+    const { userId, incidentId } = event.data;
+    const files = await step.run("list-gemini-files", () =>
+      drizzleStore.geminiFiles({ incidentId }),
+    );
+    await step.run("delete-gemini-files", async () => {
+      for (const name of files) await deleteGeminiFile(name);
+    });
+    await step.run("delete-evidence-files", () =>
+      deleteFolder(evidenceFolder(userId, incidentId)),
+    );
+    const rows = await step.run("delete-rows", () =>
+      drizzleStore.deleteIncidents({ incidentId }),
+    );
+    return { incidentId, rows, geminiFiles: files.length };
+  },
+);
+
+export const analysisFunctions = [incidentAnalysisRequested, incidentDeletion];

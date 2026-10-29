@@ -26,6 +26,8 @@ module.exports = {
         control: token("control"),
         select: token("select"),
         danger: token("danger"),
+        success: token("success"),
+        "success-soft": token("successSoft"),
         scrim: token("scrim"),
       },
       // Font families are picked per script by <AppText>; see src/theme/typography.ts.
