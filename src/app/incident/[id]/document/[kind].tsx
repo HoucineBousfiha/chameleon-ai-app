@@ -1,0 +1,482 @@
+// A prepared document (Step 7): written drafts (statement, timeline,
+// complaint) and checklists (evidence, insurance). Every paragraph shows
+// where it comes from (the evidence, the person, a possible explanation,
+// or uncertain) and can be corrected; missing details are asked, never
+// guessed. "I've reviewed it" / "Confirm checklist" is what completes the
+// action. Export makes a PDF on this device and opens the share sheet only
+// when the person taps it. Nothing is sent or submitted for them.
+import { useAuth } from "@clerk/expo";
+import { router, useLocalSearchParams, useNavigation, usePreventRemove } from "expo-router";
+import { SymbolView } from "expo-symbols";
+import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Alert, Pressable, ScrollView, TextInput, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+import { VerificationBadge } from "@/components/guidance/guidance-parts";
+import { ScreenHeader } from "@/components/navigation/screen-header";
+import { ReportLanguageProvider, StatusPanel } from "@/components/report/report-parts";
+import { EvidenceGate } from "@/components/security/evidence-gate";
+import { AppText } from "@/components/ui/app-text";
+import { CheckIcon } from "@/components/ui/icons";
+import { PrimaryButton } from "@/components/ui/primary-button";
+import { Pulse, Skeleton, SkeletonScreen, SkeletonText } from "@/components/ui/skeleton";
+import { LANGUAGES } from "@/i18n/languages";
+import { useLanguage } from "@/i18n";
+import { prepareDocument, saveDocument, useIncidentDocument } from "@/lib/guidance/api";
+import {
+  CHECKLIST_GROUPS,
+  isDocumentKind,
+  type DocumentContent,
+  type IncidentDocument,
+} from "@/lib/guidance/model";
+import { exportDocumentPdf } from "@/lib/guidance/pdf";
+import { openExternal } from "@/lib/guidance/presentation";
+import { goBack } from "@/lib/navigation";
+import { useIncidentAnalysis } from "@/lib/reports/api";
+import { evidenceName, formatClock, formatDate } from "@/lib/reports/presentation";
+import { Sentry } from "@/lib/sentry";
+import { showToast } from "@/lib/toast";
+import { fontFamily } from "@/theme/typography";
+import { usePalette } from "@/theme/use-palette";
+
+type Edits = {
+  blocks: Record<string, string>;
+  fields: Record<string, string>;
+  items: Record<string, boolean>;
+};
+const EMPTY: Edits = { blocks: {}, fields: {}, items: {} };
+const isDirty = (e: Edits) =>
+  Object.keys(e.blocks).length + Object.keys(e.fields).length + Object.keys(e.items).length > 0;
+
+function DocumentSkeleton() {
+  return (
+    <SkeletonScreen>
+      <View className="mt-2 gap-3">
+        <Skeleton height={26} width="70%" radius={8} />
+        <Skeleton height={56} radius={14} />
+        {Array.from({ length: 4 }, (_, i) => (
+          <View key={i} className="gap-2">
+            <Skeleton height={12} width={90} radius={6} />
+            <SkeletonText lines={3} lineHeight={13} />
+          </View>
+        ))}
+      </View>
+    </SkeletonScreen>
+  );
+}
+
+const BASIS_CLASSES = {
+  observed: { box: "bg-select dark:bg-select-dark", text: "text-electric dark:text-electric-dark" },
+  user_provided: { box: "bg-success-soft dark:bg-success-soft-dark", text: "text-success dark:text-success-dark" },
+  interpretation: { box: "border border-line dark:border-line-dark", text: "text-muted dark:text-muted-dark" },
+  uncertain: { box: "border border-danger dark:border-danger-dark", text: "text-danger dark:text-danger-dark" },
+} as const;
+
+export default function DocumentScreen() {
+  const { t } = useTranslation();
+  const { language, locale } = useLanguage();
+  const { palette } = usePalette();
+  const insets = useSafeAreaInsets();
+  const { getToken } = useAuth();
+  const navigation = useNavigation();
+  const { id, kind: kindParam } = useLocalSearchParams<{ id: string; kind: string }>();
+  const kind = isDocumentKind(kindParam) ? kindParam : "statement";
+  const { state, refresh, replace } = useIncidentDocument(id, kind);
+  const { state: analysis } = useIncidentAnalysis(id);
+  const report = analysis.kind === "loaded" ? analysis.view.report : null;
+  const [edits, setEdits] = useState<Edits>(EMPTY);
+  const [busy, setBusy] = useState<"save" | "review" | "regenerate" | "export" | null>(null);
+
+  // First visit: prepare it (the person tapped "Prepare").
+  const asked = useRef(false);
+  useEffect(() => {
+    if (state.kind !== "missing" || asked.current) return;
+    asked.current = true;
+    void prepareDocument(() => getToken(), id, kind, language).then((doc) => {
+      if (doc) replace(doc);
+      else showToast(t("guidance.documents.saveFailed"), "error");
+      if (doc?.status === "generating") refresh();
+    });
+  }, [getToken, id, kind, language, refresh, replace, state.kind, t]);
+
+  const persist = async (review: boolean): Promise<IncidentDocument | null> => {
+    setBusy(review ? "review" : "save");
+    const saved = await saveDocument(() => getToken(), id, kind, { ...edits, review });
+    setBusy(null);
+    if (!saved) {
+      showToast(t("guidance.documents.saveFailed"), "error");
+      return null;
+    }
+    setEdits(EMPTY);
+    replace(saved);
+    return saved;
+  };
+
+  const dirty = isDirty(edits);
+  // Leaving with unsaved edits is a decision: save or discard.
+  usePreventRemove(dirty && busy === null, ({ data }) => {
+    Alert.alert(t("guidance.documents.leaveTitle"), t("guidance.documents.leaveBody"), [
+      { text: t("common.cancel"), style: "cancel" },
+      {
+        text: t("guidance.documents.leaveDiscard"),
+        style: "destructive",
+        onPress: () => {
+          setEdits(EMPTY);
+          navigation.dispatch(data.action);
+        },
+      },
+      {
+        text: t("guidance.documents.leaveSave"),
+        onPress: async () => {
+          if (await persist(false)) navigation.dispatch(data.action);
+        },
+      },
+    ]);
+  });
+
+
+  const doc = state.kind === "loaded" ? state.document : null;
+  const content: DocumentContent | null = doc?.content ?? null;
+  const checklist = kind === "evidence_checklist" || kind === "insurance_checklist";
+
+  const regenerate = async () => {
+    if (dirty && !(await persist(false))) return;
+    setBusy("regenerate");
+    const next = await prepareDocument(() => getToken(), id, kind, language);
+    setBusy(null);
+    if (!next) {
+      showToast(t("guidance.documents.saveFailed"), "error");
+      return;
+    }
+    replace(next);
+    if (next.status === "generating") {
+      showToast(t("toast.draftRequested"));
+      refresh();
+    }
+  };
+
+  const exportPdf = async () => {
+    if (!content) return;
+    setBusy("export");
+    try {
+      await exportDocumentPdf({ content, report, t, language, incidentId: id, exportedAt: new Date() });
+    } catch (error) {
+      Sentry.captureException(error, { tags: { feature: "document-export" } });
+      showToast(t("guidance.documents.exportFailed"), "error");
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  let body;
+  if (state.kind === "loading" || state.kind === "missing" || doc?.status === "generating") {
+    body = (
+      <>
+        {doc?.status === "generating" ? (
+          <View className="mb-3 mt-2 gap-1">
+            <Pulse active>
+              <AppText weight="semibold" className="text-[16px] text-ink dark:text-ink-dark" style={{ textAlign: "left" }}>
+                {t("guidance.documents.generating")}
+              </AppText>
+            </Pulse>
+            <AppText className="text-[13px] text-muted dark:text-muted-dark" style={{ textAlign: "left" }}>
+              {t("guidance.documents.generatingNote")}
+            </AppText>
+          </View>
+        ) : null}
+        <DocumentSkeleton />
+      </>
+    );
+  } else if (state.kind === "unavailable") {
+    body = (
+      <StatusPanel
+        icon={{ ios: "wifi.exclamationmark", android: "wifi_off" }}
+        title={t("guidance.status.unavailableTitle")}
+        body={t("guidance.status.unavailableBody")}
+        action={{ label: t("guidance.status.retry"), onPress: refresh }}
+      />
+    );
+  } else if (doc?.status === "failed" && !content) {
+    body = (
+      <StatusPanel
+        icon={{ ios: "exclamationmark.triangle", android: "warning" }}
+        tone="danger"
+        title={t("guidance.documents.failedTitle")}
+        detail={t(`guidance.documents.failure.${doc.failure ?? "ai_unavailable"}`)}
+        action={{ label: t("guidance.documents.retry"), onPress: () => void regenerate(), disabled: busy !== null }}
+      />
+    );
+  } else if (doc && content) {
+    const { script, rtl } = LANGUAGES[content.language];
+    const inputStyle = { fontFamily: fontFamily(script, "regular"), textAlign: rtl ? "right" : "left" } as const;
+    const evidence = new Map(report?.evidence.map((e) => [e.evidenceId, e]) ?? []);
+    const claims = new Map(content.claims.map((c) => [c.id, c]));
+    const sources = new Map(content.sources.map((s) => [s.id, s]));
+
+    body = (
+      <ReportLanguageProvider value={content.language}>
+        {doc.status === "failed" ? (
+          <StatusPanel
+            icon={{ ios: "exclamationmark.triangle", android: "warning" }}
+            tone="danger"
+            title={t("guidance.documents.failedTitle")}
+            detail={t(`guidance.documents.failure.${doc.failure ?? "ai_unavailable"}`)}
+          />
+        ) : null}
+        <AppText
+          weight="extrabold"
+          accessibilityRole="header"
+          className="mt-2 text-[24px] leading-[31px] text-ink dark:text-ink-dark"
+          style={{ textAlign: "left" }}
+        >
+          {content.title || t(`guidance.documents.names.${kind}`)}
+        </AppText>
+
+        <View className="mt-3 flex-row items-start gap-2.5 rounded-[14px] border border-line bg-sheet px-3.5 py-3 dark:border-line-dark dark:bg-sheet-dark">
+          <SymbolView name={{ ios: "info.circle", android: "info" }} size={16} tintColor={palette.muted} />
+          <AppText className="flex-1 text-[13px] leading-[19px] text-ink dark:text-ink-dark" style={{ textAlign: "left" }}>
+            {kind === "complaint" ? t("guidance.documents.notOfficial") : t("guidance.documents.fromReport")}
+          </AppText>
+        </View>
+
+        {doc.reviewedAt ? (
+          <AppText className="mt-2 text-[13px] text-success dark:text-success-dark" style={{ textAlign: "left" }}>
+            {checklist
+              ? t("guidance.documents.confirmed", { date: formatDate(doc.reviewedAt, locale) })
+              : t("guidance.documents.reviewed", { date: formatDate(doc.reviewedAt, locale) })}
+          </AppText>
+        ) : null}
+
+        {!checklist && content.sections.length > 0 ? (
+          <AppText className="mt-3 text-[12px] text-muted dark:text-muted-dark" style={{ textAlign: "left" }}>
+            {t("guidance.documents.editHint")}
+          </AppText>
+        ) : null}
+
+        {content.sections.map((section) => (
+          <View key={section.id} className="mt-5 gap-3">
+            <AppText weight="bold" className="text-[17px] text-ink dark:text-ink-dark" style={{ textAlign: "left", writingDirection: rtl ? "rtl" : "ltr" }}>
+              {section.heading}
+            </AppText>
+            {section.blocks.map((block) => {
+              const time = block.at
+                ? block.approximate
+                  ? t("guidance.documents.approximate", { time: formatClock(block.at, locale) })
+                  : formatClock(block.at, locale)
+                : null;
+              return (
+                <View key={block.id} className="gap-1.5">
+                  <View className="flex-row flex-wrap items-center gap-1.5">
+                    {time ? (
+                      <AppText weight="semibold" className="text-[12px] text-electric dark:text-electric-dark">
+                        {time}
+                      </AppText>
+                    ) : null}
+                    <View className={`rounded-full px-2 py-0.5 ${BASIS_CLASSES[block.basis].box}`}>
+                      <AppText weight="semibold" className={`text-[11px] ${BASIS_CLASSES[block.basis].text}`}>
+                        {t(`guidance.documents.basis.${block.basis}`)}
+                      </AppText>
+                    </View>
+                    {block.edited || edits.blocks[block.id] !== undefined ? (
+                      <AppText className="text-[11px] text-muted dark:text-muted-dark">
+                        {t("guidance.documents.edited")}
+                      </AppText>
+                    ) : null}
+                  </View>
+                  <TextInput
+                    accessibilityLabel={section.heading}
+                    multiline
+                    scrollEnabled={false}
+                    value={edits.blocks[block.id] ?? block.text}
+                    onChangeText={(text) =>
+                      setEdits((e) => ({ ...e, blocks: { ...e.blocks, [block.id]: text } }))
+                    }
+                    maxLength={1200}
+                    className="rounded-[12px] border border-line bg-sheet px-3 py-2.5 text-[15px] leading-[22px] text-ink dark:border-line-dark dark:bg-sheet-dark dark:text-ink-dark"
+                    style={inputStyle}
+                  />
+                </View>
+              );
+            })}
+          </View>
+        ))}
+
+        {content.missingFields.length > 0 ? (
+          <View className="mt-6 gap-3 border-t border-line pt-5 dark:border-line-dark">
+            <AppText weight="bold" className="text-[17px] text-ink dark:text-ink-dark" style={{ textAlign: "left" }}>
+              {t("guidance.documents.missingTitle")}
+            </AppText>
+            <AppText className="text-[13px] leading-[19px] text-muted dark:text-muted-dark" style={{ textAlign: "left" }}>
+              {t("guidance.documents.missingNote")}
+            </AppText>
+            {content.missingFields.map((field) => (
+              <View key={field.id} className="gap-1.5">
+                <AppText weight="semibold" className="text-[14px] text-ink dark:text-ink-dark" style={{ textAlign: "left", writingDirection: rtl ? "rtl" : "ltr" }}>
+                  {field.label}
+                </AppText>
+                <TextInput
+                  accessibilityLabel={field.label}
+                  value={edits.fields[field.id] ?? field.answer ?? ""}
+                  onChangeText={(text) =>
+                    setEdits((e) => ({ ...e, fields: { ...e.fields, [field.id]: text } }))
+                  }
+                  placeholder={t("guidance.documents.missingPlaceholder")}
+                  placeholderTextColor={palette.muted}
+                  maxLength={200}
+                  className="h-11 rounded-[12px] border border-line bg-sheet px-3 text-[15px] text-ink dark:border-line-dark dark:bg-sheet-dark dark:text-ink-dark"
+                  style={inputStyle}
+                />
+              </View>
+            ))}
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ busy: busy === "regenerate" }}
+              disabled={busy !== null}
+              onPress={() => void regenerate()}
+              className="h-12 items-center justify-center rounded-full border border-line active:bg-select dark:border-line-dark dark:active:bg-select-dark"
+            >
+              <Pulse active={busy === "regenerate"}>
+                <AppText weight="semibold" className="text-[15px] text-electric dark:text-electric-dark">
+                  {t("guidance.documents.updateDraft")}
+                </AppText>
+              </Pulse>
+            </Pressable>
+          </View>
+        ) : null}
+
+        {CHECKLIST_GROUPS.map((group) => {
+          const items = content.items.filter((i) => i.group === group);
+          if (items.length === 0) return null;
+          return (
+            <View key={group} className="mt-5 gap-2">
+              <AppText weight="bold" className="text-[16px] text-ink dark:text-ink-dark" style={{ textAlign: "left" }}>
+                {t(`guidance.documents.groups.${group}`)}
+              </AppText>
+              {items.map((item) => {
+                const checked = edits.items[item.id] ?? item.checked;
+                const entry = item.evidenceId ? evidence.get(item.evidenceId) : undefined;
+                const claim = item.claimId ? claims.get(item.claimId) : undefined;
+                const source = claim ? sources.get(claim.sourceId) : undefined;
+                return (
+                  <Pressable
+                    key={item.id}
+                    accessibilityRole="checkbox"
+                    accessibilityState={{ checked }}
+                    onPress={() =>
+                      setEdits((e) => {
+                        const next = { ...e.items };
+                        if (!checked === item.checked) delete next[item.id];
+                        else next[item.id] = !checked;
+                        return { ...e, items: next };
+                      })
+                    }
+                    className="flex-row items-start gap-3 rounded-[14px] border border-line bg-sheet px-3.5 py-3 active:bg-select dark:border-line-dark dark:bg-sheet-dark dark:active:bg-select-dark"
+                  >
+                    <View
+                      className={`mt-0.5 h-5 w-5 items-center justify-center rounded-[6px] ${
+                        checked ? "bg-electric dark:bg-electric-dark" : "border border-line dark:border-line-dark"
+                      }`}
+                    >
+                      {checked ? <CheckIcon size={11} color={palette.onElectric} /> : null}
+                    </View>
+                    <View className="flex-1 gap-1">
+                      <AppText className="text-[15px] leading-[21px] text-ink dark:text-ink-dark" style={{ textAlign: "left", writingDirection: entry ? undefined : rtl ? "rtl" : "ltr" }}>
+                        {entry ? evidenceName(t, entry) : item.label}
+                      </AppText>
+                      {claim ? <VerificationBadge status={claim.status} /> : null}
+                      {source ? (
+                        <Pressable accessibilityRole="link" onPress={() => void openExternal(source.url)} className="self-start active:opacity-60">
+                          <AppText weight="semibold" script="latin" className="text-[12px] text-electric dark:text-electric-dark">
+                            {source.domain}
+                          </AppText>
+                        </Pressable>
+                      ) : null}
+                    </View>
+                  </Pressable>
+                );
+              })}
+            </View>
+          );
+        })}
+
+        <View className="mt-8 gap-2">
+          {dirty ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ busy: busy === "save" }}
+              disabled={busy !== null}
+              onPress={async () => {
+                if (await persist(false)) showToast(t("toast.documentSaved"));
+              }}
+              className="h-12 items-center justify-center rounded-full border border-line active:bg-select dark:border-line-dark dark:active:bg-select-dark"
+            >
+              <Pulse active={busy === "save"}>
+                <AppText weight="semibold" className="text-[15px] text-ink dark:text-ink-dark">
+                  {t("guidance.documents.save")}
+                </AppText>
+              </Pulse>
+            </Pressable>
+          ) : null}
+          {!doc.reviewedAt || dirty ? (
+            <PrimaryButton
+              label={checklist ? t("guidance.documents.confirm") : t("guidance.documents.review")}
+              busy={busy === "review"}
+              disabled={busy !== null && busy !== "review"}
+              onPress={async () => {
+                if (await persist(true)) {
+                  showToast(checklist ? t("toast.checklistConfirmed") : t("toast.documentReviewed"));
+                  router.back();
+                }
+              }}
+            />
+          ) : null}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ busy: busy === "export" }}
+            disabled={busy !== null}
+            onPress={() => void exportPdf()}
+            className="h-12 flex-row items-center justify-center gap-2 rounded-full active:bg-select dark:active:bg-select-dark"
+          >
+            <Pulse active={busy === "export"} className="flex-row items-center gap-2">
+              <SymbolView name={{ ios: "square.and.arrow.up", android: "share" }} size={16} tintColor={palette.electric} />
+              <AppText weight="semibold" className="text-[15px] text-electric dark:text-electric-dark">
+                {t("guidance.documents.export")}
+              </AppText>
+            </Pulse>
+          </Pressable>
+          {checklist ? (
+            <Pressable
+              accessibilityRole="button"
+              disabled={busy !== null}
+              onPress={() => void regenerate()}
+              className="h-11 items-center justify-center rounded-full active:bg-select dark:active:bg-select-dark"
+            >
+              <Pulse active={busy === "regenerate"}>
+                <AppText className="text-[14px] text-muted dark:text-muted-dark">{t("guidance.documents.rebuild")}</AppText>
+              </Pulse>
+            </Pressable>
+          ) : null}
+        </View>
+      </ReportLanguageProvider>
+    );
+  }
+
+  return (
+    <View className="flex-1 bg-canvas dark:bg-canvas-dark">
+      <ScreenHeader title={t(`guidance.documents.names.${kind}`)} onBack={goBack} />
+      <EvidenceGate incidentId={id}>
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          showsHorizontalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          automaticallyAdjustKeyboardInsets
+          keyboardDismissMode="interactive"
+          contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 48 + insets.bottom }}
+        >
+          {body}
+        </ScrollView>
+      </EvidenceGate>
+    </View>
+  );
+}

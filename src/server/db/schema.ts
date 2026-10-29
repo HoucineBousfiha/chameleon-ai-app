@@ -4,6 +4,7 @@ import {
   integer,
   jsonb,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   unique,
@@ -12,6 +13,22 @@ import {
 import type { AppLanguage } from "@/i18n/languages";
 import type { EmergencyNumber } from "@/lib/emergency";
 import type { EvidenceKind, IncidentType } from "@/lib/incidents/model";
+import type {
+  ActionProgress,
+  ActionType,
+  Claim,
+  DocumentContent,
+  DocumentKind,
+  DocumentStatus,
+  GuidanceAnswer,
+  GuidanceContent,
+  IncidentDocument,
+  Jurisdiction,
+  PlanFailure,
+  PlanStage,
+  PlanStatus,
+  SourceRecord,
+} from "@/lib/guidance/model";
 import type { RegionSource } from "@/lib/region/resolve";
 import type {
   AnalysisFailure,
@@ -159,6 +176,14 @@ export const incidents = pgTable(
     statusChangedAt: timestamp("status_changed_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
+    /** Latest guidance plan version started (0: none yet). */
+    guidanceVersion: integer("guidance_version").notNull().default(0),
+    guidanceStatus: text("guidance_status").$type<PlanStatus>(),
+    guidanceStage: text("guidance_stage").$type<PlanStage>(),
+    guidanceFailure: text("guidance_failure").$type<PlanFailure>(),
+    guidanceStatusChangedAt: timestamp("guidance_status_changed_at", {
+      withTimezone: true,
+    }),
     ...timestamps,
   },
   (table) => [index("incidents_user_idx").on(table.userId)],
@@ -290,3 +315,109 @@ export const reportEmails = pgTable(
     index("report_emails_user_idx").on(table.userId, table.createdAt),
   ],
 );
+
+/**
+ * One guidance plan (Step 6) per incident and version, built from a report
+ * version. The report is never changed by it. `answers` are the person's
+ * replies to the plan's questions, kept beside the plan.
+ */
+export const guidancePlans = pgTable(
+  "guidance_plans",
+  {
+    /** `<incident id>:<version>`. */
+    id: text("id").primaryKey(),
+    incidentId: text("incident_id")
+      .notNull()
+      .references(() => incidents.id, { onDelete: "cascade" }),
+    version: integer("version").notNull(),
+    reportVersion: integer("report_version").notNull(),
+    language: text("language").$type<AppLanguage>().notNull(),
+    jurisdiction: jsonb("jurisdiction").$type<Jurisdiction>().notNull(),
+    status: text("status").$type<PlanStatus>().notNull(),
+    content: jsonb("content").$type<GuidanceContent>(),
+    answers: jsonb("answers").$type<GuidanceAnswer[]>().notNull().default([]),
+    failure: text("failure").$type<PlanFailure>(),
+    model: text("model"),
+    researchModel: text("research_model"),
+    inputTokens: integer("input_tokens"),
+    outputTokens: integer("output_tokens"),
+    completedAt: timestamp("completed_at", { withTimezone: true }),
+    ...timestamps,
+  },
+  (table) => [
+    unique("guidance_plans_incident_version").on(
+      table.incidentId,
+      table.version,
+    ),
+  ],
+);
+
+export type GuidancePlanRow = typeof guidancePlans.$inferSelect;
+
+/**
+ * Where each action stands, by action type (so it survives a refreshed
+ * plan). `history` keeps every change: nothing is silently rewritten.
+ */
+export const guidanceProgress = pgTable(
+  "guidance_progress",
+  {
+    incidentId: text("incident_id")
+      .notNull()
+      .references(() => incidents.id, { onDelete: "cascade" }),
+    actionType: text("action_type").$type<ActionType>().notNull(),
+    status: text("status").$type<ActionProgress["status"]>().notNull(),
+    markedBy: text("marked_by").$type<ActionProgress["markedBy"]>().notNull(),
+    history: jsonb("history")
+      .$type<ActionProgress["history"]>()
+      .notNull()
+      .default([]),
+    ...timestamps,
+  },
+  (table) => [primaryKey({ columns: [table.incidentId, table.actionType] })],
+);
+
+/**
+ * Researched and checked official information, per country, topic,
+ * incident category and language. Holds nothing about any person: shared
+ * by every incident with the same key, refreshed after 30 days.
+ */
+export const guidanceSources = pgTable("guidance_sources", {
+  /** `<country>:<topic>:<category>:<language>`. */
+  key: text("key").primaryKey(),
+  status: text("status", { enum: ["ready", "failed"] }).notNull(),
+  sources: jsonb("sources").$type<SourceRecord[]>().notNull().default([]),
+  claims: jsonb("claims").$type<Claim[]>().notNull().default([]),
+  model: text("model"),
+  researchedAt: timestamp("researched_at", { withTimezone: true }),
+  attemptedAt: timestamp("attempted_at", { withTimezone: true }).notNull(),
+  ...timestamps,
+});
+
+/**
+ * Documents prepared in the guided actions (Step 7): one per incident and
+ * kind, edited in place. Never sent anywhere by the server.
+ */
+export const incidentDocuments = pgTable(
+  "incident_documents",
+  {
+    /** `<incident id>:<kind>`. */
+    id: text("id").primaryKey(),
+    incidentId: text("incident_id")
+      .notNull()
+      .references(() => incidents.id, { onDelete: "cascade" }),
+    kind: text("kind").$type<DocumentKind>().notNull(),
+    status: text("status").$type<DocumentStatus>().notNull(),
+    /** Bumped by each (re)generation request: the job's idempotency key. */
+    generation: integer("generation").notNull().default(0),
+    content: jsonb("content").$type<DocumentContent>(),
+    failure: text("failure").$type<IncidentDocument["failure"]>(),
+    reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+    model: text("model"),
+    inputTokens: integer("input_tokens"),
+    outputTokens: integer("output_tokens"),
+    ...timestamps,
+  },
+  (table) => [index("incident_documents_incident_idx").on(table.incidentId)],
+);
+
+export type IncidentDocumentRow = typeof incidentDocuments.$inferSelect;

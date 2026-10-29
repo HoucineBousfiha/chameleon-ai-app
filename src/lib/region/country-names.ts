@@ -329,6 +329,13 @@ export function countryName(country: string, language: string): string {
   return names[INDEX[key]];
 }
 
+/** Every country with a name, sorted by its name in `language`. */
+export function countryCodes(language: string): string[] {
+  return Object.keys(NAMES).sort((a, b) =>
+    countryName(a, language).localeCompare(countryName(b, language), language === "ary" ? "ar" : language),
+  );
+}
+
 /** 🇲🇦 from "MA": regional indicator letters, drawn by the system font. */
 export function flagOf(country: string): string {
   return String.fromCodePoint(

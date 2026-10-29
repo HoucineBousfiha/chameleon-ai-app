@@ -1,0 +1,358 @@
+import { SymbolView } from "expo-symbols";
+import { useTranslation } from "react-i18next";
+import { Pressable, TextInput, View } from "react-native";
+
+import { Disclosure } from "@/components/report/disclosure";
+import {
+  ContentText,
+  SourceText,
+} from "@/components/report/report-parts";
+import { AppText } from "@/components/ui/app-text";
+import { ChevronForwardIcon } from "@/components/ui/icons";
+import { Skeleton, SkeletonScreen, SkeletonText } from "@/components/ui/skeleton";
+import { useLanguage } from "@/i18n";
+import type {
+  ActionStatus,
+  Claim,
+  ClaimStatus,
+  GuidanceAction,
+  GuidanceQuestion,
+  SourceRecord,
+} from "@/lib/guidance/model";
+import {
+  ACTION_ICONS,
+  claimTone,
+  openExternal,
+  statusTone,
+} from "@/lib/guidance/presentation";
+import { formatDate } from "@/lib/reports/presentation";
+import { fontFamily } from "@/theme/typography";
+import { usePalette } from "@/theme/use-palette";
+
+// Building blocks of the guidance screens. Labels follow the app language;
+// the plan's own text follows the plan's language (ContentText, inside a
+// ReportLanguageProvider), like the report.
+
+const STATUS_CLASSES = {
+  done: { box: "bg-success-soft dark:bg-success-soft-dark", text: "text-success dark:text-success-dark" },
+  active: { box: "bg-select dark:bg-select-dark", text: "text-electric dark:text-electric-dark" },
+  waiting: { box: "border border-danger dark:border-danger-dark", text: "text-danger dark:text-danger-dark" },
+  muted: { box: "border border-line dark:border-line-dark", text: "text-muted dark:text-muted-dark" },
+} as const;
+
+export function StatusPill({ status }: { status: ActionStatus }) {
+  const { t } = useTranslation();
+  const classes = STATUS_CLASSES[statusTone(status)];
+  return (
+    <View className={`self-start rounded-full px-2.5 py-0.5 ${classes.box}`}>
+      <AppText weight="semibold" className={`text-[12px] ${classes.text}`}>
+        {t(`guidance.statuses.${status}`)}
+      </AppText>
+    </View>
+  );
+}
+
+const CLAIM_ICONS = {
+  verified: { ios: "checkmark.seal.fill", android: "verified" },
+  general: { ios: "info.circle.fill", android: "info" },
+  warning: { ios: "exclamationmark.circle.fill", android: "error" },
+} as const;
+
+export function VerificationBadge({ status }: { status: ClaimStatus }) {
+  const { t } = useTranslation();
+  const { palette } = usePalette();
+  const tone = claimTone(status);
+  const color =
+    tone === "verified" ? palette.success : tone === "general" ? palette.muted : palette.danger;
+  return (
+    <View className="flex-row items-center gap-1.5 self-start">
+      <SymbolView name={CLAIM_ICONS[tone]} size={14} tintColor={color} />
+      <AppText
+        weight="semibold"
+        className={`text-[12px] ${
+          tone === "verified"
+            ? "text-success dark:text-success-dark"
+            : tone === "general"
+              ? "text-muted dark:text-muted-dark"
+              : "text-danger dark:text-danger-dark"
+        }`}
+      >
+        {t(`guidance.verification.${status}`)}
+      </AppText>
+    </View>
+  );
+}
+
+/**
+ * Official information behind an action: what it says, how far it was
+ * checked, the page's own words and a link to it. Claims that couldn't be
+ * checked stay visible, labelled, so nothing is silently presented as fact.
+ */
+export function ClaimList({
+  claims,
+  sources,
+}: {
+  claims: Claim[];
+  sources: SourceRecord[];
+}) {
+  const { t } = useTranslation();
+  const { locale } = useLanguage();
+  const byId = new Map(sources.map((s) => [s.id, s]));
+  // Verified first, then the rest in their order. A statement its own page
+  // doesn't support stays folded away: listed, never shown as guidance.
+  const ordered = [...claims]
+    .filter((c) => c.status !== "could_not_verify")
+    .sort((a, b) => Number(b.status === "verified") - Number(a.status === "verified"));
+  const unsupported = claims.filter((c) => c.status === "could_not_verify");
+  const render = (list: Claim[]) =>
+      list.map((claim) => {
+        const source = byId.get(claim.sourceId);
+        return (
+          <View
+            key={claim.id}
+            className="gap-2 rounded-[14px] border border-line bg-sheet px-3.5 py-3 dark:border-line-dark dark:bg-sheet-dark"
+          >
+            <VerificationBadge status={claim.status} />
+            <ContentText className="text-[15px] leading-[22px] text-ink dark:text-ink-dark">
+              {claim.statement}
+            </ContentText>
+            {claim.status !== "source_unavailable" ? (
+              <View className="gap-1 border-s-2 border-line ps-3 dark:border-line-dark">
+                <AppText
+                  className="text-[12px] text-muted dark:text-muted-dark"
+                  style={{ textAlign: "left" }}
+                >
+                  {t("guidance.action.quote")}
+                </AppText>
+                <SourceText className="text-[13px] leading-[19px] text-muted dark:text-muted-dark">
+                  {`“${claim.quote}”`}
+                </SourceText>
+              </View>
+            ) : null}
+            {source ? (
+              <Pressable
+                accessibilityRole="link"
+                accessibilityLabel={`${t("guidance.action.openSource")}, ${source.domain}`}
+                onPress={() => void openExternal(source.url)}
+                className="flex-row items-center gap-1.5 self-start active:opacity-60"
+              >
+                <AppText
+                  weight="semibold"
+                  script="latin"
+                  className="text-[13px] text-electric dark:text-electric-dark"
+                >
+                  {source.domain}
+                </AppText>
+                <AppText className="text-[12px] text-muted dark:text-muted-dark">
+                  {`· ${t("guidance.action.checked", { date: formatDate(source.retrievedAt, locale) })}`}
+                </AppText>
+              </Pressable>
+            ) : null}
+          </View>
+        );
+      });
+  return (
+    <View className="gap-2.5">
+      {render(ordered)}
+      {unsupported.length > 0 ? (
+        <Disclosure
+          title={t("guidance.verification.could_not_verify")}
+          icon={{ ios: "exclamationmark.circle", android: "error" }}
+          count={unsupported.length}
+        >
+          <View className="gap-2.5 px-3 pb-3">{render(unsupported)}</View>
+        </Disclosure>
+      ) : null}
+    </View>
+  );
+}
+
+/** One action in the plan list. */
+export function ActionRow({
+  action,
+  status,
+  onPress,
+}: {
+  action: GuidanceAction;
+  status: ActionStatus;
+  onPress: () => void;
+}) {
+  const { t } = useTranslation();
+  const { palette } = usePalette();
+  const { rtl } = useLanguage();
+  const done = status === "completed" || status === "not_applicable";
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${action.title}, ${t(`guidance.statuses.${status}`)}`}
+      onPress={onPress}
+      className="flex-row items-center gap-3 rounded-[16px] border border-line bg-sheet px-3.5 py-3 active:bg-select dark:border-line-dark dark:bg-sheet-dark dark:active:bg-select-dark"
+    >
+      <View
+        className={`h-10 w-10 items-center justify-center rounded-full ${
+          done ? "bg-success-soft dark:bg-success-soft-dark" : "bg-select dark:bg-select-dark"
+        }`}
+      >
+        <SymbolView
+          name={done ? { ios: "checkmark", android: "check" } : ACTION_ICONS[action.type]}
+          size={18}
+          tintColor={done ? palette.success : palette.electric}
+        />
+      </View>
+      <View className="flex-1 gap-1">
+        <ContentText
+          weight="semibold"
+          className={`text-[15px] leading-[21px] ${
+            done ? "text-muted dark:text-muted-dark" : "text-ink dark:text-ink-dark"
+          }`}
+        >
+          {action.title}
+        </ContentText>
+        <StatusPill status={status} />
+      </View>
+      <ChevronForwardIcon size={18} color={palette.muted} rtl={rtl} />
+    </Pressable>
+  );
+}
+
+/** The one thing to do next, first on the screen after safety. */
+export function NextActionCard({
+  action,
+  status,
+  onPress,
+}: {
+  action: GuidanceAction;
+  status: ActionStatus;
+  onPress: () => void;
+}) {
+  const { t } = useTranslation();
+  const { palette } = usePalette();
+  const { rtl } = useLanguage();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${t("guidance.next.label")}: ${action.title}`}
+      onPress={onPress}
+      className="mt-4 gap-3 rounded-[20px] bg-electric px-4 py-4 active:opacity-90 dark:bg-electric-dark"
+    >
+      <View className="flex-row items-center gap-2">
+        <SymbolView name={ACTION_ICONS[action.type]} size={18} tintColor={palette.onElectric} />
+        <AppText
+          weight="semibold"
+          className="flex-1 text-[13px] uppercase text-on-electric dark:text-on-electric-dark"
+          style={{ textAlign: "left", letterSpacing: 0.4 }}
+        >
+          {t("guidance.next.label")}
+        </AppText>
+        {status !== "not_started" ? (
+          <View className="rounded-full bg-on-electric/20 px-2.5 py-0.5 dark:bg-on-electric-dark/20">
+            <AppText weight="semibold" className="text-[12px] text-on-electric dark:text-on-electric-dark">
+              {t(`guidance.statuses.${status}`)}
+            </AppText>
+          </View>
+        ) : null}
+      </View>
+      <ContentText
+        weight="semibold"
+        className="text-[20px] leading-[27px] text-on-electric dark:text-on-electric-dark"
+      >
+        {action.title}
+      </ContentText>
+      <ContentText className="text-[15px] leading-[22px] text-on-electric opacity-90 dark:text-on-electric-dark">
+        {action.what}
+      </ContentText>
+      <View className="flex-row items-center gap-1.5 self-end">
+        <ChevronForwardIcon size={18} color={palette.onElectric} rtl={rtl} />
+      </View>
+    </Pressable>
+  );
+}
+
+/** In-app steps done, without implying any official matter is settled. */
+export function ProgressOverview({ done, total }: { done: number; total: number }) {
+  const { t } = useTranslation();
+  const { locale } = useLanguage();
+  const n = new Intl.NumberFormat(locale);
+  return (
+    <View className="mt-4 gap-2">
+      <View className="flex-row gap-1.5">
+        {Array.from({ length: total }, (_, i) => (
+          <View
+            key={i}
+            className={`h-1.5 flex-1 rounded-full ${
+              i < done ? "bg-success dark:bg-success-dark" : "bg-control dark:bg-control-dark"
+            }`}
+          />
+        ))}
+      </View>
+      <AppText
+        weight="semibold"
+        className="text-[13px] text-ink dark:text-ink-dark"
+        style={{ textAlign: "left" }}
+      >
+        {t("guidance.progress", { done: n.format(done), total: n.format(total) })}
+      </AppText>
+      <AppText
+        className="text-[12px] leading-[17px] text-muted dark:text-muted-dark"
+        style={{ textAlign: "left" }}
+      >
+        {t("guidance.progressNote")}
+      </AppText>
+    </View>
+  );
+}
+
+/** The plan's questions: short answers that may change what to do. */
+export function QuestionsCard({
+  questions,
+  values,
+  onChange,
+}: {
+  questions: GuidanceQuestion[];
+  values: Record<string, string>;
+  onChange: (id: string, value: string) => void;
+}) {
+  const { t } = useTranslation();
+  const { palette } = usePalette();
+  const { script, rtl } = useLanguage();
+  return (
+    <View className="gap-3">
+      {questions.map((q) => (
+        <View key={q.id} className="gap-1.5">
+          <ContentText weight="semibold" className="text-[15px] leading-[21px] text-ink dark:text-ink-dark">
+            {q.question}
+          </ContentText>
+          <TextInput
+            accessibilityLabel={q.question}
+            value={values[q.id] ?? ""}
+            onChangeText={(v) => onChange(q.id, v)}
+            placeholder={t("guidance.questions.placeholder")}
+            placeholderTextColor={palette.muted}
+            maxLength={300}
+            className="min-h-[46px] rounded-[12px] border border-line bg-canvas px-3 py-2.5 text-[15px] text-ink dark:border-line-dark dark:bg-canvas-dark dark:text-ink-dark"
+            style={{
+              fontFamily: fontFamily(script, "regular"),
+              textAlign: rtl ? "right" : "left",
+            }}
+          />
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/** The plan while it loads: safety space, next card, rows. */
+export function GuidanceSkeleton() {
+  return (
+    <SkeletonScreen>
+      <View className="mt-2 gap-3">
+        <Skeleton height={44} radius={14} />
+        <Skeleton height={168} radius={20} />
+        <SkeletonText lines={2} lineHeight={13} />
+        {Array.from({ length: 4 }, (_, i) => (
+          <Skeleton key={i} height={68} radius={16} />
+        ))}
+      </View>
+    </SkeletonScreen>
+  );
+}

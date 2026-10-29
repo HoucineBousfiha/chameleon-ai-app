@@ -143,6 +143,17 @@
 - [ ] 🔎 Delete incident → Inngest cascade (Neon + ImageKit folder + Gemini files)
 - [ ] Delete account → full purge: 🔎 Clerk + Neon done (Face ID / passcode confirmation, Inngest job, idempotent, choice to keep or erase incidents on the phone); 🔎 incidents, ImageKit evidence folder and Gemini files now purged too
 
+### Phase 9b — Guidance (Step 6) and guided actions (Step 7)
+> Branch `guidance-and-guided-actions`. Report → "What to do next" → plan. Migration `drizzle/0004_guidance_and_documents.sql` (applied to the dev database).
+- [ ] 🔎 Safety first, on the device, no AI: rules read the report in EN/FR/MSA/Darija (injury, weapon, fire, threat, assault; negations ignored) → calm "is anyone hurt?" check or urgent emergency numbers, outside the evidence lock. The AI can add a signal, never remove one
+- [ ] 🔎 Jurisdiction = the incident's frozen region (never the language or current position); flagged when only a guess; unknown → no procedures and a "Where did it happen?" country picker; a confirmed country is remembered. No Morocco fallback
+- [ ] 🔎 Official sources: generic question per topic and country (no personal data) → OpenAI web search (strict schema) → each claim checked in code: exact passage on the page, official domain of that country (Morocco list + government patterns), numbers present in the passage. Statuses: verified / general / requires confirmation (PDF, conflicting deadlines) / could not verify (folded away) / source unavailable. Pages never reach the AI. Cached 30 days per country, topic, category and language
+- [ ] 🔎 Plan: one text-only Gemini call from the report; fixed action catalog (12 types), priorities, dependencies (cycles removed), alternatives, questions; no digits, links or phone numbers in the AI's own words; Inngest job (idempotent per version, one at a time, stall → retry), previous plan kept on failure
+- [ ] 🔎 Progress per action type with history (survives refreshed plans): done only by a reviewed document, answered questions, or the person's word ("I've done this", labelled as not checked). Answers carry over to the next plan
+- [ ] 🔎 Nearby help: OpenStreetMap (Overpass → Nominatim fallback) or Google Places when `GOOGLE_PLACES_API_KEY` is set; categories limited per action; point rounded to ~100 m, not stored or logged; near me (asked on tap only) / near the incident (on-device location) / somewhere else (geocoded, incident's country first). Straight-line distance only, provider hours never turned into "open now", validated E.164 phones only; Directions/Details open Apple or Google Maps; Call opens the dialer
+- [ ] 🔎 Documents: evidence and insurance checklists (no AI; "required" only from a verified official claim); factual statement, timeline, draft complaint (Gemini, validated: every number must be in the report, "observed" needs a real observation, times from the report's timeline, missing details asked not guessed). Edit, save, review, export PDF to the share sheet; never sent anywhere
+- [ ] Not done: PDF sources can't be read (shown as "requires confirmation"); travel times (no routing provider); map pin picker for a custom place; credits/Pro gating (Phase 11); push when a plan is ready
+
 ### Phase 10 — Notifications (Expo push + Resend)
 - [ ] expo-notifications: permission, token registration → `push_tokens`
 - [ ] Push "Report ready" from the pipeline; tapping it opens the report (deep link)

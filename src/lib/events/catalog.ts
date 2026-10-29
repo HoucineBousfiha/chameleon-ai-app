@@ -37,7 +37,8 @@ const LANGUAGES = ["en", "fr", "ar", "ary"] as const;
 type Language = (typeof LANGUAGES)[number];
 
 // "shortcut": a quick action, widget, control or tile (see fast-access/links.ts).
-const EMERGENCY_SCREENS = ["home", "record", "shortcut"] as const;
+// "guidance": the safety block of an incident's next steps.
+const EMERGENCY_SCREENS = ["home", "record", "shortcut", "guidance"] as const;
 export type EmergencyScreen = (typeof EMERGENCY_SCREENS)[number];
 
 const UNLOCK_RESULTS = [

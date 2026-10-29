@@ -4,8 +4,8 @@
 // polls the server until the report is ready
 // (design/AI-report-enhaced-version.png). Originals are opened from this
 // device. "Update report" (sticky at the bottom) saves the answers to the
-// follow-up questions, then runs the analysis again. Ends at the report:
-// no guidance.
+// follow-up questions, then runs the analysis again. "What to do next"
+// opens the separate guidance (Steps 6–7); the report itself holds none.
 import { router, useLocalSearchParams } from "expo-router";
 import { useAuth } from "@clerk/expo";
 import {
@@ -24,6 +24,7 @@ import {
   AnalyzingView,
   type AnalysisStep,
 } from "@/components/report/analyzing-view";
+import { NextStepsCard } from "@/components/guidance/next-steps-card";
 import { ReportBody } from "@/components/report/report-body";
 import { ReportSkeleton } from "@/components/report/report-skeleton";
 import { StatusPanel } from "@/components/report/report-parts";
@@ -280,6 +281,7 @@ export default function IncidentReportScreen() {
       content = (
         <>
           {banner}
+          {report && !running ? <NextStepsCard incidentId={id} /> : null}
           {report ? (
             <>
               <ReportBody
