@@ -6,10 +6,14 @@ import { useAuth } from "@clerk/expo";
 import { useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { SymbolView } from "expo-symbols";
 import { Alert, Pressable, ScrollView, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AnalyzeButton } from "@/components/incident/analyze-button";
 import { DescriptionField } from "@/components/incident/description-field";
+import { IncidentDetailsSkeleton } from "@/components/incident/details-skeleton";
+import { DevVideoUpload } from "@/components/incident/dev-video-upload";
 import { EvidenceHero } from "@/components/incident/evidence-hero";
 import { LocationRow } from "@/components/incident/location-row";
 import { TypeChips } from "@/components/incident/type-chips";
@@ -17,6 +21,7 @@ import { VoiceNoteField } from "@/components/incident/voice-note-field";
 import { ScreenHeader } from "@/components/navigation/screen-header";
 import { EvidenceGate } from "@/components/security/evidence-gate";
 import { AppText } from "@/components/ui/app-text";
+import { PageSection } from "@/components/ui/page-section";
 import {
   trackIncidentDeleted,
   trackIncidentUpdated,
@@ -32,12 +37,15 @@ import { deleteServerCopy } from "@/lib/reports/api";
 import { Sentry } from "@/lib/sentry";
 import { showToast } from "@/lib/toast";
 import { goBack } from "@/lib/navigation";
+import { usePalette } from "@/theme/use-palette";
 
 export default function IncidentDetailsScreen() {
   const { t } = useTranslation();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { incident, loading } = useIncident(id);
   const { getToken } = useAuth();
+  const insets = useSafeAreaInsets();
+  const { palette } = usePalette();
   const [deleting, setDeleting] = useState(false);
 
   // "Draft saved", once, when leaving after something changed during this
@@ -131,7 +139,9 @@ export default function IncidentDetailsScreen() {
     <View className="flex-1 bg-canvas dark:bg-canvas-dark">
       <ScreenHeader title={t("details.title")} onBack={goBack} />
 
-      {loading || deleting ? null : !incident ? (
+      {deleting ? null : loading ? (
+        <IncidentDetailsSkeleton />
+      ) : !incident ? (
         <View className="flex-1 items-center justify-center px-8">
           <AppText className="text-center text-[16px] text-muted dark:text-muted-dark">
             {t("details.notFound")}
@@ -145,45 +155,78 @@ export default function IncidentDetailsScreen() {
             keyboardShouldPersistTaps="handled"
             automaticallyAdjustKeyboardInsets
             keyboardDismissMode="interactive"
-            contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 48 }}
+            contentContainerStyle={{
+              paddingHorizontal: 16,
+              // Room for the sticky Analyze bar.
+              paddingBottom: 112 + insets.bottom,
+            }}
           >
             <EvidenceHero incidentId={incident.id} media={incident.media} />
+            {__DEV__ ? <DevVideoUpload incidentId={incident.id} /> : null}
 
-            <SectionTitle>{t("details.voice.title")}</SectionTitle>
-            <VoiceNoteField
-              incidentId={incident.id}
-              voiceNote={incident.voiceNote}
-            />
-
-            <SectionTitle>{t("details.description.title")}</SectionTitle>
-            <DescriptionField
-              value={incident.description}
-              onCommit={(description) => commit({ description })}
-            />
-
-            <SectionTitle>{t("details.type.title")}</SectionTitle>
-            <TypeChips
-              value={incident.type}
-              onChange={(type) => void commit({ type })}
-            />
-
-            <View className="mt-5">
-              <LocationRow
-                location={incident.location}
-                occurredAt={incident.occurredAt}
-                onChange={(location) => commit({ location })}
+            {/* The person's own account: speak it or type it, both optional. */}
+            <PageSection
+              title={t("details.context.title")}
+              tag={t("details.context.optional")}
+              note={t("details.context.note")}
+            >
+              <View className="mt-2">
+                <VoiceNoteField
+                  incidentId={incident.id}
+                  voiceNote={incident.voiceNote}
+                />
+              </View>
+              <View
+                className="my-3 flex-row items-center gap-3"
+                accessible={false}
+              >
+                <View className="h-px flex-1 bg-line dark:bg-line-dark" />
+                <AppText className="text-[13px] text-muted dark:text-muted-dark">
+                  {t("details.context.or")}
+                </AppText>
+                <View className="h-px flex-1 bg-line dark:bg-line-dark" />
+              </View>
+              <DescriptionField
+                value={incident.description}
+                onCommit={(description) => commit({ description })}
               />
-            </View>
+            </PageSection>
 
-            <View className="mt-8">
-              <AnalyzeButton incident={incident} />
-            </View>
+            <PageSection
+              title={t("details.type.title")}
+              note={t("details.type.note")}
+            >
+              <View className="mt-2">
+                <TypeChips
+                  value={incident.type}
+                  onChange={(type) => void commit({ type })}
+                />
+              </View>
+            </PageSection>
+
+            <PageSection
+              title={t("details.location.sectionTitle")}
+              note={t("details.location.note")}
+            >
+              <View className="mt-2">
+                <LocationRow
+                  location={incident.location}
+                  occurredAt={incident.occurredAt}
+                  onChange={(location) => commit({ location })}
+                />
+              </View>
+            </PageSection>
 
             <Pressable
               accessibilityRole="button"
               onPress={confirmDelete}
-              className="mt-4 items-center rounded-[16px] py-3.5 active:bg-select dark:active:bg-select-dark"
+              className="mt-8 flex-row items-center justify-center gap-2 rounded-[16px] border border-line py-3.5 active:bg-select dark:border-line-dark dark:active:bg-select-dark"
             >
+              <SymbolView
+                name={{ ios: "trash", android: "delete" }}
+                size={16}
+                tintColor={palette.danger}
+              />
               <AppText
                 weight="semibold"
                 className="text-[16px] text-danger dark:text-danger-dark"
@@ -192,21 +235,15 @@ export default function IncidentDetailsScreen() {
               </AppText>
             </Pressable>
           </ScrollView>
+          {/* The main action stays in reach, like "Update report". */}
+          <View
+            className="absolute inset-x-0 bottom-0 border-t border-line bg-canvas px-4 pt-3 dark:border-line-dark dark:bg-canvas-dark"
+            style={{ paddingBottom: insets.bottom + 8 }}
+          >
+            <AnalyzeButton incident={incident} />
+          </View>
         </EvidenceGate>
       )}
     </View>
-  );
-}
-
-function SectionTitle({ children }: { children: string }) {
-  return (
-    <AppText
-      weight="semibold"
-      accessibilityRole="header"
-      className="mb-2 mt-6 text-[15px] text-ink dark:text-ink-dark"
-      style={{ textAlign: "left" }}
-    >
-      {children}
-    </AppText>
   );
 }

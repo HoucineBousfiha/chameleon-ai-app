@@ -63,7 +63,10 @@ export type PipelineEvent = {
 export type PipelineResult =
   | { outcome: "ready"; completeness: "complete" | "partial" }
   | { outcome: "failed"; failure: AnalysisFailure }
-  | { outcome: "skipped"; reason: "not-found" | "superseded" | "already-finished" };
+  | {
+      outcome: "skipped";
+      reason: "not-found" | "superseded" | "already-finished";
+    };
 
 /** Errors cross Inngest's serialisation as plain objects: match by text. */
 function errorText(error: unknown): string {
@@ -87,7 +90,14 @@ export function issueOf(error: unknown): EvidenceIssue {
 }
 
 /** Model finish reasons that mean the answer is cut short or withheld. */
-const BAD_FINISH = new Set(["MAX_TOKENS", "SAFETY", "RECITATION", "BLOCKLIST", "PROHIBITED_CONTENT", "OTHER"]);
+const BAD_FINISH = new Set([
+  "MAX_TOKENS",
+  "SAFETY",
+  "RECITATION",
+  "BLOCKLIST",
+  "PROHIBITED_CONTENT",
+  "OTHER",
+]);
 
 export async function runAnalysisPipeline(
   event: PipelineEvent,
@@ -100,10 +110,15 @@ export async function runAnalysisPipeline(
   const loaded = await run("load", async () => {
     const incident = await store.getIncident(incidentId);
     // Deleted, or (never expected) not this person's: nothing to do.
-    if (!incident || incident.userId !== userId || incident.status === "deleting") {
+    if (
+      !incident ||
+      incident.userId !== userId ||
+      incident.status === "deleting"
+    ) {
       return { skip: "not-found" as const };
     }
-    if (incident.analysisVersion !== version) return { skip: "superseded" as const };
+    if (incident.analysisVersion !== version)
+      return { skip: "superseded" as const };
     const status = await store.getAnalysisStatus(incidentId, version);
     if (status === "completed" || status === "failed") {
       return { skip: "already-finished" as const };
@@ -194,7 +209,10 @@ export async function runAnalysisPipeline(
   try {
     analysis = await run("analyze", async () => {
       const response = await deps.analyze({
-        systemInstruction: systemInstruction(incident.language, incident.region),
+        systemInstruction: systemInstruction(
+          incident.language,
+          incident.region,
+        ),
         parts: buildContents({
           language: incident.language,
           region: incident.region,
@@ -215,7 +233,9 @@ export async function runAnalysisPipeline(
         }),
       });
       if (response.finishReason && BAD_FINISH.has(response.finishReason)) {
-        throw new Error(`Invalid analysis output: finish ${response.finishReason}`);
+        throw new Error(
+          `Invalid analysis output: finish ${response.finishReason}`,
+        );
       }
       // Invalid output throws here, so Inngest asks the model again.
       const output = validateAnalysis(parseModelJson(response.text), usable, {
@@ -250,7 +270,13 @@ export async function runAnalysisPipeline(
       outputTokens: analysis.usage.outputTokens + transcribeUsage.outputTokens,
       completedAt: now.toISOString(),
     });
-    await store.setStatus(incidentId, version, "ready", null, now.toISOString());
+    await store.setStatus(
+      incidentId,
+      version,
+      "ready",
+      null,
+      now.toISOString(),
+    );
     return content.completeness;
   });
 

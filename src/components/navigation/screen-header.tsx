@@ -1,3 +1,4 @@
+import { SymbolView, type SymbolViewProps } from "expo-symbols";
 import { useTranslation } from "react-i18next";
 import { Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -15,9 +16,16 @@ import { usePalette } from "@/theme/use-palette";
 export function ScreenHeader({
   title,
   onBack,
+  action,
 }: {
   title: string;
   onBack: () => void;
+  /** One icon button at the end of the header (e.g. Share). */
+  action?: {
+    icon: SymbolViewProps["name"];
+    label: string;
+    onPress: () => void;
+  };
 }) {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
@@ -47,6 +55,17 @@ export function ScreenHeader({
       >
         {title}
       </AppText>
+      {action ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={action.label}
+          hitSlop={8}
+          onPress={action.onPress}
+          className="h-11 w-11 items-center justify-center rounded-full active:bg-select dark:active:bg-select-dark"
+        >
+          <SymbolView name={action.icon} size={22} tintColor={palette.ink} />
+        </Pressable>
+      ) : null}
     </View>
   );
 }

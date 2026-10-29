@@ -1,0 +1,356 @@
+// The AI report (Step 5) and the analysis leading to it. With `send=1`
+// (from "Analyze with AI") it uploads the evidence and queues the analysis
+// right away, showing each step (design/ai-analyse-screen-ui.png); then it
+// polls the server until the report is ready
+// (design/AI-report-enhaced-version.png). Originals are opened from this
+// device. "Update report" (sticky at the bottom) saves the answers to the
+// follow-up questions, then runs the analysis again. Ends at the report:
+// no guidance.
+import { router, useLocalSearchParams } from "expo-router";
+import { useAuth } from "@clerk/expo";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import { useTranslation } from "react-i18next";
+import { ScrollView, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+import { ScreenHeader } from "@/components/navigation/screen-header";
+import {
+  AnalyzingView,
+  type AnalysisStep,
+} from "@/components/report/analyzing-view";
+import { ReportBody } from "@/components/report/report-body";
+import { ReportSkeleton } from "@/components/report/report-skeleton";
+import { StatusPanel } from "@/components/report/report-parts";
+import { EvidenceGate } from "@/components/security/evidence-gate";
+import { AppText } from "@/components/ui/app-text";
+import { PrimaryButton } from "@/components/ui/primary-button";
+import { useLanguage } from "@/i18n";
+import type { AnalysisProgress } from "@/lib/incidents/analysis";
+import { useIncident } from "@/lib/incidents/repository";
+import { useSendAnalysis } from "@/lib/incidents/use-send-analysis";
+import { goBack } from "@/lib/navigation";
+import { saveAnswers, useIncidentAnalysis } from "@/lib/reports/api";
+import type { FollowUpAnswer } from "@/lib/reports/model";
+import { showToast } from "@/lib/toast";
+
+type Stage = "upload" | "verify" | "analyze";
+
+const answersByQuestion = (answers: FollowUpAnswer[]) =>
+  Object.fromEntries(answers.map((a) => [a.questionId, a.answer]));
+const ORDER: Stage[] = ["upload", "verify", "analyze"];
+
+function stageOf(progress: AnalysisProgress | null): Stage {
+  if (
+    !progress ||
+    progress.phase === "preparing" ||
+    progress.phase === "uploading"
+  ) {
+    return "upload";
+  }
+  return progress.phase === "verifying" ? "verify" : "analyze";
+}
+
+export default function IncidentReportScreen() {
+  const { t } = useTranslation();
+  const { locale } = useLanguage();
+  const { id, send: sendParam } = useLocalSearchParams<{
+    id: string;
+    send?: string;
+  }>();
+  const { incident } = useIncident(id);
+  const { state, refresh } = useIncidentAnalysis(id);
+  const { send, busy, progress } = useSendAnalysis();
+  const [awaitingVersion, setAwaitingVersion] = useState<number | null>(null);
+  const insets = useSafeAreaInsets();
+  const { getToken } = useAuth();
+  const [savingAnswers, setSavingAnswers] = useState(false);
+  // Answers being typed, for one report version (a new version starts from
+  // what was saved with it).
+  const [typed, setTyped] = useState<{
+    version: number;
+    values: Record<string, string>;
+  } | null>(null);
+
+  // First send, retry or update: uploads what's missing, then queues.
+  const resend = useCallback(
+    async (successMessage?: string) => {
+      if (!incident) return;
+      const { result, version } = await send(incident, successMessage);
+      if (result === "requested") {
+        // Keep showing the analysis until the server reports this run:
+        // what's on screen was fetched before the upload, and would flash.
+        setAwaitingVersion(version);
+        refresh();
+      }
+      if (result === "signed-out") router.push("/sign-in");
+    },
+    [incident, refresh, send],
+  );
+
+  // Opened from "Analyze with AI": start once, and drop the flag so going
+  // back and forth doesn't send again. No cleanup cancels it: dropping the
+  // flag re-runs this effect, and a cleanup here used to cancel the send
+  // it had just scheduled (leaving "Not sent yet" and a second tap).
+  const autoSent = useRef(false);
+  useEffect(() => {
+    if (sendParam !== "1" || autoSent.current || !incident) return;
+    autoSent.current = true;
+    router.setParams({ send: undefined });
+    queueMicrotask(() => void resend());
+  }, [incident, resend, sendParam]);
+
+  const steps = (current: Stage, detail?: string | null): AnalysisStep[] =>
+    ORDER.map((stage) => {
+      const position = ORDER.indexOf(stage) - ORDER.indexOf(current);
+      return {
+        key: stage,
+        label: t(`report.analyzing.steps.${stage}`),
+        state: position < 0 ? "done" : position === 0 ? "active" : "pending",
+        detail: position === 0 ? detail : null,
+      };
+    });
+
+  const retry = (label: string) =>
+    incident
+      ? { label, onPress: () => void resend(), disabled: busy }
+      : undefined;
+
+  let content: ReactNode = null;
+  let footer: ReactNode = null;
+  // Share once there's a report to share (and the draft is on this device).
+  const shareable =
+    !busy && !!incident && state.kind === "loaded" && !!state.view.report;
+  let analyzing = false;
+  // Just queued, and the screen hasn't heard back about that run yet.
+  const awaiting =
+    awaitingVersion !== null &&
+    state.kind !== "signed-out" &&
+    !(state.kind === "loaded" && state.view.version >= awaitingVersion);
+  const hasReport = state.kind === "loaded" && !!state.view.report;
+  if (busy || (awaiting && !hasReport)) {
+    analyzing = true;
+    const stage = busy ? stageOf(progress) : "analyze";
+    const detail =
+      stage === "upload" && progress && progress.filesTotal > 0
+        ? t("report.analyzing.uploadDetail", {
+            done: Math.min(progress.filesDone + 1, progress.filesTotal),
+            total: progress.filesTotal,
+            percent: new Intl.NumberFormat(locale, {
+              style: "percent",
+              maximumFractionDigits: 0,
+            }).format(progress.fraction),
+          })
+        : null;
+    content = (
+      <AnalyzingView
+        steps={steps(stage, busy ? detail : t("report.analyzing.queued"))}
+      />
+    );
+  } else if (state.kind === "loading") {
+    content = <ReportSkeleton />;
+  } else if (state.kind === "signed-out") {
+    content = (
+      <StatusPanel
+        icon={{ ios: "person.crop.circle", android: "account_circle" }}
+        title={t("report.status.signedOutTitle")}
+        body={t("report.status.signedOutBody")}
+        action={{
+          label: t("report.status.signIn"),
+          onPress: () =>
+            router.push({ pathname: "/sign-in", params: { reason: "report" } }),
+        }}
+      />
+    );
+  } else if (state.kind === "unavailable") {
+    content = (
+      <StatusPanel
+        icon={{ ios: "wifi.exclamationmark", android: "wifi_off" }}
+        title={t("report.status.unavailableTitle")}
+        body={t("report.status.unavailableBody")}
+        action={{ label: t("report.status.retry"), onPress: refresh }}
+      />
+    );
+  } else if (state.kind === "not-sent") {
+    content = (
+      <StatusPanel
+        icon={{ ios: "icloud.and.arrow.up", android: "cloud_upload" }}
+        title={t("report.status.notSentTitle")}
+        body={t("report.status.notSentBody")}
+        action={retry(t("report.status.send"))}
+      />
+    );
+  } else {
+    const { view } = state;
+    const running =
+      ((view.status === "queued" || view.status === "processing") &&
+        !view.stalled) ||
+      awaiting;
+    const failed = view.status === "failed" || view.stalled;
+
+    if (running && !view.report) {
+      analyzing = true;
+      content = (
+        <AnalyzingView
+          steps={steps(
+            "analyze",
+            view.status === "queued" ? t("report.analyzing.queued") : null,
+          )}
+          note={t("report.analyzing.leave")}
+        />
+      );
+    } else {
+      let banner: ReactNode = null;
+      if (running) {
+        banner = (
+          <StatusPanel
+            icon={{ ios: "sparkles", android: "auto_awesome" }}
+            busy
+            title={t("report.status.updating")}
+            body={t("report.analyzing.leave")}
+          />
+        );
+      } else if (failed) {
+        banner = (
+          <StatusPanel
+            icon={{ ios: "exclamationmark.triangle", android: "warning" }}
+            tone="danger"
+            title={t("report.status.failedTitle")}
+            detail={t(`report.status.failure.${view.failure ?? "unknown"}`)}
+            body={t("report.status.failedBody")}
+            action={retry(t("report.status.retry"))}
+          />
+        );
+      } else if (!view.report) {
+        // Files uploaded, but the analysis was never queued.
+        banner = (
+          <StatusPanel
+            icon={{ ios: "icloud.and.arrow.up", android: "cloud_upload" }}
+            title={t("report.status.notSentTitle")}
+            body={t("report.status.notSentBody")}
+            action={retry(t("report.status.send"))}
+          />
+        );
+      }
+
+      const report = view.report;
+      const saved = answersByQuestion(view.answers);
+      const drafts =
+        report && typed?.version === report.version ? typed.values : saved;
+
+      if (report && !running && !failed && incident) {
+        const update = async () => {
+          // Answers first, as the person's own information; then the run.
+          const changed = report.followUpQuestions.some(
+            (q) => (drafts[q.id] ?? "").trim() !== (saved[q.id] ?? ""),
+          );
+          if (changed) {
+            setSavingAnswers(true);
+            const result = await saveAnswers(
+              () => getToken(),
+              incident.id,
+              report.version,
+              report.followUpQuestions.map((q) => ({
+                questionId: q.id,
+                answer: drafts[q.id] ?? "",
+              })),
+            );
+            setSavingAnswers(false);
+            if (!result) {
+              showToast(t("report.questions.saveFailed"), "error");
+              return;
+            }
+          }
+          await resend(t("toast.reportUpdating"));
+        };
+        footer = (
+          <PrimaryButton
+            label={t("report.update")}
+            onPress={() => void update()}
+            busy={busy || savingAnswers}
+          />
+        );
+      }
+
+      content = (
+        <>
+          {banner}
+          {report ? (
+            <>
+              <ReportBody
+                incident={incident}
+                report={report}
+                drafts={drafts}
+                onDraftChange={(questionId, answer) =>
+                  setTyped({
+                    version: report.version,
+                    values: { ...drafts, [questionId]: answer },
+                  })
+                }
+              />
+              <AppText className="mt-8 text-center text-[12px] leading-[18px] text-muted dark:text-muted-dark">
+                {t("report.disclaimer")}
+              </AppText>
+              {footer ? (
+                <AppText className="mt-2 text-center text-[12px] leading-[18px] text-muted dark:text-muted-dark">
+                  {t("report.updateHint")}
+                </AppText>
+              ) : null}
+            </>
+          ) : null}
+        </>
+      );
+    }
+  }
+
+  return (
+    <View className="flex-1 bg-canvas dark:bg-canvas-dark">
+      <ScreenHeader
+        title={analyzing ? "" : t("report.title")}
+        onBack={goBack}
+        action={
+          shareable
+            ? {
+                icon: { ios: "square.and.arrow.up", android: "share" },
+                label: t("report.share.button"),
+                onPress: () =>
+                  router.push({
+                    pathname: "/incident/[id]/share",
+                    params: { id },
+                  }),
+              }
+            : undefined
+        }
+      />
+      <EvidenceGate incidentId={id}>
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          showsHorizontalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          automaticallyAdjustKeyboardInsets
+          keyboardDismissMode="interactive"
+          contentContainerStyle={{
+            paddingHorizontal: 16,
+            // Room for the sticky button when it's there.
+            paddingBottom: footer ? 120 + insets.bottom : 48,
+          }}
+        >
+          {content}
+        </ScrollView>
+        {footer ? (
+          <View
+            className="absolute inset-x-0 bottom-0 border-t border-line bg-canvas px-4 pt-3 dark:border-line-dark dark:bg-canvas-dark"
+            style={{ paddingBottom: insets.bottom + 8 }}
+          >
+            {footer}
+          </View>
+        ) : null}
+      </EvidenceGate>
+    </View>
+  );
+}

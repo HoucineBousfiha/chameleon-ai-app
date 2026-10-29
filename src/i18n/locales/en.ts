@@ -8,6 +8,7 @@ export const en = {
     a11yLabel: "Chameleon AI, Incident Guide",
   },
   common: {
+    loading: "Loading",
     cancel: "Cancel",
     delete: "Delete",
     openSettings: "Open Settings",
@@ -27,7 +28,7 @@ export const en = {
       title: "Capture the moment",
       body: "Record what’s happening in one tap: video, photo, voice or text.",
       offline: "Works offline, no account needed",
-      private: "Saved privately on your phone",
+      private: "Saved privately on your device",
       proof: "Timestamped and fingerprinted as evidence",
     },
     guide: {
@@ -53,7 +54,7 @@ export const en = {
     viewAll: "View all",
     lastTitle: "Your last incident",
     recentTitle: "Your recent incidents",
-    privacy: "Saved privately on your phone · Works offline",
+    privacy: "Saved privately on your device · Works offline",
   },
   incident: {
     types: {
@@ -75,7 +76,7 @@ export const en = {
     elapsedOf: "Recording, {{time}} of {{max}}",
     limitReached:
       "Clip limit ({{limit}}) reached. It’s saved: tap record to keep filming.",
-    lowStorage: "Your phone is almost full. Recording may stop early.",
+    lowStorage: "Your device is almost full. Recording may stop early.",
     zoomReset: "Reset zoom",
     doneA11y: "Done, {{count}} saved",
     tips: {
@@ -105,7 +106,7 @@ export const en = {
     noSound: "No sound",
     permissionTitle: "Allow camera access",
     permissionBody:
-      "To record an incident, Chameleon AI needs your camera, and your microphone for sound. Everything stays on your phone.",
+      "To record an incident, Chameleon AI needs your camera, and your microphone for sound. Everything stays on your device.",
     permissionAllow: "Continue",
     permissionDeniedTitle: "Camera access is off",
     permissionDeniedBody:
@@ -113,7 +114,18 @@ export const en = {
     openSettings: "Open Settings",
   },
   details: {
+    context: {
+      title: "Add context",
+      optional: "Optional",
+      note: "Record a voice note or type what happened. It helps the AI understand your evidence.",
+      or: "or",
+    },
     title: "Add details",
+    dev: {
+      uploadVideo: "Upload video (dev)",
+      added: "Video added",
+      unsupported: "Pick an MP4 or MOV video.",
+    },
     notFound: "This incident no longer exists.",
     media: {
       play: "Play video",
@@ -123,7 +135,6 @@ export const en = {
       position: "{{current}} of {{total}}",
     },
     voice: {
-      title: "Add a voice note",
       record: "Record a voice note",
       hint: "Tap to record, up to 2 minutes",
       stop: "Stop recording",
@@ -131,7 +142,7 @@ export const en = {
       pause: "Pause",
       remove: "Delete voice note",
       removeTitle: "Delete this voice note?",
-      removeBody: "It will be removed from this phone.",
+      removeBody: "It will be removed from this device.",
       recording: "Recording, {{time}}",
       permissionTitle: "Microphone access is off",
       permissionBody:
@@ -139,15 +150,17 @@ export const en = {
       saveFailed: "Couldn’t save the voice note. Please try again.",
     },
     description: {
-      title: "Or type a short description",
       placeholder: "What happened? Who was involved?",
       label: "Description",
       counter: "{{count}}/{{max}}",
     },
     type: {
+      note: "Your choice is a hint: the AI may suggest another type.",
       title: "Incident type",
     },
     location: {
+      sectionTitle: "Where it happened",
+      note: "Only the city name is sent for analysis, never your exact position.",
       title: "Location",
       automatic: "(automatic)",
       add: "Add where it happened",
@@ -165,10 +178,10 @@ export const en = {
     remove: {
       button: "Delete draft",
       title: "Delete this draft?",
-      body: "Its videos, photos and voice note will be removed from this phone. This can’t be undone.",
+      body: "Its videos, photos and voice note will be removed from this device. This can’t be undone.",
       failed: "Couldn’t delete the draft. Please try again.",
       bodyUploaded:
-        "Its videos, photos and voice note will be removed from this phone and from our servers. This can’t be undone.",
+        "Its videos, photos and voice note will be removed from this device and from our servers. This can’t be undone.",
       serverFailed:
         "Couldn’t delete the copy on our servers. Check your connection and try again.",
     },
@@ -181,7 +194,7 @@ export const en = {
     add: "Add photos or videos",
     empty: "No photos or videos yet.",
     removeTitle: "Delete this item?",
-    removeBody: "It will be removed from this phone. This can’t be undone.",
+    removeBody: "It will be removed from this device. This can’t be undone.",
   },
   viewer: {
     close: "Close",
@@ -194,6 +207,10 @@ export const en = {
     prompt: "Unlock your incident evidence",
   },
   auth: {
+    reportNotice: {
+      title: "Sign in to see this report",
+      body: "Reports are saved with your account, not on this device. Your incident and evidence are still here.",
+    },
     legal:
       "By continuing, you agree to our\n<terms>Terms of Service</terms> and <privacy>Privacy Policy</privacy>.",
     title: "Sign in to continue",
@@ -230,21 +247,62 @@ export const en = {
     requested: "Analysis requested",
     failed: "Couldn’t send your request. Check your connection and try again.",
     needsEvidence: "Add a photo, video or voice note first.",
-    preparing: "Preparing…",
-    uploading: "Uploading {{done}} of {{total}} · {{percent}}",
     viewReport: "View report",
   },
   report: {
-    title: "Incident report",
+    share: {
+      needsUpdate: "Update the app to export PDFs.",
+      button: "Share report",
+      title: "Share report",
+      subtitle: "A PDF of the full report, organised and easy to read.",
+      export: "Export PDF",
+      exportHint: "Save it, or share it to any app.",
+      email: "Send by email",
+      emailHint: "We’ll email the PDF with a short summary.",
+      toMe: "To me",
+      toOther: "To someone else",
+      emailLabel: "Email address",
+      emailPlaceholder: "name@example.com",
+      send: "Send report",
+      preparing: "Preparing the PDF…",
+      sending: "Sending…",
+      sent: "Report sent to {{email}}",
+      pdfFailed: "Couldn’t create the PDF. Please try again.",
+      emailFailed: "Couldn’t send the email. Please try again.",
+      rateLimited: "You’ve sent many reports today. Try again tomorrow.",
+      invalidEmail: "Enter a valid email address.",
+      noAccountEmail:
+        "Your account has no verified email address. Choose “To someone else”.",
+      privacy:
+        "They’ll see the full report, and your email address so they can reply.",
+    },
+    title: "AI report",
+    complete: "Analysis complete",
+    observedFacts: "Observed facts",
+    analyzing: {
+      title: "AI is analyzing your incident",
+      subtitle: "This may take a few moments.",
+      steps: {
+        upload: "Uploading evidence",
+        verify: "Verifying files",
+        analyze: "Analyzing",
+      },
+      inProgress: "In progress…",
+      uploadDetail: "{{done}} of {{total}} · {{percent}}",
+      queued: "Starting soon…",
+      leave: "You can leave this screen: the analysis continues.",
+      state: { done: "done", active: "in progress", pending: "waiting" },
+    },
+    notLegal: "AI observations, not a legal determination.",
+    viewClip: "View clip",
+    viewPhoto: "View photo",
+    unclear: { title: "What’s still unclear" },
+    details: { title: "More details" },
     loading: "Loading the report",
     status: {
-      queued: "Waiting to start…",
-      processing: "Analyzing your evidence…",
-      processingBody:
-        "This usually takes a minute or two. You can leave this screen: the analysis continues.",
       updating: "Updating the report with your latest information…",
       failedTitle: "The analysis didn’t finish",
-      failedBody: "Your evidence is safe on this phone. You can try again.",
+      failedBody: "Your evidence is safe on this device. You can try again.",
       failure: {
         evidence_unavailable: "None of the evidence could be processed.",
         ai_unavailable: "The AI service didn’t respond.",
@@ -266,8 +324,9 @@ export const en = {
       partial:
         "Some evidence couldn’t be analyzed. This report is based on the rest.",
     },
-    summary: "Summary",
+    summary: "What we found",
     category: {
+      why: "Why this category",
       title: "Incident category",
       unknown: "Not clear from the evidence",
       yourChoice: "You chose: {{type}}",
@@ -286,8 +345,8 @@ export const en = {
     },
     region: {
       label: "Region",
-      unknown: "Unknown: no local context assumed",
-      uncertain: "{{country}} (not confirmed)",
+      unknownShort: "Unknown",
+      notConfirmed: "Region (not confirmed)",
     },
     generated: "Generated {{date}}",
     keyMoments: "Key moments",
@@ -298,7 +357,7 @@ export const en = {
         photo: "Photo {{index}} taken",
         voice: "Voice note recorded",
       },
-      note: "Times come from your phone’s clock. Times inside recordings are approximate.",
+      note: "Times come from your device’s clock. Times inside recordings are approximate.",
     },
     findings: {
       visual: "What can be seen",
@@ -351,10 +410,9 @@ export const en = {
     missing: "Missing information",
     limitations: "Uncertainties and limitations",
     questions: {
-      title: "Questions to complete the report",
-      hint: "Optional. Your answers are kept as your own information, separate from the analysis.",
-      placeholder: "Your answer",
-      save: "Save answers",
+      title: "Complete your report",
+      hint: "Optional. Your answers are kept as your own information, separate from the analysis, and used when you update the report.",
+      placeholder: "Your answer (optional)",
       saveFailed: "Couldn’t save your answers. Please try again.",
     },
     update: "Update report",
@@ -363,6 +421,30 @@ export const en = {
     disclaimer:
       "This report describes what the evidence shows. It doesn’t decide who is at fault and isn’t legal advice.",
   },
+  pdf: {
+    title: "AI incident report",
+    reference: "Reference",
+    version: "Version {{n}}",
+    occurred: "Occurred",
+    place: "Place",
+    notGiven: "Not given",
+    analyzed: "Analyzed",
+    language: "Report language",
+    time: "Time",
+    speaker: "Speaker",
+    speech: "Speech",
+    exported: "Exported {{date}}",
+    integrity: {
+      title: "Evidence and integrity",
+      note: "Each file’s SHA-256 fingerprint was taken on the device when it was recorded. Anyone can recompute it from the original file to check it hasn’t been changed.",
+      item: "Item",
+      captured: "Captured",
+      duration: "Length",
+      size: "Size",
+      status: "Analysis",
+      fingerprint: "SHA-256 fingerprint",
+    },
+  },
   account: {
     title: "Account",
     signIn: "Sign in",
@@ -370,7 +452,7 @@ export const en = {
       "Needed to analyze incidents. Recording never needs an account.",
     signOut: "Sign out",
     signOutTitle: "Sign out?",
-    signOutBody: "Your incidents stay on this phone.",
+    signOutBody: "Your incidents stay on this device.",
   },
   profile: {
     title: "Profile",
@@ -389,9 +471,9 @@ export const en = {
       pointServer:
         "Everything we store about you on our servers is permanently deleted.",
       pointFinal: "This can’t be undone.",
-      eraseToggle: "Also erase the incidents on this phone",
+      eraseToggle: "Also erase the incidents on this device",
       eraseHint:
-        "If off, they stay on this phone and keep working without an account.",
+        "If off, they stay on this device and keep working without an account.",
       slideLabel: "Delete account",
       slideHint: "Slide to delete",
       slideA11yHint: "Double-tap to delete your account",
@@ -405,7 +487,6 @@ export const en = {
     draftDeleted: "Draft deleted",
     evidenceDeleted: "Deleted",
     voiceDeleted: "Voice note deleted",
-    answersSaved: "Answers saved",
     reportUpdating: "Updating your report",
   },
   tabs: {
@@ -434,13 +515,13 @@ export const en = {
   emergencyNumbers: {
     chooseContact: "Choose from contacts",
     chooseContactHint:
-      "Opens your phone’s contacts. Only the contact you pick is used.",
+      "Opens your device’s contacts. Only the contact you pick is used.",
     chooseNumberTitle: "Which number for {{name}}?",
     contactNoNumber: "This contact has no phone number.",
     contactsUnavailable: "Couldn’t open your contacts. Try again.",
     contactsBlockedTitle: "Allow access to contacts",
     contactsBlockedBody:
-      "To pick a contact, allow Chameleon AI to read your contacts in Settings. Only the contact you pick is saved, on this phone.",
+      "To pick a contact, allow Chameleon AI to read your contacts in Settings. Only the contact you pick is saved, on this device.",
     section: "Emergency",
     title: "Emergency numbers",
     intro:
@@ -499,9 +580,9 @@ export const en = {
     unknown: "Not detected",
     basedOn: {
       gps: "Based on your location.",
-      timeZone: "Based on your phone’s time zone.",
+      timeZone: "Based on your device’s time zone.",
       ip: "Based on your internet connection.",
-      locale: "Based on your phone’s region setting.",
+      locale: "Based on your device’s region setting.",
     },
     usage: "It sets the emergency numbers shown in the app.",
     unknownHint:

@@ -318,6 +318,10 @@ export function CameraCapture({
         mode={mode === "video" ? "video" : "picture"}
         facing={facing}
         videoQuality="720p"
+        // Stabilization crops the frame when recording starts (iOS turns it
+        // on at that moment), so the view jumped closer and shifted. Evidence
+        // must record exactly what the viewfinder shows.
+        videoStabilizationMode="off"
         mute={!hasMicrophone}
         zoom={zoom}
         enableTorch={mode === "video" && light}

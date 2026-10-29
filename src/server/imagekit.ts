@@ -3,7 +3,8 @@
 //
 // Checked against the live account (spike): a V2 upload with a server-signed
 // JWT stores the file private and untransformed; an unsigned URL answers 403;
-// a signed URL returns the original bytes. The JWT pins every upload field
+// a signed URL with orig-true returns the original bytes (without it,
+// photos and videos come back re-encoded). The JWT pins every upload field
 // (folder, file name, privacy), so a phone can't write anywhere else.
 
 import { serverEnv } from "@/server/env";
@@ -20,7 +21,10 @@ function base64url(bytes: Uint8Array | string) {
   const data = typeof bytes === "string" ? encoder.encode(bytes) : bytes;
   let binary = "";
   data.forEach((b) => (binary += String.fromCharCode(b)));
-  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  return btoa(binary)
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/, "");
 }
 
 async function hmac(
@@ -123,14 +127,17 @@ export async function fileDetails(fileId: string): Promise<StoredFile | null> {
   };
 }
 
-/** A short-lived URL to the original of a private file. */
+/** A short-lived URL to the untouched original of a private file. */
 export async function signedFileUrl(
   filePath: string,
   ttlSeconds = 600,
   now: Date = new Date(),
 ) {
   const expires = Math.floor(now.getTime() / 1000) + ttlSeconds;
-  const path = filePath.replace(/^\/+/, "");
+  // orig-true: the stored bytes as uploaded. Without it ImageKit serves an
+  // optimised copy of photos and videos (re-encoded, smaller), which fails
+  // the capture fingerprint check and isn't the evidence.
+  const path = `tr:orig-true/${filePath.replace(/^\/+/, "")}`;
   const signature = hex(
     await hmac("SHA-1", serverEnv("IMAGEKIT_PRIVATE_KEY"), `${path}${expires}`),
   );

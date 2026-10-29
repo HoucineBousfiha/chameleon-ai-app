@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Pressable, View } from "react-native";
 
 import { AppText } from "@/components/ui/app-text";
+import { Skeleton } from "@/components/ui/skeleton";
 import { ChevronForwardIcon } from "@/components/ui/icons";
 import { useLanguage } from "@/i18n";
 import {
@@ -77,5 +78,19 @@ export function IncidentRow({ incident }: { incident: IncidentSummary }) {
       </View>
       <ChevronForwardIcon size={16} color={palette.muted} rtl={rtl} />
     </Pressable>
+  );
+}
+
+/** IncidentRow's shape while the list loads: same height, tile and pill. */
+export function IncidentRowSkeleton() {
+  return (
+    <View className="flex-row items-center gap-3 rounded-[16px] border border-line bg-sheet p-3 dark:border-line-dark dark:bg-sheet-dark">
+      <Skeleton width={44} height={44} radius={12} />
+      <View className="flex-1 gap-2">
+        <Skeleton width="55%" height={14} radius={7} />
+        <Skeleton width="75%" height={11} radius={6} />
+      </View>
+      <Skeleton width={64} height={22} radius={11} />
+    </View>
   );
 }

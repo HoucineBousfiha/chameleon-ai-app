@@ -80,7 +80,10 @@ export interface IncidentStore {
   getIncident(id: string): Promise<StoredIncident | null>;
   /** Inserts unless the id exists; returns the stored row either way. */
   createIncident(
-    incident: Omit<StoredIncident, "statusChangedAt" | "analysisVersion" | "failure">,
+    incident: Omit<
+      StoredIncident,
+      "statusChangedAt" | "analysisVersion" | "failure"
+    >,
   ): Promise<StoredIncident>;
   /** The person's own fields and the report language. Never the region. */
   updateIncidentDetails(
@@ -103,7 +106,11 @@ export interface IncidentStore {
    * after `staleBefore`. Atomic: two requests at once start one. Returns the
    * new version, or null if one is already running.
    */
-  beginAnalysis(incidentId: string, staleBefore: string, now: string): Promise<number | null>;
+  beginAnalysis(
+    incidentId: string,
+    staleBefore: string,
+    now: string,
+  ): Promise<number | null>;
   /** Only applies while `version` is the incident's latest. */
   setStatus(
     incidentId: string,
@@ -116,7 +123,11 @@ export interface IncidentStore {
     incidentId: string,
     version: number,
   ): Promise<AnalysisPatch["status"] | null>;
-  updateAnalysis(incidentId: string, version: number, patch: AnalysisPatch): Promise<void>;
+  updateAnalysis(
+    incidentId: string,
+    version: number,
+    patch: AnalysisPatch,
+  ): Promise<void>;
 
   /** Inserts the report for a version; false if it already existed. */
   saveReport(
@@ -126,11 +137,32 @@ export interface IncidentStore {
     content: ReportContent,
   ): Promise<boolean>;
   latestReport(incidentId: string): Promise<StoredReport | null>;
-  saveAnswers(incidentId: string, version: number, answers: FollowUpAnswer[]): Promise<void>;
+  saveAnswers(
+    incidentId: string,
+    version: number,
+    answers: FollowUpAnswer[],
+  ): Promise<void>;
 
   markDeleting(incidentId: string, now: string): Promise<void>;
   /** Gemini files of one incident, or of all a person's incidents. */
-  geminiFiles(scope: { incidentId: string } | { userId: string }): Promise<string[]>;
+  geminiFiles(
+    scope: { incidentId: string } | { userId: string },
+  ): Promise<string[]>;
   /** Deletes rows (evidence, analyses, reports cascade). */
-  deleteIncidents(scope: { incidentId: string } | { userId: string }): Promise<number>;
+  deleteIncidents(
+    scope: { incidentId: string } | { userId: string },
+  ): Promise<number>;
+
+  /** Reports this person emailed since `sinceIso` (daily limit). */
+  countReportEmails(userId: string, sinceIso: string): Promise<number>;
+  recordReportEmail(row: {
+    id: string;
+    userId: string;
+    incidentId: string;
+    reportVersion: number;
+    toSelf: boolean;
+    recipientDomain: string;
+    providerId: string | null;
+    createdAt: string;
+  }): Promise<void>;
 }

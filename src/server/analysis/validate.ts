@@ -191,7 +191,9 @@ export function validateAnalysis(
 
   const byLabel = new Map(evidence.map((e) => [e.label.toUpperCase(), e]));
   const evidenceFor = (ref: unknown) =>
-    typeof ref === "string" ? (byLabel.get(ref.trim().toUpperCase()) ?? null) : null;
+    typeof ref === "string"
+      ? (byLabel.get(ref.trim().toUpperCase()) ?? null)
+      : null;
 
   // Observations get our own ids (O1, O2…); the model's ids are mapped so
   // interpretations can still point at them.
@@ -223,9 +225,11 @@ export function validateAnalysis(
       evidenceId: source?.id ?? null,
       // The model's own estimate, even over a voice note: never exact.
       ...checkOffsets(source, item.startSec, item.endSec),
-      visibleText:
-        modality === "visual" ? text(item.visibleText) : null,
-      quote: modality === "audio" || modality === "transcript" ? quote(item.quote) : null,
+      visibleText: modality === "visual" ? text(item.visibleText) : null,
+      quote:
+        modality === "audio" || modality === "transcript"
+          ? quote(item.quote)
+          : null,
       uncertainty: text(item.uncertainty),
       keyMoment: item.keyMoment === true,
     });
@@ -250,7 +254,8 @@ export function validateAnalysis(
         endSec: offsets.endSec,
         speaker: text(s.speaker, 20),
         text: segmentText,
-        translation: translation && translation !== segmentText ? translation : null,
+        translation:
+          translation && translation !== segmentText ? translation : null,
         unclear: s.unclear === true,
       });
     }
@@ -265,7 +270,9 @@ export function validateAnalysis(
   }
 
   const interpretations: Interpretation[] = [];
-  for (const item of Array.isArray(raw.interpretations) ? raw.interpretations : []) {
+  for (const item of Array.isArray(raw.interpretations)
+    ? raw.interpretations
+    : []) {
     if (interpretations.length >= MAX_LIST) break;
     if (!isObject(item)) continue;
     const statement = text(item.statement);
@@ -277,7 +284,9 @@ export function validateAnalysis(
       observationIds: [
         ...new Set(
           ids
-            .map((v: unknown) => (typeof v === "string" ? idMap.get(v) : undefined))
+            .map((v: unknown) =>
+              typeof v === "string" ? idMap.get(v) : undefined,
+            )
             .filter((v): v is string => v !== undefined),
         ),
       ],
@@ -319,7 +328,11 @@ export function validateAnalysis(
       value:
         category.value === "unknown"
           ? "unknown"
-          : pick([...INCIDENT_TYPES, "unknown"] as const, category.value, "unknown"),
+          : pick(
+              [...INCIDENT_TYPES, "unknown"] as const,
+              category.value,
+              "unknown",
+            ),
       confidence: pick(CONFIDENCES, category.confidence, "low"),
       reason: text(category.reason),
     },

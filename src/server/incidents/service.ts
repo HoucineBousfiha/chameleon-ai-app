@@ -14,10 +14,7 @@ import {
   type SubmissionResponse,
 } from "@/lib/incidents/submission";
 import { normalizeCountry, type RegionHints } from "@/lib/region/resolve";
-import type {
-  FollowUpAnswer,
-  IncidentAnalysisView,
-} from "@/lib/reports/model";
+import type { FollowUpAnswer, IncidentAnalysisView } from "@/lib/reports/model";
 import { incidentRegion } from "@/server/analysis/region";
 import type { IncidentStore, StoredIncident } from "@/server/incidents/store";
 
@@ -46,14 +43,21 @@ export type ServiceDeps = {
     deleteFile(fileId: string): Promise<void>;
   };
   queue: {
-    send(event: { id: string; name: string; data: Record<string, unknown> }): Promise<void>;
+    send(event: {
+      id: string;
+      name: string;
+      data: Record<string, unknown>;
+    }): Promise<void>;
   };
   now(): Date;
 };
 
 export type ServiceResult<T> =
   | { status: 200 | 202 | 204; body: T }
-  | { status: 400 | 404 | 409 | 422 | 503; body: { error: string; pending?: string[] } };
+  | {
+      status: 400 | 404 | 409 | 422 | 503;
+      body: { error: string; pending?: string[] };
+    };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SHA256 = /^[0-9a-f]{64}$/i;
@@ -70,7 +74,8 @@ export const isIncidentId = (v: unknown): v is string =>
 const isIso = (v: unknown): v is string =>
   typeof v === "string" && v.length <= 40 && !Number.isNaN(Date.parse(v));
 const optionalCount = (v: unknown, max: number) =>
-  v === null || (typeof v === "number" && Number.isInteger(v) && v >= 0 && v <= max);
+  v === null ||
+  (typeof v === "number" && Number.isInteger(v) && v >= 0 && v <= max);
 
 function parseEvidence(v: unknown): EvidenceManifestItem | null {
   if (typeof v !== "object" || v === null) return null;
@@ -109,11 +114,16 @@ function parseEvidence(v: unknown): EvidenceManifestItem | null {
 }
 
 function parseHints(v: unknown): RegionHints {
-  const h = (typeof v === "object" && v !== null ? v : {}) as Record<string, unknown>;
+  const h = (typeof v === "object" && v !== null ? v : {}) as Record<
+    string,
+    unknown
+  >;
   return {
     gps: normalizeCountry(h.gps),
     timeZone:
-      typeof h.timeZone === "string" && TIME_ZONE.test(h.timeZone) ? h.timeZone : null,
+      typeof h.timeZone === "string" && TIME_ZONE.test(h.timeZone)
+        ? h.timeZone
+        : null,
     locale: normalizeCountry(h.locale),
   };
 }
@@ -168,7 +178,9 @@ const EXTENSIONS: Record<string, string> = {
 };
 
 export function evidenceFolder(userId: string, incidentId?: string) {
-  return incidentId ? `/evidence/${userId}/${incidentId}` : `/evidence/${userId}`;
+  return incidentId
+    ? `/evidence/${userId}/${incidentId}`
+    : `/evidence/${userId}`;
 }
 
 export function evidenceFileName(id: string, mime: string) {
@@ -182,13 +194,18 @@ async function owned(
 ): Promise<StoredIncident | null> {
   if (!isIncidentId(incidentId)) return null;
   const incident = await deps.store.getIncident(incidentId.toLowerCase());
-  if (!incident || incident.userId !== userId || incident.status === "deleting") {
+  if (
+    !incident ||
+    incident.userId !== userId ||
+    incident.status === "deleting"
+  ) {
     return null;
   }
   return incident;
 }
 
-const isRunning = (i: StoredIncident) => i.status === "queued" || i.status === "processing";
+const isRunning = (i: StoredIncident) =>
+  i.status === "queued" || i.status === "processing";
 
 /** POST /api/incidents/analysis: record the incident, sign missing uploads. */
 export async function prepareSubmission(
@@ -205,7 +222,10 @@ export async function prepareSubmission(
   const { store } = deps;
 
   let incident = await store.getIncident(input.incidentId);
-  if (incident && (incident.userId !== userId || incident.status === "deleting")) {
+  if (
+    incident &&
+    (incident.userId !== userId || incident.status === "deleting")
+  ) {
     return notFound;
   }
   if (!incident) {
@@ -240,7 +260,8 @@ export async function prepareSubmission(
   // Deleted on the phone: deleted here too (file first, best effort; the
   // incident folder is removed entirely when the incident is deleted).
   for (const e of removed) {
-    if (e.imagekitFileId) await deps.storage.deleteFile(e.imagekitFileId).catch(() => {});
+    if (e.imagekitFileId)
+      await deps.storage.deleteFile(e.imagekitFileId).catch(() => {});
   }
   await store.removeEvidence(removed.map((e) => e.id));
   const known = new Map(existing.map((e) => [e.id, e]));
@@ -268,7 +289,10 @@ export async function prepareSubmission(
       .filter((e) => known.get(e.id)?.uploadStatus !== "verified")
       .map(async (e) => ({
         evidenceId: e.id,
-        ...(await deps.storage.signUpload(folder, evidenceFileName(e.id, e.mime))),
+        ...(await deps.storage.signUpload(
+          folder,
+          evidenceFileName(e.id, e.mime),
+        )),
       })),
   );
   return {
@@ -286,8 +310,15 @@ export async function confirmUpload(
 ): Promise<ServiceResult<{ evidenceId: string; status: "verified" }>> {
   const incident = await owned(deps, userId, incidentId);
   if (!incident) return notFound;
-  const b = (typeof body === "object" && body !== null ? body : {}) as Record<string, unknown>;
-  if (!isIncidentId(b.evidenceId) || typeof b.fileId !== "string" || !FILE_ID.test(b.fileId)) {
+  const b = (typeof body === "object" && body !== null ? body : {}) as Record<
+    string,
+    unknown
+  >;
+  if (
+    !isIncidentId(b.evidenceId) ||
+    typeof b.fileId !== "string" ||
+    !FILE_ID.test(b.fileId)
+  ) {
     return invalid;
   }
   const evidenceId = b.evidenceId.toLowerCase();
@@ -295,7 +326,10 @@ export async function confirmUpload(
     (e) => e.id === evidenceId,
   );
   if (!evidence) return notFound;
-  if (evidence.uploadStatus === "verified" && evidence.imagekitFileId === b.fileId) {
+  if (
+    evidence.uploadStatus === "verified" &&
+    evidence.imagekitFileId === b.fileId
+  ) {
     return { status: 200, body: { evidenceId, status: "verified" } };
   }
 
@@ -322,8 +356,11 @@ export async function startAnalysis(
   const incident = await owned(deps, userId, incidentId);
   if (!incident) return notFound;
   const evidence = await deps.store.listEvidence(incident.id);
-  if (evidence.length === 0) return { status: 422, body: { error: "No evidence" } };
-  const pending = evidence.filter((e) => e.uploadStatus !== "verified").map((e) => e.id);
+  if (evidence.length === 0)
+    return { status: 422, body: { error: "No evidence" } };
+  const pending = evidence
+    .filter((e) => e.uploadStatus !== "verified")
+    .map((e) => e.id);
   if (pending.length > 0) {
     return { status: 409, body: { error: "Uploads incomplete", pending } };
   }
@@ -347,7 +384,12 @@ export async function startAnalysis(
       // One event per incident and version, however often it's sent.
       id: `analysis-${incident.id}-v${version}`,
       name: "incident/analysis.requested",
-      data: { userId, incidentId: incident.id, version, runKey: `${incident.id}:v${version}` },
+      data: {
+        userId,
+        incidentId: incident.id,
+        version,
+        runKey: `${incident.id}:v${version}`,
+      },
     });
   } catch {
     const at = deps.now().toISOString();
@@ -356,7 +398,13 @@ export async function startAnalysis(
       failure: "queue_unavailable",
       completedAt: at,
     });
-    await deps.store.setStatus(incident.id, version, "failed", "queue_unavailable", at);
+    await deps.store.setStatus(
+      incident.id,
+      version,
+      "failed",
+      "queue_unavailable",
+      at,
+    );
     return { status: 503, body: { error: "Unavailable" } };
   }
   return { status: 202, body: { status: "queued", version } };
@@ -373,7 +421,8 @@ export async function getAnalysisView(
   const report = await deps.store.latestReport(incident.id);
   const stalled =
     isRunning(incident) &&
-    deps.now().getTime() - Date.parse(incident.statusChangedAt) > STALL_AFTER_MS;
+    deps.now().getTime() - Date.parse(incident.statusChangedAt) >
+      STALL_AFTER_MS;
   return {
     status: 200,
     body: {
@@ -403,8 +452,15 @@ export async function saveAnswers(
 ): Promise<ServiceResult<{ answers: FollowUpAnswer[] }>> {
   const incident = await owned(deps, userId, incidentId);
   if (!incident) return notFound;
-  const b = (typeof body === "object" && body !== null ? body : {}) as Record<string, unknown>;
-  if (typeof b.version !== "number" || !Array.isArray(b.answers) || b.answers.length > 10) {
+  const b = (typeof body === "object" && body !== null ? body : {}) as Record<
+    string,
+    unknown
+  >;
+  if (
+    typeof b.version !== "number" ||
+    !Array.isArray(b.answers) ||
+    b.answers.length > 10
+  ) {
     return invalid;
   }
   const report = await deps.store.latestReport(incident.id);
@@ -413,14 +469,17 @@ export async function saveAnswers(
     return { status: 409, body: { error: "Report changed" } };
   }
 
-  const questions = new Map(report.content.followUpQuestions.map((q) => [q.id, q.question]));
+  const questions = new Map(
+    report.content.followUpQuestions.map((q) => [q.id, q.question]),
+  );
   const previous = new Map(report.answers.map((a) => [a.questionId, a]));
   const now = deps.now().toISOString();
   const answers: FollowUpAnswer[] = [];
   for (const item of b.answers) {
     if (typeof item !== "object" || item === null) return invalid;
     const { questionId, answer } = item as Record<string, unknown>;
-    if (typeof questionId !== "string" || !questions.has(questionId)) return invalid;
+    if (typeof questionId !== "string" || !questions.has(questionId))
+      return invalid;
     if (typeof answer !== "string") return invalid;
     const text = answer.trim().slice(0, ANSWER_MAX_LENGTH);
     // An emptied answer is removed.

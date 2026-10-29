@@ -4,7 +4,11 @@ import { SymbolView } from "expo-symbols";
 import { useTranslation } from "react-i18next";
 import { ScrollView, View } from "react-native";
 
-import { IncidentRow } from "@/components/incidents/incident-row";
+import {
+  IncidentRow,
+  IncidentRowSkeleton,
+} from "@/components/incidents/incident-row";
+import { SkeletonScreen } from "@/components/ui/skeleton";
 import { ScreenHeader } from "@/components/navigation/screen-header";
 import { AppText } from "@/components/ui/app-text";
 import { useIncidents } from "@/lib/incidents/repository";
@@ -34,7 +38,15 @@ export default function IncidentsScreen() {
           paddingBottom: 32,
         }}
       >
-        {incidents === null ? null : incidents.length > 0 ? (
+        {incidents === null ? (
+          <SkeletonScreen>
+            <View className="gap-2">
+              {Array.from({ length: 5 }, (_, i) => (
+                <IncidentRowSkeleton key={i} />
+              ))}
+            </View>
+          </SkeletonScreen>
+        ) : incidents.length > 0 ? (
           <View className="gap-2">
             {incidents.map((incident) => (
               <IncidentRow key={incident.id} incident={incident} />

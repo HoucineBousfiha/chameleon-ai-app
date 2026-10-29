@@ -39,7 +39,9 @@ export function regionInstruction(region: IncidentRegion): string {
     return "The country where this happened is unknown. Do not assume any country, local language, plate format, currency or customs. If reading the evidence depends on local context, say so in limitations.";
   }
   const name = countryNames.of(region.country) ?? region.country;
-  const from = region.source ? SOURCE_NAMES[region.source] : "an unknown signal";
+  const from = region.source
+    ? SOURCE_NAMES[region.source]
+    : "an unknown signal";
   if (region.status === "uncertain") {
     return `The country may be ${name} (${region.country}), but this is uncertain: it comes only from ${from}. Do not rely on it. If a reading would depend on it (sign language, plate format, currency, place names), mark that reading as uncertain.`;
   }
@@ -241,7 +243,9 @@ export type PromptInput = {
   description: string | null;
   answers: FollowUpAnswer[];
   /** Usable files, in label order. */
-  evidence: (AnalysisEvidence & { file: { uri: string; mimeType: string } | null })[];
+  evidence: (AnalysisEvidence & {
+    file: { uri: string; mimeType: string } | null;
+  })[];
   /** Labels of evidence that couldn't be processed. */
   unavailable: string[];
   /** The dedicated transcription of the voice note, when it worked. */
@@ -256,8 +260,10 @@ function describe(e: AnalysisEvidence) {
     e.label,
     e.kind === "voice" ? "voice note (the person's spoken account)" : e.kind,
   ];
-  if (e.durationMs != null) parts.push(`${(e.durationMs / 1000).toFixed(1)} s long`);
-  if (e.kind === "video" && e.hasAudio === false) parts.push("recorded without sound");
+  if (e.durationMs != null)
+    parts.push(`${(e.durationMs / 1000).toFixed(1)} s long`);
+  if (e.kind === "video" && e.hasAudio === false)
+    parts.push("recorded without sound");
   parts.push(`captured ${e.capturedAt} (device clock)`);
   return parts.join(", ");
 }
@@ -295,7 +301,11 @@ export function buildContents(input: PromptInput): Part[] {
     lines.push(
       "",
       "The person's answers to earlier questions:",
-      fence(input.answers.map((a) => `Q: ${a.question}\nA: ${a.answer}`).join("\n\n")),
+      fence(
+        input.answers
+          .map((a) => `Q: ${a.question}\nA: ${a.answer}`)
+          .join("\n\n"),
+      ),
     );
   }
 
@@ -303,7 +313,7 @@ export function buildContents(input: PromptInput): Part[] {
   for (const e of input.evidence) {
     const note =
       e.kind === "voice" && input.voiceTranscript
-        ? " (transcript above; audio not attached)"
+        ? " (transcribed above; the transcript stands in for the audio, which is deliberately not attached: this is not a limitation)"
         : "";
     lines.push(`- ${describe(e)}${note}`);
   }
@@ -317,7 +327,9 @@ export function buildContents(input: PromptInput): Part[] {
   for (const e of input.evidence) {
     if (!e.file) continue;
     parts.push({ text: `${e.label}:` });
-    parts.push({ fileData: { fileUri: e.file.uri, mimeType: e.file.mimeType } });
+    parts.push({
+      fileData: { fileUri: e.file.uri, mimeType: e.file.mimeType },
+    });
   }
   return parts;
 }

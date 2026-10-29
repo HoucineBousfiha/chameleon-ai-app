@@ -1,6 +1,7 @@
-import { Pressable, View } from "react-native";
+import { Pressable } from "react-native";
 
 import { AppText } from "@/components/ui/app-text";
+import { Pulse } from "@/components/ui/skeleton";
 import { ArrowForwardIcon } from "@/components/ui/icons";
 import { useLanguage } from "@/i18n";
 import { usePalette } from "@/theme/use-palette";
@@ -11,6 +12,8 @@ type PrimaryButtonProps = {
   /** Adds a forward arrow after the label (mirrored in RTL). */
   forward?: boolean;
   disabled?: boolean;
+  /** The action is running: disabled, and the label pulses (no spinner). */
+  busy?: boolean;
   accessibilityHint?: string;
 };
 
@@ -20,6 +23,7 @@ export function PrimaryButton({
   onPress,
   forward,
   disabled,
+  busy = false,
   accessibilityHint,
 }: PrimaryButtonProps) {
   const { palette } = usePalette();
@@ -30,13 +34,13 @@ export function PrimaryButton({
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityHint={accessibilityHint}
-      accessibilityState={{ disabled }}
-      disabled={disabled}
+      accessibilityState={{ disabled: disabled || busy, busy }}
+      disabled={disabled || busy}
       onPress={onPress}
       className="h-[50px] items-center justify-center rounded-full bg-electric active:opacity-80 dark:bg-electric-dark"
       style={disabled ? { opacity: 0.4 } : undefined}
     >
-      <View className="flex-row items-center gap-2.5">
+      <Pulse active={busy} className="flex-row items-center gap-2.5">
         <AppText
           weight="semibold"
           className="text-[18px] text-on-electric dark:text-on-electric-dark"
@@ -46,7 +50,7 @@ export function PrimaryButton({
         {forward ? (
           <ArrowForwardIcon color={palette.onElectric} rtl={rtl} />
         ) : null}
-      </View>
+      </Pulse>
     </Pressable>
   );
 }

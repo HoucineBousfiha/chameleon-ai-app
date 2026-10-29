@@ -12,6 +12,7 @@ import {
 } from "react-native";
 
 import { AppText } from "@/components/ui/app-text";
+import { Skeleton } from "@/components/ui/skeleton";
 import { formatDuration } from "@/lib/incidents/presentation";
 import type { Evidence } from "@/lib/incidents/repository";
 import { useVideoThumbnail } from "@/lib/media/use-video-thumbnail";
@@ -148,6 +149,11 @@ function MediaTile({
       onPress={() => router.push(`/incident/${incidentId}/media/${item.id}`)}
       style={{ width, height: HEIGHT }}
     >
+      {isVideo && !thumbnail ? (
+        <View className="absolute inset-0">
+          <Skeleton width={width} height={HEIGHT} radius={0} />
+        </View>
+      ) : null}
       <Image
         source={isVideo ? thumbnail : { uri: item.uri }}
         style={{ width, height: HEIGHT }}

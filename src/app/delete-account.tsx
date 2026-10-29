@@ -12,11 +12,12 @@ import { router } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ActivityIndicator, Platform, Switch, View } from "react-native";
+import { Platform, Switch, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AppText } from "@/components/ui/app-text";
+import { Pulse } from "@/components/ui/skeleton";
 import { SlideToConfirm } from "@/components/ui/slide-to-confirm";
 import { deleteMyAccount } from "@/lib/account/delete-account";
 import { Sentry } from "@/lib/sentry";
@@ -159,10 +160,16 @@ export default function DeleteAccountSheet() {
               className="h-16 flex-row items-center justify-center gap-3"
               accessibilityLiveRegion="polite"
             >
-              <ActivityIndicator color={palette.danger} />
-              <AppText className="text-[15px] text-muted dark:text-muted-dark">
-                {t("profile.delete.deleting")}
-              </AppText>
+              <Pulse active className="flex-row items-center gap-3">
+                <SymbolView
+                  name={{ ios: "trash", android: "delete" }}
+                  size={18}
+                  tintColor={palette.danger}
+                />
+                <AppText className="text-[15px] text-muted dark:text-muted-dark">
+                  {t("profile.delete.deleting")}
+                </AppText>
+              </Pulse>
             </View>
           ) : (
             <SlideToConfirm

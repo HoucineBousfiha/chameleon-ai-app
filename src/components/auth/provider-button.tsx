@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
-import { ActivityIndicator, Pressable, View } from "react-native";
+import { Pressable, View } from "react-native";
 
 import { AppText } from "@/components/ui/app-text";
-import { usePalette } from "@/theme/use-palette";
+import { Pulse } from "@/components/ui/skeleton";
 
 /**
  * One "Continue with …" button (design/auth-screen-ui.png). `solid` is the
@@ -23,8 +23,6 @@ export function ProviderButton({
   disabled?: boolean;
   onPress: () => void;
 }) {
-  const { palette } = usePalette();
-
   return (
     <Pressable
       accessibilityRole="button"
@@ -43,9 +41,7 @@ export function ProviderButton({
       <View className="absolute start-5 h-6 w-6 items-center justify-center">
         {icon}
       </View>
-      {busy ? (
-        <ActivityIndicator color={solid ? palette.canvas : palette.electric} />
-      ) : (
+      <Pulse active={!!busy}>
         <AppText
           weight="semibold"
           className={`text-[16px] ${
@@ -56,7 +52,7 @@ export function ProviderButton({
         >
           {label}
         </AppText>
-      )}
+      </Pulse>
     </Pressable>
   );
 }

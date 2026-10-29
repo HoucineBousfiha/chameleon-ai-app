@@ -39,8 +39,7 @@ export function parseTranscription(
 
   for (const part of parts) {
     const at = part.audioTranscription as
-      | { text?: unknown; words?: unknown; speakerLabel?: unknown }
-      | undefined;
+      { text?: unknown; words?: unknown; speakerLabel?: unknown } | undefined;
     const speaker =
       typeof at?.speakerLabel === "string" ? at.speakerLabel : null;
     const rawWords = Array.isArray(at?.words) ? at.words : [];
@@ -86,7 +85,8 @@ export function parseTranscription(
       if (start != null) anyTiming = true;
       segments.push({
         startSec: start == null ? null : round(start),
-        endSec: end == null || (start != null && end < start) ? null : round(end),
+        endSec:
+          end == null || (start != null && end < start) ? null : round(end),
         speaker,
         text: current.map((w) => w.word).join(" "),
         translation: null,

@@ -1,9 +1,11 @@
 // Sign in (design/auth-screen-ui.png). Opened when an action needs an account
 // (Analyze, Settings → Sign in); recording never does. One combined flow for
 // new and existing accounts: Apple and Google through Clerk's browser sign-in,
-// email with a 6-digit code. Closes itself once signed in.
+// email with a 6-digit code. Closes itself once signed in. `reason=report`
+// (View report while signed out) adds a notice saying why an account is
+// needed; the report opens by itself after sign-in.
 import { useAuth, useSSO } from "@clerk/expo";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -45,6 +47,7 @@ export default function SignInScreen() {
   const insets = useSafeAreaInsets();
   const { palette } = usePalette();
   const { isSignedIn } = useAuth();
+  const { reason } = useLocalSearchParams<{ reason?: string }>();
   const { startSSOFlow } = useSSO();
   const emailFlow = useEmailCode();
 
@@ -258,6 +261,33 @@ export default function SignInScreen() {
 
         {step === "options" ? (
           <>
+            {reason === "report" ? (
+              <View
+                accessibilityRole="alert"
+                className="mt-6 flex-row items-start gap-3 rounded-[16px] border border-line bg-select p-3.5 dark:border-line-dark dark:bg-select-dark"
+              >
+                <SymbolView
+                  name={{ ios: "lock.doc", android: "lock" }}
+                  size={20}
+                  tintColor={palette.electric}
+                />
+                <View className="flex-1">
+                  <AppText
+                    weight="semibold"
+                    className="text-[15px] text-ink dark:text-ink-dark"
+                    style={{ textAlign: "left" }}
+                  >
+                    {t("auth.reportNotice.title")}
+                  </AppText>
+                  <AppText
+                    className="mt-0.5 text-[14px] leading-[20px] text-muted dark:text-muted-dark"
+                    style={{ textAlign: "left" }}
+                  >
+                    {t("auth.reportNotice.body")}
+                  </AppText>
+                </View>
+              </View>
+            ) : null}
             <Heading title={t("auth.title")} body={t("auth.body")} />
             <View className="mt-7 gap-3">
               {signInMethods().map(optionButton)}

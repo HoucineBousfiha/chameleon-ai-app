@@ -36,7 +36,13 @@ export const incidentAnalysisRequested = inngest.createFunction(
           failure: "unknown",
           completedAt: now,
         });
-        await drizzleStore.setStatus(incidentId, version, "failed", "unknown", now);
+        await drizzleStore.setStatus(
+          incidentId,
+          version,
+          "failed",
+          "unknown",
+          now,
+        );
       });
     },
   },

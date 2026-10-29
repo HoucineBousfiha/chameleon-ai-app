@@ -15,7 +15,9 @@ export const GET = withSentry(
   async (request: Request, { id }: Record<string, string>) => {
     const auth = await authenticate(request);
     if (!auth.ok) return auth.response;
-    const response = respond(await getAnalysisView(serviceDeps(), auth.userId, id));
+    const response = respond(
+      await getAnalysisView(serviceDeps(), auth.userId, id),
+    );
     response.headers.set("Cache-Control", "no-store");
     return response;
   },
@@ -26,6 +28,8 @@ export const DELETE = withSentry(
   async (request: Request, { id }: Record<string, string>) => {
     const auth = await authenticate(request);
     if (!auth.ok) return auth.response;
-    return respond(await requestIncidentDeletion(serviceDeps(), auth.userId, id));
+    return respond(
+      await requestIncidentDeletion(serviceDeps(), auth.userId, id),
+    );
   },
 );

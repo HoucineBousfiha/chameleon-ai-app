@@ -46,6 +46,7 @@ The app will get a language picker in Settings. Every screen must be fully trans
 - When you add a key, add it to **all four** locale files in `src/i18n/` in the same change. Never leave a language missing.
 - Arabic and Darija are RTL. Use logical layout (`start`/`end`, `ms-`/`me-`, `ps-`/`pe-`, `text-start`) instead of `left`/`right`, and mirror direction-dependent icons (arrows, chevrons).
 - Format dates, numbers, and currency with the current locale, never manually.
+- Say **device**, never "phone", for the hardware the app runs on (EN "device", FR "appareil", MSA "الجهاز", Darija "الجهاز"): "saved on this device", "your device’s time zone". "Phone" stays only for telephony: phone numbers and making calls.
 
 ### 3. Never run the app yourself
 
@@ -85,6 +86,18 @@ Rules of thumb:
 - Don't toast what the screen already shows (a button turning into "Analysis requested" plus the same toast is fine; a toast for opening a screen is not).
 - Never put a decision in a toast, and never use a dialog just to say "done".
 - Every toast message goes through i18next in all four languages (rule 2).
+
+### 7. Loading: skeletons, never spinners
+
+The app never shows a spinner (`ActivityIndicator` or any spinning loader). Waiting looks like the content that's coming.
+
+- **Data loading** (a screen, list, card, or thumbnail waiting for data, local or remote): render a skeleton with the same layout as the loaded content — same sizes, radii, spacing and number of items — so nothing jumps when the data arrives. Build it from `Skeleton`, `SkeletonText` and `SkeletonScreen` in `src/components/ui/skeleton.tsx`. Keep a feature's skeleton next to the component it imitates (e.g. `IncidentRowSkeleton` in `incident-row.tsx`, `ReportSkeleton`, `IncidentDetailsSkeleton`).
+- **Action in progress** (a button or row whose action is running): keep its label and icon in place, disable it, set `accessibilityState={{ busy: true }}`, and wrap the content in `<Pulse active>`. Never swap the label for a spinner.
+- **Long multi-step work** (e.g. upload → verify → analyze): show the real steps and their state, like `AnalyzingView`. Only steps that reflect actual progress, never fake ones.
+- Wrap every skeleton layout in `SkeletonScreen`, so screen readers hear "Loading" once instead of every block.
+- Skeletons use theme tokens (`bg-control dark:bg-control-dark`), so they work in light and dark mode (rule 1), and the pulse stops under Reduce Motion.
+- Don't show skeletons for data that's already in memory, and never show an empty state while data is still loading.
+- When you add a screen or a component that loads data, its skeleton is part of the same change.
 
 ## Expo has changed — do not trust your training data
 

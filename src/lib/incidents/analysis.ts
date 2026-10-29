@@ -22,8 +22,19 @@ import { regionHints } from "@/lib/region/detect";
 
 export type AnalysisRequestResult = "requested" | "signed-out" | "failed";
 
-/** Upload progress for the button: files done of total, and bytes. */
+/** The outcome, and for a queued run its version (to wait for it on screen). */
+export type AnalysisRequestOutcome = {
+  result: AnalysisRequestResult;
+  version: number | null;
+};
+
+/**
+ * Where a request is, for the analysing screen. Uploads come first (all of
+ * them), then the server checks each stored file, then the analysis is
+ * queued.
+ */
 export type AnalysisProgress = {
+  phase: "preparing" | "uploading" | "verifying" | "starting";
   filesDone: number;
   filesTotal: number;
   /** 0–1 over all bytes still to upload. */
@@ -54,7 +65,10 @@ async function api(
   });
 }
 
-function manifest(incident: IncidentDetail, language: AppLanguage): SubmissionRequest {
+function manifest(
+  incident: IncidentDetail,
+  language: AppLanguage,
+): SubmissionRequest {
   const evidence: Evidence[] = [
     ...incident.media,
     ...(incident.voiceNote ? [incident.voiceNote] : []),
@@ -100,8 +114,13 @@ async function upload(
         fieldName: "file",
         mimeType: evidence.mime,
         parameters: ticket.fields,
-        onProgress: ({ bytesSent, totalBytes }) =>
-          onBytes(totalBytes > 0 ? (bytesSent / totalBytes) * evidence.sizeBytes : 0),
+        onProgress: ({ bytesSent, totalBytes }) => {
+          // Typed as numbers, but iOS delivers BigInts: mixing them with a
+          // number throws, so convert first.
+          const sent = Number(bytesSent);
+          const total = Number(totalBytes);
+          onBytes(total > 0 ? (sent / total) * evidence.sizeBytes : 0);
+        },
       });
       if (result.status >= 200 && result.status < 300) {
         const fileId = (JSON.parse(result.body) as { fileId?: unknown }).fileId;
@@ -109,7 +128,8 @@ async function upload(
       }
       lastError = new Error(`Upload failed (${result.status})`);
       // A rejected token or file won't succeed on retry.
-      if (result.status >= 400 && result.status < 500 && result.status !== 429) break;
+      if (result.status >= 400 && result.status < 500 && result.status !== 429)
+        break;
     } catch (error) {
       lastError = error;
     }
@@ -122,48 +142,95 @@ export async function requestAnalysis(
   getToken: GetToken,
   language: AppLanguage,
   onProgress?: (progress: AnalysisProgress) => void,
-): Promise<AnalysisRequestResult> {
+): Promise<AnalysisRequestOutcome> {
+  const outcome = (
+    result: AnalysisRequestResult,
+    version: number | null = null,
+  ) => ({
+    result,
+    version,
+  });
+  let version: number | null = null;
   try {
-    const prepared = await api(getToken, "/api/incidents/analysis", manifest(incident, language));
+    onProgress?.({
+      phase: "preparing",
+      filesDone: 0,
+      filesTotal: 0,
+      fraction: 0,
+    });
+    const prepared = await api(
+      getToken,
+      "/api/incidents/analysis",
+      manifest(incident, language),
+    );
     // Includes 401: the token was just issued, so a rejection means the
     // server couldn't check it. Sending the person to sign in wouldn't help.
-    if (!prepared.ok) return "failed";
+    if (!prepared.ok) return outcome("failed");
     const { uploads } = (await prepared.json()) as SubmissionResponse;
 
     const byId = new Map(
-      [...incident.media, ...(incident.voiceNote ? [incident.voiceNote] : [])].map(
-        (e) => [e.id, e],
-      ),
+      [
+        ...incident.media,
+        ...(incident.voiceNote ? [incident.voiceNote] : []),
+      ].map((e) => [e.id, e]),
     );
-    const totalBytes = uploads.reduce((sum, u) => sum + (byId.get(u.evidenceId)?.sizeBytes ?? 0), 0);
+    const totalBytes = uploads.reduce(
+      (sum, u) => sum + (byId.get(u.evidenceId)?.sizeBytes ?? 0),
+      0,
+    );
     let doneBytes = 0;
-    const report = (filesDone: number, current: number) =>
+    const report = (
+      phase: AnalysisProgress["phase"],
+      filesDone: number,
+      current = 0,
+    ) =>
       onProgress?.({
+        phase,
         filesDone,
         filesTotal: uploads.length,
-        fraction: totalBytes > 0 ? Math.min(1, (doneBytes + current) / totalBytes) : 1,
+        fraction:
+          totalBytes > 0 ? Math.min(1, (doneBytes + current) / totalBytes) : 1,
       });
 
+    // A file already uploaded by an earlier attempt isn't sent again: the
+    // server only signs uploads for files it doesn't have.
+    const stored: { evidenceId: string; fileId: string }[] = [];
     for (const [i, ticket] of uploads.entries()) {
       const evidence = byId.get(ticket.evidenceId);
-      if (!evidence) return "failed";
-      report(i, 0);
-      const fileId = await upload(evidence, ticket, (sent) => report(i, sent));
-      const confirmed = await api(getToken, `/api/incidents/${incident.id}/uploads`, {
-        evidenceId: evidence.id,
-        fileId,
-      });
-      if (!confirmed.ok) return "failed";
+      if (!evidence) return outcome("failed");
+      report("uploading", i);
+      const fileId = await upload(evidence, ticket, (sent) =>
+        report("uploading", i, sent),
+      );
       doneBytes += evidence.sizeBytes;
-      report(i + 1, 0);
+      stored.push({ evidenceId: evidence.id, fileId });
     }
 
-    const started = await api(getToken, `/api/incidents/${incident.id}/analyze`, {});
-    if (started.status !== 202) return "failed";
+    for (const [i, file] of stored.entries()) {
+      report("verifying", i);
+      const confirmed = await api(
+        getToken,
+        `/api/incidents/${incident.id}/uploads`,
+        file,
+      );
+      if (!confirmed.ok) return outcome("failed");
+    }
+
+    report("starting", stored.length);
+    const started = await api(
+      getToken,
+      `/api/incidents/${incident.id}/analyze`,
+      {},
+    );
+    if (started.status !== 202) return outcome("failed");
+    const queued = (await started.json().catch(() => null)) as {
+      version?: unknown;
+    } | null;
+    version = typeof queued?.version === "number" ? queued.version : null;
   } catch (error) {
-    if (error instanceof SignedOut) return "signed-out";
-    return "failed";
+    if (error instanceof SignedOut) return outcome("signed-out");
+    return outcome("failed");
   }
   if (!incident.analysisRequestedAt) await markAnalysisRequested(incident.id);
-  return "requested";
+  return outcome("requested", version);
 }

@@ -1,17 +1,11 @@
 import { SymbolView } from "expo-symbols";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  ActivityIndicator,
-  Alert,
-  Linking,
-  Platform,
-  Pressable,
-  View,
-} from "react-native";
+import { Alert, Linking, Platform, Pressable, View } from "react-native";
 
 import { CAN_SHOW_MAP, LocationMap } from "@/components/incident/location-map";
 import { AppText } from "@/components/ui/app-text";
+import { Skeleton } from "@/components/ui/skeleton";
 import { ChevronForwardIcon } from "@/components/ui/icons";
 import { useLanguage } from "@/i18n";
 import type { IncidentLocation } from "@/lib/incidents/repository";
@@ -143,24 +137,26 @@ export function LocationRow({
           >
             {`${t("details.location.title")} ${t("details.location.automatic")}`}
           </AppText>
-          <AppText
-            weight="semibold"
-            numberOfLines={2}
-            className={`mt-0.5 text-[15px] ${
-              location
-                ? "text-ink dark:text-ink-dark"
-                : "text-electric dark:text-electric-dark"
-            }`}
-            style={{ textAlign: "left" }}
-          >
-            {secondary ? `${primary}, ${secondary}` : primary}
-          </AppText>
+          {locating ? (
+            <View className="mt-1.5">
+              <Skeleton width="70%" height={14} radius={7} />
+            </View>
+          ) : (
+            <AppText
+              weight="semibold"
+              numberOfLines={2}
+              className={`mt-0.5 text-[15px] ${
+                location
+                  ? "text-ink dark:text-ink-dark"
+                  : "text-electric dark:text-electric-dark"
+              }`}
+              style={{ textAlign: "left" }}
+            >
+              {secondary ? `${primary}, ${secondary}` : primary}
+            </AppText>
+          )}
         </View>
-        {locating ? (
-          <ActivityIndicator color={palette.electric} />
-        ) : (
-          <ChevronForwardIcon size={16} color={palette.muted} rtl={rtl} />
-        )}
+        <ChevronForwardIcon size={16} color={palette.muted} rtl={rtl} />
       </View>
     </Pressable>
   );

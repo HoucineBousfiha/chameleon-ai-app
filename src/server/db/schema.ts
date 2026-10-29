@@ -228,7 +228,9 @@ export const analyses = pgTable(
     completedAt: timestamp("completed_at", { withTimezone: true }),
     ...timestamps,
   },
-  (table) => [unique("analyses_incident_version").on(table.incidentId, table.version)],
+  (table) => [
+    unique("analyses_incident_version").on(table.incidentId, table.version),
+  ],
 );
 
 export type AnalysisRow = typeof analyses.$inferSelect;
@@ -255,7 +257,36 @@ export const reports = pgTable(
     answers: jsonb("answers").$type<FollowUpAnswer[]>().notNull().default([]),
     ...timestamps,
   },
-  (table) => [unique("reports_incident_version").on(table.incidentId, table.version)],
+  (table) => [
+    unique("reports_incident_version").on(table.incidentId, table.version),
+  ],
 );
 
 export type ReportRow = typeof reports.$inferSelect;
+
+/**
+ * Reports emailed by their owner (Resend). Kept to limit how many a person
+ * can send per day, so the feature can't be used to spam. The recipient's
+ * address isn't stored: only whether it was the person's own address and
+ * the recipient's domain.
+ */
+export const reportEmails = pgTable(
+  "report_emails",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id").notNull(),
+    incidentId: text("incident_id")
+      .notNull()
+      .references(() => incidents.id, { onDelete: "cascade" }),
+    reportVersion: integer("report_version").notNull(),
+    toSelf: boolean("to_self").notNull(),
+    recipientDomain: text("recipient_domain").notNull(),
+    providerId: text("provider_id"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    index("report_emails_user_idx").on(table.userId, table.createdAt),
+  ],
+);

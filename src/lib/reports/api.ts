@@ -23,7 +23,11 @@ export type AnalysisState =
 
 type GetToken = () => Promise<string | null>;
 
-async function authorized(getToken: GetToken, path: string, init: RequestInit = {}) {
+async function authorized(
+  getToken: GetToken,
+  path: string,
+  init: RequestInit = {},
+) {
   const token = await getToken();
   if (!token) return null;
   return fetch(path, {
@@ -65,11 +69,7 @@ export function useIncidentAnalysis(incidentId: string) {
   }, [getToken]);
 
   useEffect(() => {
-    if (!isLoaded) return;
-    if (!isSignedIn) {
-      setState({ kind: "signed-out" });
-      return;
-    }
+    if (!isLoaded || !isSignedIn) return;
     let alive = true;
     let timer: ReturnType<typeof setTimeout> | null = null;
     const load = async () => {
@@ -77,9 +77,15 @@ export function useIncidentAnalysis(incidentId: string) {
       if (!alive) return;
       setState((previous) =>
         // A failed poll keeps what's on screen instead of flashing an error.
-        next.kind === "unavailable" && previous.kind === "loaded" ? previous : next,
+        next.kind === "unavailable" && previous.kind === "loaded"
+          ? previous
+          : next,
       );
-      if (next.kind === "loaded" ? isRunning(next.view) : next.kind === "unavailable") {
+      if (
+        next.kind === "loaded"
+          ? isRunning(next.view)
+          : next.kind === "unavailable"
+      ) {
         timer = setTimeout(load, POLL_MS);
       }
     };
@@ -91,7 +97,9 @@ export function useIncidentAnalysis(incidentId: string) {
   }, [incidentId, isLoaded, isSignedIn, nonce]);
 
   const refresh = useCallback(() => setNonce((n) => n + 1), []);
-  return { state, refresh };
+  const current: AnalysisState =
+    isLoaded && !isSignedIn ? { kind: "signed-out" } : state;
+  return { state: current, refresh };
 }
 
 export async function saveAnswers(
@@ -101,10 +109,14 @@ export async function saveAnswers(
   answers: { questionId: string; answer: string }[],
 ): Promise<FollowUpAnswer[] | null> {
   try {
-    const response = await authorized(getToken, `/api/incidents/${incidentId}/answers`, {
-      method: "POST",
-      body: JSON.stringify({ version, answers }),
-    });
+    const response = await authorized(
+      getToken,
+      `/api/incidents/${incidentId}/answers`,
+      {
+        method: "POST",
+        body: JSON.stringify({ version, answers }),
+      },
+    );
     if (!response?.ok) return null;
     const body = (await response.json()) as { answers?: FollowUpAnswer[] };
     return Array.isArray(body.answers) ? body.answers : null;
@@ -119,9 +131,13 @@ export async function deleteServerCopy(
   incidentId: string,
 ): Promise<"deleted" | "not-signed-in" | "failed"> {
   try {
-    const response = await authorized(getToken, `/api/incidents/${incidentId}`, {
-      method: "DELETE",
-    });
+    const response = await authorized(
+      getToken,
+      `/api/incidents/${incidentId}`,
+      {
+        method: "DELETE",
+      },
+    );
     if (!response) return "not-signed-in";
     return response.ok ? "deleted" : "failed";
   } catch {

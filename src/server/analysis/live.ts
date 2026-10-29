@@ -6,6 +6,7 @@ import { withAgentRun, withAgentTool } from "@/server/ai-monitoring";
 import {
   analysisModel,
   generateContent,
+  geminiFileUsable,
   geminiMimeType,
   transcribeModel,
   uploadFile,
@@ -33,9 +34,12 @@ export function liveDeps(): PipelineDeps {
 
     async prepareFile(evidence) {
       const cached = evidence.gemini;
+      // Reused only while it still exists: a cached reference to a file
+      // that's gone would fail every analysis until its expiry date.
       if (
         cached?.expiresAt &&
-        Date.parse(cached.expiresAt) - Date.now() > REUSE_MARGIN_MS
+        Date.parse(cached.expiresAt) - Date.now() > REUSE_MARGIN_MS &&
+        (await geminiFileUsable(cached.name))
       ) {
         return cached;
       }
@@ -49,7 +53,8 @@ export function liveDeps(): PipelineDeps {
         const response = await fetch(url, {
           signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS),
         });
-        if (!response.ok) throw new Error(`Evidence download ${response.status}`);
+        if (!response.ok)
+          throw new Error(`Evidence download ${response.status}`);
         const bytes = await response.arrayBuffer();
         // The fingerprint taken on the phone at capture must still match.
         if ((await sha256Hex(bytes)) !== evidence.sha256Client.toLowerCase()) {
@@ -70,12 +75,16 @@ export function liveDeps(): PipelineDeps {
             contents: [
               {
                 role: "user",
-                parts: [{ fileData: { fileUri: file.uri, mimeType: file.mimeType } }],
+                parts: [
+                  { fileData: { fileUri: file.uri, mimeType: file.mimeType } },
+                ],
               },
             ],
             // Automatic language detection: the person may speak Darija,
             // French, Arabic or a mix.
-            generationConfig: { audioTranscriptionConfig: { wordTimestamp: true } },
+            generationConfig: {
+              audioTranscriptionConfig: { wordTimestamp: true },
+            },
           });
           return { parts: result.parts, usage: result.usage };
         },
@@ -94,7 +103,8 @@ export function liveDeps(): PipelineDeps {
               responseMimeType: "application/json",
               responseJsonSchema: ANALYSIS_RESPONSE_SCHEMA,
               thinkingConfig: {
-                thinkingLevel: process.env.GEMINI_ANALYSIS_THINKING?.trim() || "low",
+                thinkingLevel:
+                  process.env.GEMINI_ANALYSIS_THINKING?.trim() || "low",
               },
               maxOutputTokens: 32_768,
             },

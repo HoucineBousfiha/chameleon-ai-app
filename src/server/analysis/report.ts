@@ -44,7 +44,11 @@ function evidenceEntries(
   evidence: AnalysisEvidence[],
   issues: Record<string, EvidenceIssue>,
 ): EvidenceEntry[] {
-  const counters: Record<EvidenceKind, number> = { video: 0, photo: 0, voice: 0 };
+  const counters: Record<EvidenceKind, number> = {
+    video: 0,
+    photo: 0,
+    voice: 0,
+  };
   return [...evidence]
     .sort(
       (a, b) =>
@@ -87,7 +91,8 @@ function buildTimeline(
     if (source) {
       const base = Date.parse(source.capturedAt);
       if (source.kind === "photo") at = source.capturedAt;
-      else if (o.startSec != null) at = new Date(base + o.startSec * 1000).toISOString();
+      else if (o.startSec != null)
+        at = new Date(base + o.startSec * 1000).toISOString();
     }
     keyed.push({
       entry: { kind: "observation", observationId: o.id, at },
@@ -112,7 +117,10 @@ function transcripts(input: ReportInput): Transcript[] {
   const voice = input.voiceTranscript;
   if (voice) {
     const translations = new Map(
-      input.analysis.voiceNoteTranslations.map((t) => [t.segment, t.translation]),
+      input.analysis.voiceNoteTranslations.map((t) => [
+        t.segment,
+        t.translation,
+      ]),
     );
     out.push({
       ...voice,

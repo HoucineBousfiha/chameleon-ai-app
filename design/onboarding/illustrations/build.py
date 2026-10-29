@@ -59,6 +59,7 @@ EASES = {
     "io": (0.45, 0.0, 0.55, 1.0),    # smooth ease-in-out
     "out": (0.22, 1.0, 0.36, 1.0),   # ease-out (no overshoot)
     "in": (0.55, 0.0, 0.9, 0.6),
+    "lin": (0.0, 0.0, 1.0, 1.0),     # only for constant-speed orbits
 }
 
 
@@ -109,6 +110,8 @@ class Anim:
 
 
 def lerp(a, b, p):
+    if isinstance(a, dict):  # colour roles: the SVG still only samples key frames
+        return a if p < 0.5 else b
     if isinstance(a, (list, tuple)):
         return [x + (y - x) * p for x, y in zip(a, b)]
     return a + (b - a) * p
@@ -473,6 +476,36 @@ def soft_blob(name, cx, cy, radii, color, tr, strength=(16, 16, 18, 20, 24)):
 
 # ======================================================== scene 1: capture ===
 
+def capture_icons(icon_col, sw):
+    """Stroke icons drawn in a 40 px box around (0, 0)."""
+    video = [
+        Group("video-body", [Rect((-5, 0), (28, 22), 6)], [Stroke(icon_col, sw)]),
+        Group("video-lens", [poly([(9, -4), (19, -10), (19, 10), (9, 4)], True)],
+              [Stroke(icon_col, sw)]),
+        Group("video-dot", [Ellipse((-12, -4), (5, 5))], [Fill(icon_col)]),
+    ]
+    photo = [
+        Group("photo-body", [Rect((0, 3), (40, 28), 7)], [Stroke(icon_col, sw)]),
+        Group("photo-top", [poly([(-8, -11), (-5, -16), (5, -16), (8, -11)])],
+              [Stroke(icon_col, sw)]),
+        Group("photo-lens", [Ellipse((0, 4), (16, 16))], [Stroke(icon_col, sw)]),
+    ]
+    mic = [
+        Group("mic-head", [Rect((0, -7), (16, 26), 8)], [Stroke(icon_col, sw)]),
+        Group("mic-cradle", [Path().arc(0, -3, 13, 0, 180)], [Stroke(icon_col, sw)]),
+        Group("mic-stem", [poly([(0, 10), (0, 18)])], [Stroke(icon_col, sw)]),
+        Group("mic-base", [poly([(-8, 18), (8, 18)])], [Stroke(icon_col, sw)]),
+    ]
+    note = [
+        Group("note-card", [Rect((0, 0), (32, 40), 7)], [Stroke(icon_col, sw)]),
+        Group("note-bar-1", [poly([(-7, -8), (7, -8)])], [Stroke(icon_col, sw)]),
+        Group("note-bar-2", [poly([(-7, 0), (7, 0)])], [Stroke(icon_col, sw)]),
+        Group("note-bar-3", [poly([(-4, 8), (4, 8)])], [Stroke(icon_col, sw)]),
+    ]
+
+    return {"video": video, "photo": photo, "mic": mic, "note": note}
+
+
 def capture_scene():
     S = Scene("intro-capture", intro_end=120, loop_len=300)
     IE, LL, END = 120, 300, 420
@@ -554,30 +587,8 @@ def capture_scene():
     icon_col = role("primaryDeep", "ink")
     sw = 4.5
 
-    video = [
-        Group("video-body", [Rect((-5, 0), (28, 22), 6)], [Stroke(icon_col, sw)]),
-        Group("video-lens", [poly([(9, -4), (19, -10), (19, 10), (9, 4)], True)],
-              [Stroke(icon_col, sw)]),
-        Group("video-dot", [Ellipse((-12, -4), (5, 5))], [Fill(icon_col)]),
-    ]
-    photo = [
-        Group("photo-body", [Rect((0, 3), (40, 28), 7)], [Stroke(icon_col, sw)]),
-        Group("photo-top", [poly([(-8, -11), (-5, -16), (5, -16), (8, -11)])],
-              [Stroke(icon_col, sw)]),
-        Group("photo-lens", [Ellipse((0, 4), (16, 16))], [Stroke(icon_col, sw)]),
-    ]
-    mic = [
-        Group("mic-head", [Rect((0, -7), (16, 26), 8)], [Stroke(icon_col, sw)]),
-        Group("mic-cradle", [Path().arc(0, -3, 13, 0, 180)], [Stroke(icon_col, sw)]),
-        Group("mic-stem", [poly([(0, 10), (0, 18)])], [Stroke(icon_col, sw)]),
-        Group("mic-base", [poly([(-8, 18), (8, 18)])], [Stroke(icon_col, sw)]),
-    ]
-    note = [
-        Group("note-card", [Rect((0, 0), (32, 40), 7)], [Stroke(icon_col, sw)]),
-        Group("note-bar-1", [poly([(-7, -8), (7, -8)])], [Stroke(icon_col, sw)]),
-        Group("note-bar-2", [poly([(-7, 0), (7, 0)])], [Stroke(icon_col, sw)]),
-        Group("note-bar-3", [poly([(-4, 8), (4, 8)])], [Stroke(icon_col, sw)]),
-    ]
+    icons = capture_icons(icon_col, sw)
+    video, photo, mic, note = (icons[k] for k in ("video", "photo", "mic", "note"))
 
     # Bloom order alternates diagonals so no reading direction is implied.
     badges = [
@@ -768,10 +779,201 @@ def guide_scene():
     return S
 
 
+# ===================================================== scene 3: analyzing ===
+
+# Prism Twist facets, from design/logo/kit/symbol/chameleon-symbol-blue.svg
+# (same order as src/components/brand/chameleon-mark.ts). The mark is never
+# mirrored: it faces right in every language.
+MARK_SVG = os.path.join(OUT, "..", "..", "logo", "kit", "symbol", "chameleon-symbol-blue.svg")
+MARK_EYE, MARK_PUPIL_R = (119.8, 142.5), 28.8
+
+
+def mark_facets(scale):
+    """Facet polygons around the eye at (0, 0), and the pupil radius."""
+    import re
+    svg = open(MARK_SVG).read()
+    paths = re.findall(r'<path fill="#0246F1" d="([^"]+)"', svg)[:6]
+    facets = []
+    for d in paths:
+        nums = [float(n) for n in re.findall(r"-?\d+\.?\d*", d)]
+        pts = [((x - MARK_EYE[0]) * scale, (y - MARK_EYE[1]) * scale)
+               for x, y in zip(nums[::2], nums[1::2])]
+        facets.append(poly(pts, True))
+    return facets, MARK_PUPIL_R * scale
+
+
+def sparkle(s):
+    """Four-point AI sparkle, centred on (0, 0)."""
+    k = 0.16 * s
+    return (Path().move(0, -s).curve((k, -k), (k, -k), (s, 0))
+            .curve((k, k), (k, k), (0, s)).curve((-k, k), (-k, k), (-s, 0))
+            .curve((-k, -k), (-k, -k), (0, -s)).close())
+
+
+def brackets(half, arm):
+    """Detection corner brackets around a square of side 2 * half."""
+    h, a = half, arm
+    return [poly([(sx * h, sy * (h - a)), (sx * h, sy * h), (sx * (h - a), sy * h)])
+            for sx in (-1, 1) for sy in (-1, 1)]
+
+
+def analyzing_scene():
+    """The eye analyses each piece of evidence: brackets lock on, a scan line
+    reads it, its signal runs through the network into the pupil, and the
+    facets take on its colour."""
+    S = Scene("analyzing", intro_end=90, loop_len=600)
+    IE, LL, END = 90, 600, 690
+    C = (280, 214)            # the eye
+    cycle = LL // 3
+
+    # Backdrop ----------------------------------------------------------------
+    for name, c, radii, col, drift in (
+        ("bg-blob-a", (170, 150), [112, 100, 122, 96, 110, 118], "soft2", (8, 6)),
+        ("bg-blob-b", (396, 296), [108, 124, 98, 116, 104, 120], "soft1", (-8, -6)),
+    ):
+        pos = K((0, list(c)), (IE, list(c)), (IE + LL / 2, [c[0] + drift[0], c[1] + drift[1]]),
+                (END, list(c)))
+        sc = K((0, [82, 82], "out"), (30, [100, 100]),
+               *[(t, [v, v], e) for t, v, e in loop_wave(IE, LL / 2, LL, 100, 106)])
+        S.add(soft_blob(name, *c, radii, role(col), Tr(p=pos, s=sc, o=K((0, 0, "out"), (30, 100)))))
+
+    S.add(Layer("eye-halo", [
+        Group("halo-outer", [Ellipse(size=(236, 236))], [Fill(role("soft3"), 35)]),
+        Group("halo-inner", [Ellipse(size=(176, 176))], [Fill(role("soft4"), 50)]),
+    ], Tr(p=C, s=K((0, [78, 78], "out"), (34, [100, 100]),
+                   *[(t, [v, v], e) for t, v, e in loop_wave(IE, 150, LL, 100, 105)]),
+          o=K((0, 0, "out"), (28, 100)))))
+
+    # Neural network: evidence and small nodes, wired to the eye and to each other
+    evidence = [  # name, centre (relative to the eye), icon, tint, colour it lends
+        ("evidence-photo", (-188, -92), "photo", "soft6", "facet3"),
+        ("evidence-audio", (188, -92), "mic", "soft2", "facet2"),
+        ("evidence-note", (0, 156), "note", "soft4", "facet1"),
+    ]
+    nodes = {"n1": (-96, -168), "n2": (96, -168), "n3": (-236, 30), "n4": (236, 30),
+             "n5": (-150, 118), "n6": (150, 118)}
+    ring = [(-188, -92), nodes["n1"], nodes["n2"], (188, -92), nodes["n4"], nodes["n6"],
+            (0, 156), nodes["n5"], nodes["n3"]]
+    spokes = [e[1] for e in evidence] + list(nodes.values())
+
+    links = []
+    for i, p in enumerate(spokes):
+        links.append(Group(f"spoke-{i + 1}", [poly([(0, 0), p])],
+                           [Stroke(role("primary"), 2, 24)],
+                           trim=Trim(0, K((20 + 3 * i, 0, "out"), (48 + 3 * i, 100)))))
+    for i, p in enumerate(ring):
+        q = ring[(i + 1) % len(ring)]
+        links.append(Group(f"web-{i + 1}", [poly([p, q])], [Stroke(role("primary"), 2, 16)],
+                           trim=Trim(0, K((40 + 3 * i, 0, "out"), (66 + 3 * i, 100)))))
+    S.add(Layer("network-links", links, Tr(p=C)))
+
+    # Ambient processing: small pulses run from the nodes into the eye.
+    ambient, node_groups = [], []
+    for i, (name, p) in enumerate(nodes.items()):
+        period = (150, 200, 120, 150, 200, 120)[i]
+        delay = (12, 60, 30, 90, 20, 70)[i]
+        pos_keys, op_keys, glow_keys = [(0, list(p))], [(0, 0)], [(0, 0)]
+        t = IE + delay
+        while t + 51 <= END:
+            pos_keys += [(t, list(p), "in"), (t + 50, [p[0] * 0.3, p[1] * 0.3]), (t + 51, list(p))]
+            op_keys += [(t, 0), (t + 6, 100), (t + 40, 100), (t + 50, 0)]
+            glow_keys += [(t - 10 if t - 10 > glow_keys[-1][0] else t, 0), (t + 2, 100), (t + 30, 0)]
+            t += period
+        ambient.append(Group(f"pulse-{name}", [Ellipse(size=(9, 9))], [Fill(role("primary"))],
+                             Tr(p=K(*pos_keys), o=K(*op_keys))))
+        node_groups.append(Group(f"node-{name}", [Ellipse(p, (14, 14))],
+                                 [Fill(role("surface")), Stroke(role("primary"), 3)],
+                                 Tr(o=100)))
+        node_groups.append(Group(f"node-{name}-lit", [Ellipse(p, (14, 14))],
+                                 [Fill(role("primary"))], Tr(o=K(*glow_keys))))
+    S.add(Layer("network-pulses", ambient, Tr(p=C)))
+    S.add(Layer("network-nodes", node_groups, Tr(
+        p=C, s=K((44, [90, 90], "out"), (70, [100, 100])), o=K((44, 0, "out"), (62, 100)))))
+
+    # Evidence: brackets lock on, a scan line reads it, its signal travels in.
+    icons = capture_icons(role("primaryDeep", "ink"), 4.5)
+    signals = []
+    for k, (name, at, icon, tint, hue) in enumerate(evidence):
+        t0, c0 = 50 + 6 * k, IE + cycle * k
+        ax, ay = at
+        if k == 0:  # the still (Reduce Motion) shows the first one being read
+            lock_o = K((72, 0, "out"), (86, 100), (c0 + 70, 100), (c0 + 90, 0),
+                       (END - 22, 0, "out"), (END - 8, 100), (END, 100))
+            lock_s = K((72, [135, 135], "out"), (90, [100, 100]), (END - 22, [135, 135], "out"),
+                       (END - 4, [100, 100]), (END, [100, 100]))
+        else:
+            lock_o = K((c0 - 22, 0, "out"), (c0 - 8, 100), (c0 + 70, 100), (c0 + 90, 0))
+            lock_s = K((IE, [135, 135]), (c0 - 22, [135, 135], "out"), (c0 - 4, [100, 100]),
+                       (c0 + 90, [100, 100]), (c0 + 91, [135, 135]))
+        scan_y = K((c0 + 4, -40), (c0 + 34, 40), (c0 + 64, -40))
+        scan_o = K((c0, 0), (c0 + 6, 100), (c0 + 58, 100), (c0 + 66, 0))
+        S.add(Layer(name, [
+            Group("read-glow", [Ellipse(size=(124, 124))], [Fill(role("soft3"))],
+                  Tr(o=K((c0, 0, "out"), (c0 + 16, 90), (c0 + 80, 0)))),
+            Group("badge", [Ellipse(size=(78, 78))], [Fill(role(tint))]),
+        ] + icons[icon] + [
+            Group("scan-line", [poly([(-46, 0), (46, 0)])], [Stroke(role("primary"), 4)],
+                  Tr(p=K(*[(t, [0, v], e) for t, v, e in scan_y.keys]), o=scan_o)),
+            Group("detect-brackets", brackets(58, 18), [Stroke(role("primary"), 5)],
+                  Tr(s=lock_s, o=lock_o)),
+        ], Tr(p=[C[0] + ax, C[1] + ay],
+              s=K((t0, [0, 0], "out"), (t0 + 16, [82, 82]), (t0 + 24, [76, 76])),
+              o=K((t0, 0, "out"), (t0 + 8, 100)))))
+        signals.append(Group(f"signal-{name}", [Ellipse(size=(16, 16))], [Fill(role(hue))], Tr(
+            # Hidden between trips; it jumps back so the loop ends where it starts.
+            p=K((c0 + 56, [ax * 0.8, ay * 0.8], "in"), (c0 + 96, [0, 0]),
+                (c0 + 97, [ax * 0.8, ay * 0.8])),
+            s=K((c0 + 56, [60, 60], "out"), (c0 + 68, [100, 100]), (c0 + 96, [55, 55]),
+                (c0 + 97, [60, 60])),
+            o=K((c0 + 55, 0), (c0 + 56, 0, "out"), (c0 + 64, 100), (c0 + 88, 100), (c0 + 96, 0)))))
+    S.add(Layer("evidence-signals", signals, Tr(p=C)))
+
+    # The mark: facets twist into place, then take on each evidence colour ---
+    facets, pupil_r = mark_facets(0.66)
+    order = [1, 2, 3, 4, 5, 0]  # same order as the Bloom splash
+    for i, f in enumerate(order):
+        t0 = 8 + 6 * i
+        colour_keys, twist_keys = [(0, role("primary"))], [(t0, -28, "out"), (t0 + 30, 0)]
+        for k, ev in enumerate(evidence):
+            s0 = IE + cycle * k + 96 + 6 * i
+            colour_keys += [(s0, role("primary")), (s0 + 15, role(ev[4])),
+                            (s0 + 35, role(ev[4])), (s0 + 60, role("primary"))]
+            twist_keys += [(s0, 0), (s0 + 25, 5), (s0 + 60, 0)]
+        S.add(Layer(f"facet-{f + 1}", [
+            Group("facet", [facets[f]], [Fill(K(*colour_keys))]),
+        ], Tr(p=C, r=K(*twist_keys), s=K((t0, [55, 55], "out"), (t0 + 30, [100, 100])),
+              o=K((t0, 0, "out"), (t0 + 14, 100)))))
+
+    pulses = []
+    for k in range(len(evidence)):
+        p0 = IE + cycle * k + 94
+        pulses += [(p0, [100, 100]), (p0 + 10, [116, 116]), (p0 + 30, [100, 100])]
+    S.add(Layer("pupil", [
+        Group("pupil", [Ellipse(size=(2 * pupil_r, 2 * pupil_r))], [Fill(role("primary"))]),
+    ], Tr(p=C, s=K((4, [0, 0], "out"), (20, [112, 112]), (30, [100, 100]), (IE, [100, 100]),
+                   *pulses, (END, [100, 100])))))
+
+    # AI sparkles: twinkle in after each insight reaches the eye -------------
+    sparks = []
+    for j, (p, size, col) in enumerate((((84, -96), 15, "primary"), ((-104, -34), 11, "facet2"),
+                                        ((96, 54), 9, "facet5"))):
+        sc_keys = [(60 + 6 * j, [0, 0], "out"), (76 + 6 * j, [115, 115]), (IE, [100, 100])]
+        r_keys = [(60 + 6 * j, -45, "out"), (78 + 6 * j, 0)]
+        for k in range(len(evidence)):
+            s0 = IE + cycle * k + 104 + 8 * j
+            sc_keys += [(s0, [100, 100]), (s0 + 12, [135, 135]), (s0 + 34, [100, 100])]
+            # quarter turns look identical; the last one is a half turn so the loop ends on 360
+            r_keys += [(s0, 90 * k), (s0 + 34, 90 * k + (180 if k == 2 else 90))]
+        sparks.append(Group(f"sparkle-{j + 1}", [sparkle(size)], [Fill(role(col))],
+                            Tr(p=p, s=K(*sc_keys, (END, [100, 100])), r=K(*r_keys, (END, 360)))))
+    S.add(Layer("ai-sparkles", sparks, Tr(p=C)))
+    return S
+
+
 # ================================================================== main ===
 
 def main():
-    for scene in (capture_scene(), guide_scene()):
+    for scene in (capture_scene(), guide_scene(), analyzing_scene()):
         for theme in ("light", "dark"):
             base = os.path.join(OUT, f"{scene.name}-{theme}")
             with open(base + ".json", "w") as f:

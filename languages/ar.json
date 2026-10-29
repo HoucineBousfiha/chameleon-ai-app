@@ -1,8 +1,8 @@
 {
   "ios": {
-    "NSCameraUsageDescription": "يستخدم Chameleon AI الكاميرا لتسجيل صور ومقاطع فيديو للحادث كأدلة. تبقى على هاتفك.",
+    "NSCameraUsageDescription": "يستخدم Chameleon AI الكاميرا لتسجيل صور ومقاطع فيديو للحادث كأدلة. تبقى على جهازك.",
     "NSMicrophoneUsageDescription": "يستخدم Chameleon AI الميكروفون لتسجيل الصوت في مقاطع فيديو الحادث والملاحظات الصوتية.",
-    "NSLocationWhenInUseUsageDescription": "يستخدم Chameleon AI موقعك لتسجيل مكان وقوع الحادث. يبقى على هاتفك ما لم تطلب تحليل الحادث.",
+    "NSLocationWhenInUseUsageDescription": "يستخدم Chameleon AI موقعك لتسجيل مكان وقوع الحادث. يبقى على جهازك ما لم تطلب تحليل الحادث.",
     "NSFaceIDUsageDescription": "يستخدم Chameleon AI بصمة الوجه للحفاظ على خصوصية أدلتك: لا يمكن لأحد غيرك فتحها."
   }
 }

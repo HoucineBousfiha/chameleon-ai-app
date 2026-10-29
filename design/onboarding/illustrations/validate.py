@@ -12,7 +12,8 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from build import EASES, OUT, PALETTE, bezier_progress  # noqa: E402
 
-FILES = ["intro-capture-light", "intro-capture-dark", "intro-guide-light", "intro-guide-dark"]
+FILES = ["intro-capture-light", "intro-capture-dark", "intro-guide-light", "intro-guide-dark",
+         "analyzing-light", "analyzing-dark"]
 FORBIDDEN_SHAPES = {"mm", "gs", "gf", "rp", "rd", "pb", "tw", "op", "zz"}  # merge, gradients, repeater, ...
 
 
@@ -70,7 +71,9 @@ def check(name):
     loop_s, loop_e = marks["loop"]["tm"], marks["loop"]["tm"] + marks["loop"]["dr"]
     if intro_end != loop_s or loop_e != data["op"]:
         errors.append("markers do not tile the timeline")
-    if not (1.6 <= intro_end / data["fr"] <= 2.2 and 4 <= (loop_e - loop_s) / data["fr"] <= 6):
+    # The onboarding brief fixes the segment lengths; the analyzing scene loops for 10 s.
+    if name.startswith("intro-") and not (
+            1.6 <= intro_end / data["fr"] <= 2.2 and 4 <= (loop_e - loop_s) / data["fr"] <= 6):
         errors.append("segment lengths out of range")
 
     for layer in data["layers"]:
@@ -81,6 +84,10 @@ def check(name):
                 errors.append(f"layer {layer['nm']} uses {bad}")
         if layer.get("ddd"):
             errors.append(f"layer {layer['nm']} is 3D")
+
+    # Layers hidden at both ends of the loop can't show a seam.
+    hidden = {f"/layers[{i}]" for i, l in enumerate(data["layers"])
+              if not (l["ip"] <= loop_s < l["op"]) and not (l["ip"] <= loop_e - 1 < l["op"])}
 
     seen_colors = set()
     for path, node in walk(data):
@@ -103,7 +110,12 @@ def check(name):
                             if y > 1.4 or y < -0.4:
                                 errors.append(f"overshooting ease at {path}")
                 # Seamless loop: every animated value is equal at loop start and end.
+                if path.split("/ks")[0].split("/shapes")[0] in hidden:
+                    continue
                 a, b = value_at(node, loop_s), value_at(node, loop_e)
+                # Whole turns (orbits, the scan arc's offset) give the same picture.
+                if path.endswith(("/r", "/o")) and "/ks/o" not in path and (a[0] - b[0]) % 360 == 0:
+                    continue
                 if any(abs(x - y) > 1e-6 for x, y in zip(a, b)):
                     errors.append(f"loop seam at {path}: {a} vs {b}")
     stray = {c for c in seen_colors if c not in allowed}

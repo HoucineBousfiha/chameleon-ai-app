@@ -1,7 +1,9 @@
 import {
   and,
+  count,
   desc,
   eq,
+  gte,
   inArray,
   isNotNull,
   lt,
@@ -15,6 +17,7 @@ import {
   analyses,
   evidenceItems,
   incidents,
+  reportEmails,
   reports,
   type EvidenceRow,
   type IncidentRow,
@@ -84,7 +87,10 @@ const RUNNING = ["queued", "processing"] as const;
 
 export const drizzleStore: IncidentStore = {
   async getIncident(id) {
-    const [row] = await db().select().from(incidents).where(eq(incidents.id, id));
+    const [row] = await db()
+      .select()
+      .from(incidents)
+      .where(eq(incidents.id, id));
     return row ? toIncident(row) : null;
   },
 
@@ -214,7 +220,12 @@ export const drizzleStore: IncidentStore = {
       );
     await db()
       .insert(analyses)
-      .values({ id: `${incidentId}:${version}`, incidentId, version, status: "queued" })
+      .values({
+        id: `${incidentId}:${version}`,
+        incidentId,
+        version,
+        status: "queued",
+      })
       .onConflictDoNothing();
     return version;
   },
@@ -222,7 +233,12 @@ export const drizzleStore: IncidentStore = {
   async setStatus(incidentId, version, status, failure, now) {
     await db()
       .update(incidents)
-      .set({ status, failure, statusChangedAt: date(now), updatedAt: date(now) })
+      .set({
+        status,
+        failure,
+        statusChangedAt: date(now),
+        updatedAt: date(now),
+      })
       .where(
         and(
           eq(incidents.id, incidentId),
@@ -236,7 +252,9 @@ export const drizzleStore: IncidentStore = {
     const [row] = await db()
       .select({ status: analyses.status })
       .from(analyses)
-      .where(and(eq(analyses.incidentId, incidentId), eq(analyses.version, version)));
+      .where(
+        and(eq(analyses.incidentId, incidentId), eq(analyses.version, version)),
+      );
     return row?.status ?? null;
   },
 
@@ -290,13 +308,19 @@ export const drizzleStore: IncidentStore = {
     await db()
       .update(reports)
       .set({ answers, updatedAt: new Date() })
-      .where(and(eq(reports.incidentId, incidentId), eq(reports.version, version)));
+      .where(
+        and(eq(reports.incidentId, incidentId), eq(reports.version, version)),
+      );
   },
 
   async markDeleting(incidentId, now) {
     await db()
       .update(incidents)
-      .set({ status: "deleting", statusChangedAt: date(now), updatedAt: date(now) })
+      .set({
+        status: "deleting",
+        statusChangedAt: date(now),
+        updatedAt: date(now),
+      })
       .where(eq(incidents.id, incidentId));
   },
 
@@ -326,5 +350,25 @@ export const drizzleStore: IncidentStore = {
       )
       .returning({ id: incidents.id });
     return rows.length;
+  },
+
+  async countReportEmails(userId, sinceIso) {
+    const [row] = await db()
+      .select({ n: count() })
+      .from(reportEmails)
+      .where(
+        and(
+          eq(reportEmails.userId, userId),
+          gte(reportEmails.createdAt, date(sinceIso)),
+        ),
+      );
+    return row?.n ?? 0;
+  },
+
+  async recordReportEmail(row) {
+    await db()
+      .insert(reportEmails)
+      .values({ ...row, createdAt: date(row.createdAt) })
+      .onConflictDoNothing();
   },
 };

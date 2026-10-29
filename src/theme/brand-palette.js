@@ -23,6 +23,9 @@ const light = {
   select: "rgba(2, 70, 241, 0.07)",
   // Destructive actions (delete account).
   danger: "#D92D20",
+  // Finished states ("Analysis complete", done steps) and their soft fill.
+  success: "#16A34A",
+  successSoft: "rgba(22, 163, 74, 0.09)",
   // Over the live camera image: identical in both themes.
   camera: "#000000",
   scrim: "rgba(0, 0, 0, 0.42)",
@@ -53,6 +56,8 @@ const dark = {
   control: "#3A4A75",
   select: "rgba(47, 107, 255, 0.16)",
   danger: "#FF6B5E",
+  success: "#4ADE80",
+  successSoft: "rgba(74, 222, 128, 0.14)",
   camera: "#000000",
   scrim: "rgba(0, 0, 0, 0.42)",
   branch: "#1A2644",

@@ -12,6 +12,7 @@ import { RegionSection } from "@/components/settings/region-section";
 import { SettingsRow } from "@/components/settings/settings-row";
 import { SettingsSection } from "@/components/settings/settings-section";
 import { AppText } from "@/components/ui/app-text";
+import { Skeleton, SkeletonScreen } from "@/components/ui/skeleton";
 import { useLanguage } from "@/i18n";
 import { track } from "@/lib/events/track";
 import { showToast } from "@/lib/toast";
@@ -66,6 +67,15 @@ export default function ProfileScreen() {
       >
         <View className="items-center pb-7 pt-4">
           <Avatar size={96} />
+          {!user ? (
+            <SkeletonScreen>
+              <View className="mt-4 items-center gap-2.5">
+                <Skeleton width={180} height={22} radius={11} />
+                <Skeleton width={220} height={15} radius={8} />
+                <Skeleton width={140} height={12} radius={6} />
+              </View>
+            </SkeletonScreen>
+          ) : null}
           {name ? (
             <AppText
               weight="extrabold"

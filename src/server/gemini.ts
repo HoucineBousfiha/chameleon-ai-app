@@ -38,7 +38,10 @@ function headers(extra: Record<string, string> = {}) {
 
 async function failure(response: Response, what: string) {
   // The status only: provider messages can echo request content.
-  return new GeminiError(`${what} failed (${response.status})`, response.status);
+  return new GeminiError(
+    `${what} failed (${response.status})`,
+    response.status,
+  );
 }
 
 export type GeminiFile = {
@@ -122,6 +125,18 @@ export async function uploadFile(
   return toFile(file);
 }
 
+/** True while a previously uploaded file can still be used. */
+export async function geminiFileUsable(name: string): Promise<boolean> {
+  const response = await fetch(`${BASE}/v1beta/${name}`, {
+    headers: headers(),
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  });
+  // Gone (deleted or expired early) or not ours: upload again.
+  if (response.status === 404 || response.status === 403) return false;
+  if (!response.ok) throw await failure(response, "File status");
+  return ((await response.json()) as FileResource).state === "ACTIVE";
+}
+
 export async function deleteGeminiFile(name: string) {
   const response = await fetch(`${BASE}/v1beta/${name}`, {
     method: "DELETE",
@@ -135,8 +150,7 @@ export async function deleteGeminiFile(name: string) {
 }
 
 export type Part =
-  | { text: string }
-  | { fileData: { fileUri: string; mimeType: string } };
+  { text: string } | { fileData: { fileUri: string; mimeType: string } };
 
 export type Usage = { inputTokens: number; outputTokens: number };
 

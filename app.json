@@ -103,7 +103,7 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Chameleon AI uses the camera to record photos and videos of an incident as evidence. They stay on your phone.",
+          "cameraPermission": "Chameleon AI uses the camera to record photos and videos of an incident as evidence. They stay on your device.",
           "microphonePermission": "Chameleon AI uses the microphone to record sound with your incident videos and voice notes.",
           "recordAudioAndroid": true
         }
@@ -119,13 +119,13 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Chameleon AI uses your location to note where an incident happened. It stays on your phone unless you choose to analyze the incident."
+          "locationWhenInUsePermission": "Chameleon AI uses your location to note where an incident happened. It stays on your device unless you choose to analyze the incident."
         }
       ],
       [
         "expo-contacts",
         {
-          "contactsPermission": "Chameleon AI lets you pick a contact to add to your emergency numbers. Only the contact you choose is saved, on your phone."
+          "contactsPermission": "Chameleon AI lets you pick a contact to add to your emergency numbers. Only the contact you choose is saved, on your device."
         }
       ],
       [

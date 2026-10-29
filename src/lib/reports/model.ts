@@ -64,7 +64,12 @@ export type AnalysisFailure = (typeof ANALYSIS_FAILURES)[number];
 
 // --- report content --------------------------------------------------------
 
-export const MODALITIES = ["visual", "audio", "transcript", "metadata"] as const;
+export const MODALITIES = [
+  "visual",
+  "audio",
+  "transcript",
+  "metadata",
+] as const;
 export type Modality = (typeof MODALITIES)[number];
 
 export const CONFIDENCES = ["high", "medium", "low"] as const;
@@ -327,7 +332,9 @@ function isTimelineEntry(v: unknown): v is TimelineEntry {
   if (!isObject(v)) return false;
   if (v.kind === "capture") return isString(v.evidenceId) && isString(v.at);
   return (
-    v.kind === "observation" && isString(v.observationId) && isStringOrNull(v.at)
+    v.kind === "observation" &&
+    isString(v.observationId) &&
+    isStringOrNull(v.at)
   );
 }
 
