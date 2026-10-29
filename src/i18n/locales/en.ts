@@ -50,8 +50,10 @@ export const en = {
     recordTitle: "Record Incident",
     recordModes: "Video • Photo",
     recordHint: "Opens the camera to record evidence",
-    recentTitle: "Your recent incidents",
     viewAll: "View all",
+    lastTitle: "Your last incident",
+    recentTitle: "Your recent incidents",
+    privacy: "Saved privately on your phone · Works offline",
   },
   incident: {
     types: {
@@ -158,6 +160,7 @@ export const en = {
       permissionBody:
         "Turn on location access for Chameleon AI in Settings to add where it happened.",
       optionsTitle: "Location",
+      openMaps: "Open in Maps",
     },
     remove: {
       button: "Delete draft",

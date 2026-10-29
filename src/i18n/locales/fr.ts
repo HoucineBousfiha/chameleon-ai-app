@@ -49,8 +49,10 @@ export const fr: Translation = {
     recordTitle: "Enregistrer un incident",
     recordModes: "Vidéo • Photo",
     recordHint: "Ouvre l’appareil photo pour enregistrer des preuves",
-    recentTitle: "Vos incidents récents",
     viewAll: "Tout voir",
+    lastTitle: "Votre dernier incident",
+    recentTitle: "Vos incidents récents",
+    privacy: "Enregistré en privé sur votre téléphone · Fonctionne hors ligne",
   },
   incident: {
     types: {
@@ -162,6 +164,7 @@ export const fr: Translation = {
       permissionBody:
         "Activez l’accès à la position pour Chameleon AI dans les Réglages pour ajouter le lieu.",
       optionsTitle: "Lieu",
+      openMaps: "Ouvrir dans Plans",
     },
     remove: {
       button: "Supprimer le brouillon",

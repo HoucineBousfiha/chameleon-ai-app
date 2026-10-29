@@ -49,8 +49,10 @@ export const ar: Translation = {
     recordTitle: "سجّل حادثًا",
     recordModes: "فيديو • صورة",
     recordHint: "يفتح الكاميرا لتسجيل الأدلة",
-    recentTitle: "حوادثك الأخيرة",
     viewAll: "عرض الكل",
+    lastTitle: "آخر حادث لك",
+    recentTitle: "حوادثك الأخيرة",
+    privacy: "يُحفظ بخصوصية على هاتفك · يعمل دون اتصال",
   },
   incident: {
     types: {
@@ -156,6 +158,7 @@ export const ar: Translation = {
       permissionBody:
         "فعّل وصول Chameleon AI إلى الموقع من الإعدادات لإضافة مكان الحادث.",
       optionsTitle: "الموقع",
+      openMaps: "فتح في الخرائط",
     },
     remove: {
       button: "حذف المسودة",
