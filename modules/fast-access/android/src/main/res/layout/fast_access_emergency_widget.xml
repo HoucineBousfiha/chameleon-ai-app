@@ -1,0 +1,191 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Emergency numbers widget (EmergencyWidgetProvider): up to four numbers,
+     one tap to call. Slots are filled in code; unused ones stay hidden. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:id="@+id/fast_access_emergency_root"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent"
+  android:background="@drawable/fast_access_widget_bg"
+  android:orientation="vertical"
+  android:padding="12dp">
+
+  <LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:orientation="horizontal">
+
+    <ImageView
+      android:layout_width="18dp"
+      android:layout_height="18dp"
+      android:importantForAccessibility="no"
+      android:src="@drawable/fast_access_logo"
+      android:tint="@color/fast_access_electric" />
+
+    <TextView
+      android:id="@+id/fast_access_emergency_title"
+      android:layout_width="0dp"
+      android:layout_height="wrap_content"
+      android:layout_marginStart="6dp"
+      android:layout_weight="1"
+      android:ellipsize="end"
+      android:maxLines="1"
+      android:text="@string/fast_access_emergency"
+      android:textAlignment="viewStart"
+      android:textColor="@color/fast_access_danger"
+      android:textSize="13sp"
+      android:textStyle="bold" />
+
+    <TextView
+      android:id="@+id/fast_access_emergency_flag"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:importantForAccessibility="no"
+      android:textSize="13sp" />
+  </LinearLayout>
+
+  <TextView
+    android:id="@+id/fast_access_emergency_empty"
+    android:layout_width="match_parent"
+    android:layout_height="0dp"
+    android:layout_marginTop="8dp"
+    android:layout_weight="1"
+    android:text="@string/fast_access_open_app"
+    android:textAlignment="viewStart"
+    android:textColor="@color/fast_access_muted"
+    android:textSize="13sp" />
+
+  <LinearLayout
+    android:id="@+id/fast_access_emergency_slots"
+    android:layout_width="match_parent"
+    android:layout_height="0dp"
+    android:layout_marginTop="8dp"
+    android:layout_weight="1"
+    android:orientation="horizontal"
+    android:visibility="gone">
+
+    <LinearLayout
+      android:id="@+id/fast_access_slot_0"
+      android:layout_width="0dp"
+      android:layout_height="match_parent"
+      android:layout_weight="1"
+      android:background="@drawable/fast_access_number_bg"
+      android:gravity="center"
+      android:orientation="vertical"
+      android:padding="4dp"
+      android:visibility="gone">
+
+      <TextView
+        android:id="@+id/fast_access_number_0"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:maxLines="1"
+        android:textColor="@color/fast_access_ink"
+        android:textSize="22sp"
+        android:textStyle="bold" />
+
+      <TextView
+        android:id="@+id/fast_access_title_0"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:ellipsize="end"
+        android:gravity="center"
+        android:maxLines="1"
+        android:textColor="@color/fast_access_muted"
+        android:textSize="11sp" />
+    </LinearLayout>
+    <LinearLayout
+      android:id="@+id/fast_access_slot_1"
+      android:layout_width="0dp"
+      android:layout_height="match_parent"
+      android:layout_weight="1"
+      android:layout_marginStart="6dp"
+      android:background="@drawable/fast_access_number_bg"
+      android:gravity="center"
+      android:orientation="vertical"
+      android:padding="4dp"
+      android:visibility="gone">
+
+      <TextView
+        android:id="@+id/fast_access_number_1"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:maxLines="1"
+        android:textColor="@color/fast_access_ink"
+        android:textSize="22sp"
+        android:textStyle="bold" />
+
+      <TextView
+        android:id="@+id/fast_access_title_1"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:ellipsize="end"
+        android:gravity="center"
+        android:maxLines="1"
+        android:textColor="@color/fast_access_muted"
+        android:textSize="11sp" />
+    </LinearLayout>
+    <LinearLayout
+      android:id="@+id/fast_access_slot_2"
+      android:layout_width="0dp"
+      android:layout_height="match_parent"
+      android:layout_weight="1"
+      android:layout_marginStart="6dp"
+      android:background="@drawable/fast_access_number_bg"
+      android:gravity="center"
+      android:orientation="vertical"
+      android:padding="4dp"
+      android:visibility="gone">
+
+      <TextView
+        android:id="@+id/fast_access_number_2"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:maxLines="1"
+        android:textColor="@color/fast_access_ink"
+        android:textSize="22sp"
+        android:textStyle="bold" />
+
+      <TextView
+        android:id="@+id/fast_access_title_2"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:ellipsize="end"
+        android:gravity="center"
+        android:maxLines="1"
+        android:textColor="@color/fast_access_muted"
+        android:textSize="11sp" />
+    </LinearLayout>
+    <LinearLayout
+      android:id="@+id/fast_access_slot_3"
+      android:layout_width="0dp"
+      android:layout_height="match_parent"
+      android:layout_weight="1"
+      android:layout_marginStart="6dp"
+      android:background="@drawable/fast_access_number_bg"
+      android:gravity="center"
+      android:orientation="vertical"
+      android:padding="4dp"
+      android:visibility="gone">
+
+      <TextView
+        android:id="@+id/fast_access_number_3"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:maxLines="1"
+        android:textColor="@color/fast_access_ink"
+        android:textSize="22sp"
+        android:textStyle="bold" />
+
+      <TextView
+        android:id="@+id/fast_access_title_3"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:ellipsize="end"
+        android:gravity="center"
+        android:maxLines="1"
+        android:textColor="@color/fast_access_muted"
+        android:textSize="11sp" />
+    </LinearLayout>
+  </LinearLayout>
+</LinearLayout>

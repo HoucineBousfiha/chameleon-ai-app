@@ -147,7 +147,7 @@ export function OnboardingScaffold({
  * first intro screen with nothing below it: go to the language picker then
  * (its `animationTypeForReplace: "pop"` makes that look like going back).
  */
-function goBack() {
+function goBackInOnboarding() {
   if (router.canGoBack()) router.back();
   else router.replace("/language");
 }
@@ -163,7 +163,7 @@ function TopBar({ paddingTop }: { paddingTop: number }) {
         accessibilityRole="button"
         accessibilityLabel={t("common.back")}
         hitSlop={8}
-        onPress={goBack}
+        onPress={goBackInOnboarding}
         className="h-11 w-11 items-center justify-center rounded-full border border-line bg-surface active:opacity-80 dark:border-line-dark dark:bg-surface-dark"
       >
         <ChevronBackIcon color={palette.ink} rtl={rtl} size={20} />

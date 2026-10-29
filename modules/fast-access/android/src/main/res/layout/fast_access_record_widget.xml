@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Record widget (RecordWidgetProvider): video and photo, one tap each. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:id="@+id/fast_access_record_root"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent"
+  android:background="@drawable/fast_access_widget_bg"
+  android:orientation="vertical"
+  android:padding="12dp">
+
+  <!-- Chameleon AI symbol + title: says whose widget this is. -->
+  <LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:orientation="horizontal">
+
+    <ImageView
+      android:layout_width="18dp"
+      android:layout_height="18dp"
+      android:importantForAccessibility="no"
+      android:src="@drawable/fast_access_logo"
+      android:tint="@color/fast_access_electric" />
+
+    <TextView
+      android:id="@+id/fast_access_record_title"
+      android:layout_width="0dp"
+      android:layout_height="wrap_content"
+      android:layout_marginStart="6dp"
+      android:layout_weight="1"
+      android:ellipsize="end"
+      android:maxLines="1"
+      android:text="@string/fast_access_record"
+      android:textAlignment="viewStart"
+      android:textColor="@color/fast_access_electric"
+      android:textSize="13sp"
+      android:textStyle="bold" />
+  </LinearLayout>
+
+  <LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="0dp"
+    android:layout_marginTop="8dp"
+    android:layout_weight="1"
+    android:orientation="horizontal">
+
+    <LinearLayout
+      android:id="@+id/fast_access_record_video"
+      android:layout_width="0dp"
+      android:layout_height="match_parent"
+      android:layout_weight="1"
+      android:background="@drawable/fast_access_button_filled"
+      android:gravity="center"
+      android:orientation="vertical"
+      android:padding="8dp">
+
+      <ImageView
+        android:layout_width="28dp"
+        android:layout_height="28dp"
+        android:importantForAccessibility="no"
+        android:src="@drawable/fast_access_video"
+        android:tint="@color/fast_access_on_electric" />
+
+      <TextView
+        android:id="@+id/fast_access_record_video_label"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:gravity="center"
+        android:maxLines="2"
+        android:text="@string/fast_access_record_video"
+        android:textColor="@color/fast_access_on_electric"
+        android:textSize="14sp"
+        android:textStyle="bold" />
+    </LinearLayout>
+
+    <LinearLayout
+      android:id="@+id/fast_access_record_photo"
+      android:layout_width="0dp"
+      android:layout_height="match_parent"
+      android:layout_marginStart="8dp"
+      android:layout_weight="1"
+      android:background="@drawable/fast_access_button_tint"
+      android:gravity="center"
+      android:orientation="vertical"
+      android:padding="8dp">
+
+      <ImageView
+        android:layout_width="28dp"
+        android:layout_height="28dp"
+        android:importantForAccessibility="no"
+        android:src="@drawable/fast_access_photo"
+        android:tint="@color/fast_access_electric" />
+
+      <TextView
+        android:id="@+id/fast_access_record_photo_label"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:gravity="center"
+        android:maxLines="2"
+        android:text="@string/fast_access_take_photo"
+        android:textColor="@color/fast_access_electric"
+        android:textSize="14sp"
+        android:textStyle="bold" />
+    </LinearLayout>
+  </LinearLayout>
+</LinearLayout>

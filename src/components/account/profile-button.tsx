@@ -5,7 +5,7 @@ import { Pressable } from "react-native";
 
 import { Avatar } from "@/components/account/avatar";
 
-/** Home header, top end: the signed-in person's avatar, opening Profile. */
+/** Home header, top right (every language): the signed-in person's avatar, opening Profile. */
 export function ProfileButton() {
   const { t } = useTranslation();
   const { isLoaded, isSignedIn } = useAuth();

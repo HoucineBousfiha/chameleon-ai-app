@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Brand palette (src/theme/brand-palette.js), light theme. -->
+<resources>
+  <color name="fast_access_surface">#FFFFFF</color>
+  <color name="fast_access_ink">#0B1A3A</color>
+  <color name="fast_access_muted">#4A5878</color>
+  <color name="fast_access_electric">#0246F1</color>
+  <color name="fast_access_on_electric">#FFFFFF</color>
+  <!-- select: electric at 7% -->
+  <color name="fast_access_tint">#120246F1</color>
+  <color name="fast_access_danger">#D92D20</color>
+  <color name="fast_access_danger_tint">#1AD92D20</color>
+</resources>

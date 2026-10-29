@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="fast_access_widget_record_name">Enregistrer</string>
+  <string name="fast_access_widget_record_description">Ouvre l’appareil photo, prêt à enregistrer un incident.</string>
+  <string name="fast_access_widget_emergency_name">Numéros d’urgence</string>
+  <string name="fast_access_widget_emergency_description">Appelez vos numéros d’urgence en un geste.</string>
+  <string name="fast_access_record">Enregistrer</string>
+  <string name="fast_access_record_video">Filmer une vidéo</string>
+  <string name="fast_access_take_photo">Prendre une photo</string>
+  <string name="fast_access_emergency">Numéros d’urgence</string>
+  <string name="fast_access_emergency_short">Urgence</string>
+  <string name="fast_access_emergency_call">Appel d’urgence</string>
+  <string name="fast_access_open_app">Ouvrez Chameleon AI une fois pour afficher vos numéros d’urgence ici.</string>
+</resources>

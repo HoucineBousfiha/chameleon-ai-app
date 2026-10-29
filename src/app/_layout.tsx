@@ -18,6 +18,9 @@ import { useLanguage } from "@/i18n";
 import "@/theme/appearance";
 import { clerkPublishableKey } from "@/lib/auth/config";
 import { sweepOrphanFiles } from "@/lib/incidents/repository";
+import { launchedForCapture } from "@/lib/fast-access/launch";
+import { startPendingCallReports } from "@/lib/fast-access/pending-calls";
+import { startFastAccessSync } from "@/lib/fast-access/sync";
 import { startRegionDetection } from "@/lib/region/detect";
 import { protectAppSwitcher } from "@/lib/security/app-switcher";
 import { getSavedLanguage, useLaunchFlow } from "@/lib/launch/launch-flow";
@@ -25,9 +28,22 @@ import { usePalette } from "@/theme/use-palette";
 
 // iOS: blur the app in the app switcher, from the very first frame.
 protectAppSwitcher();
-// In the background from the first second: by the time onboarding ends,
-// the emergency strip has the numbers for where the phone is.
-startRegionDetection();
+// Background work: region detection (by the time onboarding ends, the
+// emergency strip has the numbers for where the phone is) and keeping quick
+// actions, widgets, controls and tiles in step with the language and numbers.
+// From the first second, unless a shortcut opened the app for the camera:
+// then the camera starts alone and this waits. The strip shows the numbers
+// already known meanwhile.
+const CAPTURE_LAUNCH_DEFER_MS = 4000;
+function startBackgroundWork() {
+  startRegionDetection();
+  startFastAccessSync();
+  // Calls made from a widget, control or tile while the app was closed.
+  startPendingCallReports();
+}
+if (launchedForCapture)
+  setTimeout(startBackgroundWork, CAPTURE_LAUNCH_DEFER_MS);
+else startBackgroundWork();
 
 // A few seconds after launch, off the critical path: remove evidence files a
 // crash may have left without a database row.
@@ -62,6 +78,16 @@ function RootLayout() {
               contentStyle: { backgroundColor: palette.canvas },
             }}
           >
+            {/* Fast-access call link (widgets, controls, tiles, quick
+                actions): outside the guards, so it works during onboarding. */}
+            <Stack.Screen
+              name="call"
+              options={{
+                presentation: "transparentModal",
+                animation: "none",
+                contentStyle: { backgroundColor: "transparent" },
+              }}
+            />
             {/* Groups add nothing to the URL, so the router's default fallback
                 would resolve back to the blocked "/". Redirect explicitly. */}
             <Stack.Protected guard={flow === "first"} redirectTo="/">
@@ -76,11 +102,16 @@ function RootLayout() {
               {/* Above the tabs, so the camera is full screen with no tab bar. */}
               <Stack.Screen
                 name="record"
-                options={{
+                // From a shortcut (`instant`), the camera is simply there:
+                // no slide-up (src/lib/fast-access/links.ts).
+                options={({ route }) => ({
                   presentation: "fullScreenModal",
-                  animation: "slide_from_bottom",
+                  animation: (route.params as { instant?: string } | undefined)
+                    ?.instant
+                    ? "none"
+                    : "slide_from_bottom",
                   contentStyle: { backgroundColor: palette.camera },
-                }}
+                })}
               />
               {/* Opened when an action needs an account; recording never does. */}
               <Stack.Screen

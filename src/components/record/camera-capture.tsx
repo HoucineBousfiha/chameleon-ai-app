@@ -18,6 +18,7 @@ import {
 } from "@/components/record/last-capture";
 import { useSceneLocation } from "@/lib/scene-location";
 import { AppText } from "@/components/ui/app-text";
+import type { RecordMode } from "@/lib/fast-access/links";
 import { haptic } from "@/lib/haptics";
 import {
   trackCaptureSaved,
@@ -31,7 +32,7 @@ import {
 import { Sentry } from "@/lib/sentry";
 import { usePalette } from "@/theme/use-palette";
 
-type Mode = "video" | "photo";
+type Mode = RecordMode;
 type Notice = "saved" | "failed" | "limit" | null;
 
 // Free plan (PLAN.md): 60 s clips. Pro (5 min) comes with RevenueCat.
@@ -74,10 +75,13 @@ function hasLowStorage() {
  */
 export function CameraCapture({
   hasMicrophone,
+  initialMode,
   incidentId: existingIncidentId,
   onClose,
 }: {
   hasMicrophone: boolean;
+  /** From a fast-access link (quick action, widget...); video otherwise. */
+  initialMode: Mode;
   /** Add to this incident instead of starting a new one. */
   incidentId: string | null;
   /** The session's incident, or null when nothing was saved. */
@@ -90,7 +94,10 @@ export function CameraCapture({
   const camera = useRef<CameraView>(null);
   const sceneLocation = useSceneLocation();
 
-  const [mode, setMode] = useState<Mode>("video");
+  const [mode, setMode] = useState<Mode>(initialMode);
+  // Another link while the camera is open (e.g. "Take photo" from the
+  // widget): switch to its mode, unless a video is being recorded.
+  const [linkedMode, setLinkedMode] = useState(initialMode);
   const [facing, setFacing] = useState<CameraType>("back");
   const [light, setLight] = useState(false);
   const [zoom, setZoom] = useState(0);
@@ -103,6 +110,10 @@ export function CameraCapture({
   const [notice, setNotice] = useState<Notice>(null);
   const [tipsOpen, setTipsOpen] = useState(false);
   const [lowStorage] = useState(hasLowStorage);
+  if (linkedMode !== initialMode) {
+    setLinkedMode(initialMode);
+    if (!recording) setMode(initialMode);
+  }
 
   // The session's incident: null until the first capture is saved.
   const incidentId = useRef<string | null>(existingIncidentId);

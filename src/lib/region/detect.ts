@@ -169,15 +169,17 @@ function update() {
   listeners.forEach((listener) => listener());
 }
 
+/** Called whenever the numbers change (country, the person's own list). */
+export function subscribeEmergencyInfo(listener: () => void) {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
 /** The emergency numbers for where the phone is. Never loading. */
 export function useEmergencyInfo(): EmergencyInfo {
-  return useSyncExternalStore(
-    (listener) => {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
-    () => snapshot,
-  );
+  return useSyncExternalStore(subscribeEmergencyInfo, () => snapshot);
 }
 
 /** For code outside React (e.g. the call event). */

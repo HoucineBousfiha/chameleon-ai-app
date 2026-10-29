@@ -334,6 +334,14 @@ export const ar: Translation = {
       restored: "تمت استعادة الأرقام الافتراضية",
     },
   },
+  fastAccess: {
+    recordVideo: "تسجيل فيديو",
+    takePhoto: "التقاط صورة",
+    call: "اتصال بـ {{number}}",
+    record: "تسجيل",
+    emergency: "طوارئ",
+    numberGone: "لم يعد هذا الرقم ضمن أرقام الطوارئ الخاصة بك",
+  },
   region: {
     title: "المنطقة",
     country: "البلد",
@@ -360,5 +368,13 @@ export const ar: Translation = {
     version: "الإصدار {{version}}",
     developer: "المطوّر",
     resetOnboarding: "إعادة ضبط التهيئة",
+    directionChange: {
+      title: "التبديل إلى {{language}}؟",
+      toRtl:
+        "تُقرأ {{language}} من اليمين إلى اليسار، لذلك سينقلب تخطيط التطبيق بالكامل. سيُغلق Chameleon AI ثم يُعيد فتح نفسه تلقائياً لتطبيق ذلك. لن تفقد أي شيء سجّلته.",
+      toLtr:
+        "تُقرأ {{language}} من اليسار إلى اليمين، لذلك سينقلب تخطيط التطبيق بالكامل. سيُغلق Chameleon AI ثم يُعيد فتح نفسه تلقائياً لتطبيق ذلك. لن تفقد أي شيء سجّلته.",
+      confirm: "التبديل وإعادة التشغيل",
+    },
   },
 };

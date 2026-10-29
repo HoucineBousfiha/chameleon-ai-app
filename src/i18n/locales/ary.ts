@@ -335,6 +335,14 @@ export const ary: Translation = {
       restored: "النمرات الأصلية رجعات",
     },
   },
+  fastAccess: {
+    recordVideo: "سجّل فيديو",
+    takePhoto: "صوّر تصويرة",
+    call: "عيّط لـ {{number}}",
+    record: "سجّل",
+    emergency: "الطوارئ",
+    numberGone: "هاد النمرة ما بقاتش فنمر الطوارئ ديالك",
+  },
   region: {
     title: "المنطقة",
     country: "البلاد",
@@ -361,5 +369,13 @@ export const ary: Translation = {
     version: "النسخة {{version}}",
     developer: "المطوّر",
     resetOnboarding: "رجّع الإعداد من الأول",
+    directionChange: {
+      title: "تبدّل لـ {{language}}؟",
+      toRtl:
+        "{{language}} كتتقرا من اليمين لليسار، داكشي علاش التطبيق كامل غادي يتقلب. Chameleon AI غادي يتسد ويتحل بوحدو باش يطبّق هادشي. حتى حاجة سجلتيها ما غادي تضيع.",
+      toLtr:
+        "{{language}} كتتقرا من اليسار لليمين، داكشي علاش التطبيق كامل غادي يتقلب. Chameleon AI غادي يتسد ويتحل بوحدو باش يطبّق هادشي. حتى حاجة سجلتيها ما غادي تضيع.",
+      confirm: "بدّل وعاود شعّل",
+    },
   },
 };
