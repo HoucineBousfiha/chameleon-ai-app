@@ -43,6 +43,14 @@ export const incidentGuidanceRequested = inngest.createFunction(
       guidanceDeps(),
     );
     logger.info("Incident guidance", { incidentId, version, ...result });
+    if (result.outcome !== "skipped") {
+      const kind = result.outcome === "ready" ? "plan_ready" : "plan_failed";
+      await step.sendEvent("notify", {
+        id: `push-${kind}-${incidentId}-g${version}`,
+        name: "push/notify.requested",
+        data: { userId, kind, incidentId },
+      });
+    }
     return result;
   },
 );
@@ -75,11 +83,15 @@ export const incidentDocumentRequested = inngest.createFunction(
       (id, fn) => step.run(id, fn) as never,
       documentDeps(),
     );
-    logger.info("Incident document", {
-      incidentId: event.data.incidentId,
-      kind: event.data.kind,
-      ...result,
-    });
+    logger.info("Incident document", { incidentId, kind, ...result });
+    if (result.outcome !== "skipped") {
+      const pushKind = result.outcome === "ready" ? "document_ready" : "document_failed";
+      await step.sendEvent("notify", {
+        id: `push-${pushKind}-${incidentId}-${kind}-g${generation}`,
+        name: "push/notify.requested",
+        data: { userId, kind: pushKind, incidentId, documentKind: kind },
+      });
+    }
     return result;
   },
 );

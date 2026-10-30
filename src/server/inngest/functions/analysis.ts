@@ -35,6 +35,11 @@ export const incidentAnalysisRequested = inngest.createFunction(
         await drizzleStore.deleteKeyGrants({ incidentId, version });
         await releaseGeminiCopies(incidentId);
       });
+      await step.sendEvent("notify", {
+        id: `push-report_failed-${incidentId}-v${version}`,
+        name: "push/notify.requested",
+        data: { userId: event.data.event.data.userId, kind: "report_failed", incidentId },
+      });
       await step.run("mark-failed", async () => {
         const now = new Date().toISOString();
         await drizzleStore.updateAnalysis(incidentId, version, {
@@ -65,6 +70,20 @@ export const incidentAnalysisRequested = inngest.createFunction(
       liveDeps(),
     );
     logger.info("Incident analysis", { incidentId, version, ...result });
+    // The person may have left the app: tell their devices.
+    if (result.outcome !== "skipped") {
+      const kind =
+        result.outcome === "failed"
+          ? "report_failed"
+          : version > 1
+            ? "report_updated"
+            : "report_ready";
+      await step.sendEvent("notify", {
+        id: `push-${kind}-${incidentId}-v${version}`,
+        name: "push/notify.requested",
+        data: { userId, kind, incidentId },
+      });
+    }
     return result;
   },
 );

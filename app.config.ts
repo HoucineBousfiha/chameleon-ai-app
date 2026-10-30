@@ -1,3 +1,5 @@
+import { existsSync } from "node:fs";
+
 import type { ConfigContext, ExpoConfig } from "expo/config";
 
 // app.json holds the config; this file only adds what depends on the build.
@@ -7,8 +9,26 @@ import type { ConfigContext, ExpoConfig } from "expo/config";
 // Apple Developer account, so it's added for EAS builds (which sign with it)
 // and, on request, for local builds: IOS_DATA_PROTECTION=1 npx expo prebuild.
 // Local builds signed with a free Apple ID leave it out so they still sign.
-const dataProtection =
-  process.env.EAS_BUILD === "true" || process.env.IOS_DATA_PROTECTION === "1";
+const easBuild = process.env.EAS_BUILD === "true";
+const dataProtection = easBuild || process.env.IOS_DATA_PROTECTION === "1";
+
+// Push notifications on iOS (the aps-environment entitlement) need a paid
+// Apple Developer account too: on for EAS builds, IOS_PUSH=1 for local ones.
+const iosPush = easBuild || process.env.IOS_PUSH === "1";
+
+// Android push goes through Firebase Cloud Messaging: the app needs the
+// project's google-services.json (from the Firebase console, kept out of
+// git). Without it the app builds, just without Android push.
+const googleServices = "./google-services.json";
+
+// The EAS project id the Expo push token is issued for (`eas init` writes
+// it into app.json; EAS_PROJECT_ID sets it without touching the file).
+const easProjectId = process.env.EAS_PROJECT_ID;
+
+// Where a release build sends its `/api` requests (a development build
+// uses the dev server it loaded from). Until the backend is deployed, a
+// tunnel to the dev server on this Mac, e.g. the ngrok URL.
+const apiOrigin = process.env.API_ORIGIN?.trim();
 
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...(config as ExpoConfig),
@@ -21,5 +41,30 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
           "NSFileProtectionCompleteUnlessOpen",
       }),
     },
+  },
+  android: {
+    ...config.android,
+    ...(existsSync(googleServices) && { googleServicesFile: googleServices }),
+  },
+  plugins: [
+    ...(config.plugins ?? []),
+    [
+      "expo-notifications",
+      {
+        icon: "./assets/images/notification-icon.png",
+        color: "#0246F1",
+        defaultChannel: "reports",
+        enableRemoteNotifications: iosPush,
+      },
+    ],
+  ],
+  extra: {
+    ...config.extra,
+    ...(easProjectId && {
+      eas: { ...config.extra?.eas, projectId: easProjectId },
+    }),
+    ...(apiOrigin && {
+      router: { ...config.extra?.router, origin: apiOrigin },
+    }),
   },
 });

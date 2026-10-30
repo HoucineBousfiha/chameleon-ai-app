@@ -42,6 +42,7 @@ import { useSendAnalysis } from "@/lib/incidents/use-send-analysis";
 import { goBack } from "@/lib/navigation";
 import { saveAnswers, useIncidentAnalysis } from "@/lib/reports/api";
 import type { FollowUpAnswer } from "@/lib/reports/model";
+import { offerNotifications, registerForPush } from "@/lib/push/notifications";
 import { showToast } from "@/lib/toast";
 
 type Stage = "upload" | "verify" | "analyze";
@@ -63,7 +64,7 @@ function stageOf(progress: AnalysisProgress | null): Stage {
 
 export default function IncidentReportScreen() {
   const { t } = useTranslation();
-  const { locale } = useLanguage();
+  const { locale, language } = useLanguage();
   const { id, send: sendParam } = useLocalSearchParams<{
     id: string;
     send?: string;
@@ -88,6 +89,14 @@ export default function IncidentReportScreen() {
     async (successMessage?: string) => {
       if (!incident) return;
       const { result, version } = await send(incident, successMessage);
+      if (result === "requested" || result === "queued") {
+        // Something to wait for: the moment notifications are worth it.
+        void offerNotifications(t, () => {
+          void registerForPush(() => getToken(), language).then(
+            (token) => token && showToast(t("toast.notificationsOn")),
+          );
+        });
+      }
       if (result === "requested") {
         // Keep showing the analysis until the server reports this run:
         // what's on screen was fetched before the upload, and would flash.
@@ -96,7 +105,7 @@ export default function IncidentReportScreen() {
       }
       if (result === "signed-out") router.push("/sign-in");
     },
-    [incident, refresh, send],
+    [getToken, incident, language, refresh, send, t],
   );
 
   // Opened from "Analyze with AI": start once, and drop the flag so going

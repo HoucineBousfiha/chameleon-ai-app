@@ -6,6 +6,7 @@ import { fastAccessFunctions } from "@/server/inngest/functions/fast-access";
 import { guidanceFunctions } from "@/server/inngest/functions/guidance";
 import { incidentFunctions } from "@/server/inngest/functions/incidents";
 import { onboardingFunctions } from "@/server/inngest/functions/onboarding";
+import { pushFunctions } from "@/server/inngest/functions/push";
 import { regionFunctions } from "@/server/inngest/functions/region";
 import { securityFunctions } from "@/server/inngest/functions/security";
 import { settingsFunctions } from "@/server/inngest/functions/settings";
@@ -22,6 +23,7 @@ export const functions = [
   ...userFunctions,
   ...analysisFunctions,
   ...guidanceFunctions,
+  ...pushFunctions,
   ...accountFunctions,
   ...regionFunctions,
   ...fastAccessFunctions,

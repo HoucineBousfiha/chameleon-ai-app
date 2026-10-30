@@ -210,6 +210,21 @@ describe("vault API", () => {
     assert.deepEqual((await getBackup(v, ALICE)).body, { backup: null });
   });
 
+  it("tells the person's other devices when the recovery passphrase changes", async () => {
+    const { v } = vault();
+    const told: { userId: string; exceptToken: string | null }[] = [];
+    v.notify = async (request) => void told.push(request);
+    await putBackup(v, ALICE, { backup: { ...backup, sealed: 42 } }, "ExpoPushToken[thisdevice00]");
+    assert.equal(told.length, 0);
+    await putBackup(v, ALICE, { backup }, "ExpoPushToken[thisdevice00]");
+    assert.deepEqual(told, [{ userId: ALICE, exceptToken: "ExpoPushToken[thisdevice00]" }]);
+    // Saving still works when the notification can't go out.
+    v.notify = async () => {
+      throw new Error("queue down");
+    };
+    assert.equal((await putBackup(v, ALICE, { backup })).status, 200);
+  });
+
   it("lists only stored, encrypted files, and links them for their owner only", async () => {
     const { deps, v } = vault();
     const request = submission([evidenceItem("video")]);

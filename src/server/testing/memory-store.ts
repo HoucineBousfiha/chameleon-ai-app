@@ -3,6 +3,7 @@ import type {
   IncidentStore,
   StoredEvidence,
   StoredIncident,
+  StoredPushToken,
   StoredReport,
 } from "@/server/incidents/store";
 import type { CustodyEntry } from "@/lib/custody/model";
@@ -22,6 +23,7 @@ export type MemoryStore = IncidentStore & {
   grants: Map<string, { sealedKey: string; expiresAt: string; incidentId: string; version: number }>;
   backups: Map<string, KeyBackup>;
   custody: CustodyEntry[];
+  pushTokens: Map<string, StoredPushToken>;
   emails: {
     userId: string;
     incidentId: string;
@@ -48,6 +50,7 @@ export function memoryStore(): MemoryStore {
   const grants: MemoryStore["grants"] = new Map();
   const backups: MemoryStore["backups"] = new Map();
   const custody: CustodyEntry[] = [];
+  const pushTokens = new Map<string, StoredPushToken>();
   const store: MemoryStore = {
     incidents,
     evidence,
@@ -57,6 +60,22 @@ export function memoryStore(): MemoryStore {
     grants,
     backups,
     custody,
+    pushTokens,
+
+    async savePushToken(t) {
+      pushTokens.set(t.token, clone(t));
+    },
+    async deletePushToken(token, userId) {
+      const t = pushTokens.get(token);
+      if (t && (!userId || t.userId === userId)) pushTokens.delete(token);
+    },
+    async deletePushTokens(tokens) {
+      tokens.forEach((t) => pushTokens.delete(t));
+    },
+    async listPushTokens(userId) {
+      return [...pushTokens.values()].filter((t) => t.userId === userId).map(clone);
+    },
+    async markPushSent() {},
 
     async lastCustody(incidentId) {
       const mine = custody.filter((e) => e.incidentId === incidentId);

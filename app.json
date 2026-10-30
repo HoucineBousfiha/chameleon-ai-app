@@ -151,6 +151,34 @@
     "locales": {
       "fr": "./languages/fr.json",
       "ar": "./languages/ar.json"
-    }
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "build": {
+          "experimental": {
+            "ios": {
+              "appExtensions": [
+                {
+                  "bundleIdentifier": "com.houcine-expo.chameleon-ai-app.widgets",
+                  "targetName": "widgets",
+                  "entitlements": {
+                    "com.apple.security.application-groups": [
+                      "group.com.houcine-expo.chameleon-ai-app"
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        },
+        "projectId": "4eb9a6d6-839e-46c4-af9d-97e6b302d13f"
+      }
+    },
+    "owner": "houcine-expo"
   }
 }

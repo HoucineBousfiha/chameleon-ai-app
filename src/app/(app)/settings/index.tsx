@@ -1,8 +1,9 @@
 import { useAuth, useUser } from "@clerk/expo";
 import Constants from "expo-constants";
-import { router } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Platform, ScrollView, Switch, View } from "react-native";
+import { AppState, Platform, ScrollView, Switch, View } from "react-native";
 
 import { ScreenHeader } from "@/components/navigation/screen-header";
 import { AppearancePicker } from "@/components/settings/appearance-picker";
@@ -14,6 +15,13 @@ import { useLanguage } from "@/i18n";
 import { trackAppearanceChanged } from "@/lib/events/settings";
 import { resetOnboarding } from "@/lib/launch/launch-flow";
 import { canDetectConnectionType } from "@/lib/network";
+import {
+  changeNotifications,
+  pushPermission,
+  registerForPush,
+  type PushPermission,
+} from "@/lib/push/notifications";
+import { showToast } from "@/lib/toast";
 import { setWifiOnlyVideo, useWifiOnlyVideo } from "@/lib/upload-preferences";
 import { usePalette } from "@/theme/use-palette";
 import {
@@ -76,6 +84,8 @@ export default function SettingsScreen() {
           </View>
         </SettingsSection>
 
+        <NotificationsSection />
+
         <RegionSection />
 
         <SettingsSection title={t("emergencyNumbers.section")}>
@@ -93,6 +103,14 @@ export default function SettingsScreen() {
             icon={{ ios: "lock.shield.fill", android: "shield_lock" }}
             label={t("vault.title")}
             onPress={() => router.push("/settings/protection")}
+          />
+        </SettingsSection>
+
+        <SettingsSection title={t("settings.help")}>
+          <SettingsRow
+            icon={{ ios: "play.circle.fill", android: "play_circle" }}
+            label={t("settings.demo")}
+            onPress={() => router.push("/demo")}
           />
         </SettingsSection>
 
@@ -122,6 +140,61 @@ export default function SettingsScreen() {
         </View>
       </ScrollView>
     </View>
+  );
+}
+
+const NOTIFICATION_STATUS = {
+  granted: "notifications.status.on",
+  denied: "notifications.status.off",
+  blocked: "notifications.status.off",
+  undetermined: "notifications.status.notSet",
+  unavailable: "notifications.status.unavailable",
+} as const satisfies Record<PushPermission, string>;
+
+/**
+ * Whether this device gets "your report is ready" and security alerts.
+ * Tapping asks (if it still can) or opens the system settings; the value is
+ * read again when the person comes back from them.
+ */
+function NotificationsSection() {
+  const { t } = useTranslation();
+  const { language } = useLanguage();
+  const { isSignedIn, getToken } = useAuth();
+  const [permission, setPermission] = useState<PushPermission | null>(null);
+
+  const read = useCallback(() => {
+    void pushPermission().then(setPermission, () => setPermission("unavailable"));
+  }, []);
+  useFocusEffect(read);
+  useEffect(() => {
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state === "active") read();
+    });
+    return () => subscription.remove();
+  }, [read]);
+
+  const change = () =>
+    void changeNotifications(t, () => {
+      read();
+      if (!isSignedIn) return showToast(t("toast.notificationsOn"));
+      void registerForPush(() => getToken(), language).then(
+        (token) => token && showToast(t("toast.notificationsOn")),
+      );
+    });
+
+  const unavailable = permission === "unavailable";
+  return (
+    <SettingsSection
+      title={t("notifications.title")}
+      footer={unavailable ? t("notifications.needsUpdate") : t("notifications.footer")}
+    >
+      <SettingsRow
+        icon={{ ios: "bell.badge.fill", android: "notifications" }}
+        label={t("notifications.row")}
+        value={permission ? t(NOTIFICATION_STATUS[permission]) : undefined}
+        onPress={permission && !unavailable ? change : undefined}
+      />
+    </SettingsSection>
   );
 }
 

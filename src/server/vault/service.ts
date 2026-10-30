@@ -15,6 +15,8 @@ export type VaultServiceDeps = {
   store: IncidentStore;
   /** A short-lived link to a stored (encrypted) file. */
   signedUrl(path: string, ttlSeconds: number): Promise<string>;
+  /** Tells the person's other devices (security notice). */
+  notify?(request: { userId: string; exceptToken: string | null }): Promise<void>;
 };
 
 const DOWNLOAD_TTL_S = 600;
@@ -37,6 +39,8 @@ export async function putBackup(
   deps: VaultServiceDeps,
   userId: string,
   body: unknown,
+  /** The device making the change: not notified about its own change. */
+  fromToken: string | null = null,
 ): Promise<ServiceResult<{ backup: KeyBackup }>> {
   const backup = (body as { backup?: unknown } | null)?.backup;
   if (!isKeyBackup(backup)) return invalid;
@@ -47,6 +51,9 @@ export async function putBackup(
     keyIds: [...new Set(backup.keyIds)].sort(),
   };
   await deps.store.saveKeyBackup(userId, clean);
+  // A changed passphrase is a security event: the person's other devices
+  // hear about it, so a change they didn't make doesn't go unnoticed.
+  await deps.notify?.({ userId, exceptToken: fromToken }).catch(() => {});
   return { status: 200, body: { backup: clean } };
 }
 

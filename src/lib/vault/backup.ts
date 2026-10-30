@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 
+import { currentPushToken } from "@/lib/push/notifications";
 import { deviceAead, randomBytes } from "@/lib/vault/device";
 import {
   isKeyBackup,
@@ -19,11 +20,14 @@ type GetToken = () => Promise<string | null>;
 async function call(getToken: GetToken, init: RequestInit = {}) {
   const token = await getToken();
   if (!token) throw new Error("signed-out");
+  const device = currentPushToken();
   return fetch("/api/vault/backup", {
     ...init,
     headers: {
       ...(init.body ? { "Content-Type": "application/json" } : {}),
       Authorization: `Bearer ${token}`,
+      // This device isn't told about its own passphrase change.
+      ...(device ? { "X-Push-Token": device } : {}),
     },
   });
 }
@@ -120,6 +124,7 @@ export function backupState(backup: KeyBackup | null, localIds: string[]): Backu
   return { kind: "current", backup };
 }
 
+/** `getToken` must keep its identity across renders (useGetToken). */
 export function useBackupState(getToken: GetToken, signedIn: boolean) {
   const [state, setState] = useState<BackupState>({ kind: "loading" });
   const [nonce, setNonce] = useState(0);

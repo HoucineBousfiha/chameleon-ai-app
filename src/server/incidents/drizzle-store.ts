@@ -21,6 +21,7 @@ import {
   evidenceKeyGrants,
   incidents,
   keyBackups,
+  pushTokens,
   reportEmails,
   reports,
   type EvidenceRow,
@@ -488,6 +489,58 @@ export const drizzleStore: IncidentStore = {
       prevHash: r.prevHash,
       hash: r.hash,
     }));
+  },
+
+  async savePushToken(t) {
+    await db()
+      .insert(pushTokens)
+      .values({ ...t, updatedAt: new Date() })
+      .onConflictDoUpdate({
+        target: pushTokens.token,
+        set: {
+          userId: t.userId,
+          platform: t.platform,
+          language: t.language,
+          updatedAt: new Date(),
+        },
+      });
+  },
+
+  async deletePushToken(token, userId) {
+    await db()
+      .delete(pushTokens)
+      .where(
+        and(
+          eq(pushTokens.token, token),
+          ...(userId ? [eq(pushTokens.userId, userId)] : []),
+        ),
+      );
+  },
+
+  async deletePushTokens(tokens) {
+    if (tokens.length === 0) return;
+    await db().delete(pushTokens).where(inArray(pushTokens.token, tokens));
+  },
+
+  async listPushTokens(userId) {
+    const rows = await db()
+      .select()
+      .from(pushTokens)
+      .where(eq(pushTokens.userId, userId));
+    return rows.map((r) => ({
+      token: r.token,
+      userId: r.userId,
+      platform: r.platform,
+      language: r.language,
+    }));
+  },
+
+  async markPushSent(tokens, at) {
+    if (tokens.length === 0) return;
+    await db()
+      .update(pushTokens)
+      .set({ lastSentAt: date(at) })
+      .where(inArray(pushTokens.token, tokens));
   },
 
   async getKeyBackup(userId) {

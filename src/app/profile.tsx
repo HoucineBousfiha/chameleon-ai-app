@@ -16,6 +16,7 @@ import { Skeleton, SkeletonScreen } from "@/components/ui/skeleton";
 import { useLanguage } from "@/i18n";
 import { track } from "@/lib/events/track";
 import { deleteAllIncidents } from "@/lib/incidents/repository";
+import { unregisterFromPush } from "@/lib/push/notifications";
 import { Sentry } from "@/lib/sentry";
 import { showToast } from "@/lib/toast";
 import { closeAllEvidence } from "@/lib/vault/vault";
@@ -23,7 +24,7 @@ import { closeAllEvidence } from "@/lib/vault/vault";
 export default function ProfileScreen() {
   const { t } = useTranslation();
   const { locale } = useLanguage();
-  const { isLoaded, isSignedIn } = useAuth();
+  const { isLoaded, isSignedIn, getToken } = useAuth();
   const { user } = useUser();
   const { signOut } = useClerk();
   const focused = useIsFocused();
@@ -47,6 +48,8 @@ export default function ProfileScreen() {
   // A decision (PLAN.md sign-in rules): keep this device's incidents, or
   // remove them. Copies sent for analysis stay with the account either way.
   const finishSignOut = async (removeLocal: boolean) => {
+    // This device stops receiving the account's notifications.
+    await unregisterFromPush(() => getToken());
     await signOut();
     track("app/auth.signed-out", {});
     if (removeLocal) {

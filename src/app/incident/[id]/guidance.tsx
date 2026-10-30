@@ -49,6 +49,7 @@ import { assessSafety, mergeSafety } from "@/lib/guidance/safety";
 import { goBack } from "@/lib/navigation";
 import { useIncidentAnalysis } from "@/lib/reports/api";
 import { countryName, flagOf } from "@/lib/region/country-names";
+import { offerNotifications, registerForPush } from "@/lib/push/notifications";
 import { showToast } from "@/lib/toast";
 import { usePalette } from "@/theme/use-palette";
 
@@ -177,6 +178,11 @@ export default function GuidanceScreen() {
       if (result === "requested") {
         showToast(t("toast.planRequested"));
         refresh();
+        void offerNotifications(t, () => {
+          void registerForPush(() => getToken(), language).then(
+            (token) => token && showToast(t("toast.notificationsOn")),
+          );
+        });
       } else if (result === "failed") {
         showToast(t("guidance.status.failure.queue_unavailable"), "error");
       }

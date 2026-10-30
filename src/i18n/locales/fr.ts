@@ -16,6 +16,7 @@ export const fr: Translation = {
   onboarding: {
     step: "Étape {{current}} sur {{total}}",
     next: "Suivant",
+    watchDemo: "Voir comment ça marche",
     language: {
       slogan: "Capturez l’instant.\nOn vous guide.",
       title: "Choisissez votre langue",
@@ -895,7 +896,37 @@ export const fr: Translation = {
       wifi: "En attente du Wi-Fi",
     },
   },
+  push: {
+    report_ready: { title: "Votre rapport IA est prêt", body: "Touchez pour le lire. Vos preuves restent protégées." },
+    report_updated: { title: "Votre rapport mis à jour est prêt", body: "Il tient compte de vos réponses. Touchez pour le lire." },
+    report_failed: { title: "Nous n’avons pas pu terminer votre rapport", body: "Rien n’a été perdu. Touchez pour réessayer." },
+    plan_ready: { title: "Vos prochaines étapes sont prêtes", body: "Un plan court de ce qu’il faut faire, dans l’ordre. Touchez pour le voir." },
+    plan_failed: { title: "Nous n’avons pas pu préparer vos prochaines étapes", body: "Rien n’a été perdu. Touchez pour réessayer." },
+    document_ready: { title: "Votre brouillon est prêt à relire", body: "Touchez pour le lire et le corriger avant de l’utiliser." },
+    document_failed: { title: "Nous n’avons pas pu préparer votre brouillon", body: "Touchez pour réessayer." },
+    recovery_changed: { title: "Votre phrase de récupération a changé", body: "Elle a été définie ou modifiée sur l’un de vos appareils. Si ce n’était pas vous, vérifiez votre compte." },
+    channels: {
+      reports: { name: "Rapports et prochaines étapes", description: "Quand un rapport, des prochaines étapes ou un brouillon sont prêts." },
+      security: { name: "Sécurité", description: "Changements dans la protection de vos preuves." },
+    },
+  },
+  notifications: {
+    title: "Notifications",
+    row: "Notifications",
+    status: { on: "Activées", off: "Désactivées", notSet: "Non définies", unavailable: "Après la mise à jour" },
+    footer: "Nous vous prévenons quand un rapport, des prochaines étapes ou un brouillon sont prêts. Les notifications ne montrent jamais le contenu de vos preuves.",
+    needsUpdate: "Disponible après la prochaine mise à jour de l’application.",
+    prompt: {
+      title: "Être prévenu quand c’est prêt ?",
+      body: "Nous vous préviendrons quand votre rapport sera prêt, sans attendre ici. Les notifications ne montrent jamais le contenu de vos preuves.",
+      allow: "Activer",
+      notNow: "Plus tard",
+    },
+    blockedTitle: "Les notifications sont désactivées",
+    blockedBody: "Activez-les pour Chameleon AI dans les Réglages de votre appareil.",
+  },
   toast: {
+    notificationsOn: "Notifications activées",
     signedOutRemoved: "Déconnecté. Incidents supprimés de cet appareil",
     dismiss: "Touchez pour fermer",
     signedIn: "Vous êtes connecté",
@@ -1012,6 +1043,79 @@ export const fr: Translation = {
     unknownHint:
       "Pas encore détecté. En attendant, l’app affiche le 112, qui fonctionne dans la plupart des pays.",
   },
+  demo: {
+    title: "Comment ça marche",
+    close: "Fermer",
+    play: "Lire",
+    pause: "Pause",
+    start: "Commencer avec Chameleon AI",
+    story: {
+      scenes: {
+        problem: {
+          title: "La voiture de Sara est percutée à un carrefour",
+          body: "Personne n’est blessé, mais l’autre conducteur dit que c’est sa faute. Que faire ?",
+        },
+        home: {
+          title: "Elle ouvre Chameleon AI et touche Enregistrer",
+          body: "Sans compte, et ça fonctionne hors ligne.",
+        },
+        camera: {
+          title: "Elle filme les dégâts, puis prend une photo",
+          body: "Chaque fichier est horodaté, localisé et authentifié comme preuve.",
+        },
+        details: {
+          title: "Elle ajoute une note vocale et touche Analyser avec l’IA",
+          body: "Tout reste privé sur son appareil jusqu’à ce qu’elle décide de l’envoyer.",
+        },
+        analyze: {
+          title: "L’IA examine ses preuves",
+          body: "Sa vidéo, sa photo et sa note vocale sont chiffrées en chemin, puis analysées.",
+        },
+        report: {
+          title: "En quelques instants, un rapport clair",
+          body: "Ce qui s’est passé, avec les moments précis de sa vidéo qui le montrent.",
+        },
+        plan: {
+          title: "Puis un plan étape par étape",
+          body: "Selon les procédures officielles, avec les documents dont elle a besoin, rédigés pour elle.",
+        },
+        share: {
+          title: "Elle envoie sa déclaration à son assureur",
+          body: "Un PDF soigné, prêt à partager avec n’importe quelle application.",
+        },
+        solved: {
+          title: "Problème réglé",
+          body: "Sara a des preuves, un plan et les bons documents. Et en cas de danger, les numéros d’urgence sont à un geste.",
+        },
+      },
+      mock: {
+        saved: "Vidéo enregistrée",
+        place: "Bd Zerktouni, Casablanca",
+        summary: "Une voiture blanche a percuté l’arrière de la voiture de Sara alors qu’elle était arrêtée au carrefour.",
+        moment1: "Les dégâts sur le pare-chocs arrière sont visibles.",
+        moment2: "La voiture blanche est arrêtée juste derrière la sienne.",
+        moment3: "Sara dit que l’autre conducteur ne s’est pas arrêté au panneau.",
+        voiceNote: "Note vocale",
+        plan1: "Vérifiez que tout le monde va bien et dégagez les voitures de la circulation.",
+        plan2: "Remplissez le constat amiable avec l’autre conducteur.",
+        plan3: "Prévenez votre assureur et gardez vos preuves.",
+        plan4: "Obtenez une déclaration écrite de ce qui s’est passé.",
+        documents: "Documents",
+        para1: "Le jour de l’incident, j’étais arrêtée au carrefour du Bd Zerktouni, à Casablanca.",
+        para2: "Une voiture blanche a percuté l’arrière de ma voiture. Ma vidéo montre les dégâts et la position des deux voitures.",
+        para3: "J’ai enregistré sur place une note vocale qui décrit ce qui s’est passé.",
+        pdf: "PDF",
+        mail: "Mail",
+        messages: "Messages",
+        files: "Fichiers",
+        sent: "Déclaration envoyée",
+        solved: "Tout est en ordre",
+        gain1: "Des preuves avec l’heure, le lieu et une empreinte numérique",
+        gain2: "Un plan clair, dans sa langue",
+        gain3: "Des documents prêts à envoyer",
+      },
+    },
+  },
   settings: {
     uploads: {
       title: "Envois",
@@ -1028,6 +1132,8 @@ export const fr: Translation = {
     appearanceLight: "Clair",
     appearanceDark: "Sombre",
     about: "À propos",
+    help: "Aide",
+    demo: "Comment ça marche",
     version: "Version {{version}}",
     developer: "Développeur",
     resetOnboarding: "Réinitialiser l’accueil",

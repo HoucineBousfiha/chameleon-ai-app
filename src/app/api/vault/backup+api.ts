@@ -19,7 +19,9 @@ export const PUT = withSentry("/api/vault/backup", async (request: Request) => {
   const auth = await authenticate(request);
   if (!auth.ok) return auth.response;
   const body = await request.json().catch(() => null);
-  return respond(await putBackup(vaultDeps(), auth.userId, body));
+  // The calling device, so its own change isn't announced back to it.
+  const fromToken = request.headers.get("x-push-token");
+  return respond(await putBackup(vaultDeps(), auth.userId, body, fromToken));
 });
 
 export const DELETE = withSentry(
