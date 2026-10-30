@@ -3,7 +3,7 @@
 // Save button and nothing to lose. "Analyze with AI" needs an account; it
 // uploads this incident's evidence and opens the report (PLAN.md 6–9).
 import { useAuth } from "@clerk/expo";
-import { useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { SymbolView } from "expo-symbols";
@@ -216,6 +216,30 @@ export default function IncidentDetailsScreen() {
                 />
               </View>
             </PageSection>
+
+            {/* Chain of custody: what happened to this evidence, and whether
+                the record is intact. */}
+            <Pressable
+              accessibilityRole="button"
+              onPress={() =>
+                router.push({ pathname: "/incident/[id]/custody", params: { id: incident.id } })
+              }
+              className="mt-8 flex-row items-center gap-3 rounded-[16px] border border-line bg-sheet px-4 py-3.5 active:bg-select dark:border-line-dark dark:bg-sheet-dark dark:active:bg-select-dark"
+            >
+              <SymbolView
+                name={{ ios: "list.bullet.clipboard", android: "fact_check" }}
+                size={18}
+                tintColor={palette.electric}
+              />
+              <View className="flex-1">
+                <AppText weight="semibold" className="text-[15px] text-ink dark:text-ink-dark" style={{ textAlign: "left" }}>
+                  {t("custody.title")}
+                </AppText>
+                <AppText className="text-[13px] text-muted dark:text-muted-dark" style={{ textAlign: "left" }}>
+                  {t("custody.entryHint")}
+                </AppText>
+              </View>
+            </Pressable>
 
             <Pressable
               accessibilityRole="button"

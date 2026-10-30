@@ -30,6 +30,7 @@ import type {
   SourceRecord,
 } from "@/lib/guidance/model";
 import type { RegionSource } from "@/lib/region/resolve";
+import type { CustodyDetail, ServerAction } from "@/lib/custody/model";
 import type { KeyBackup } from "@/lib/vault/keyring";
 import type {
   AnalysisFailure,
@@ -471,3 +472,30 @@ export const keyBackups = pgTable("key_backups", {
   backup: jsonb("backup").$type<KeyBackup>().notNull(),
   ...timestamps,
 });
+
+/**
+ * The server's chain of custody: what happened to each stored file (upload
+ * checked, keys granted, decrypted and checked for an analysis, sent to the
+ * AI, copies and keys deleted, download links issued). Each entry is hashed
+ * with the one before it, per incident (src/lib/custody/model.ts); `seq`
+ * is unique per incident, so concurrent writers can't fork the chain.
+ * Holds fingerprints and reasons only, never content or keys.
+ */
+export const evidenceAccessLog = pgTable(
+  "evidence_access_log",
+  {
+    /** `<incident id>:<seq>`. */
+    id: text("id").primaryKey(),
+    incidentId: text("incident_id")
+      .notNull()
+      .references(() => incidents.id, { onDelete: "cascade" }),
+    seq: integer("seq").notNull(),
+    evidenceId: text("evidence_id"),
+    action: text("action").$type<ServerAction>().notNull(),
+    at: timestamp("at", { withTimezone: true }).notNull(),
+    detail: jsonb("detail").$type<CustodyDetail>().notNull(),
+    prevHash: text("prev_hash").notNull(),
+    hash: text("hash").notNull(),
+  },
+  (table) => [unique("evidence_access_log_seq").on(table.incidentId, table.seq)],
+);

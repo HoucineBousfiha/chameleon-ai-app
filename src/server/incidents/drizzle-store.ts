@@ -12,9 +12,11 @@ import {
   sql,
 } from "drizzle-orm";
 
+import type { ServerAction } from "@/lib/custody/model";
 import { db } from "@/server/db/client";
 import {
   analyses,
+  evidenceAccessLog,
   evidenceItems,
   evidenceKeyGrants,
   incidents,
@@ -439,6 +441,53 @@ export const drizzleStore: IncidentStore = {
         updatedAt: new Date(),
       })
       .where(inArray(evidenceItems.id, evidenceIds));
+  },
+
+  async lastCustody(incidentId) {
+    const [row] = await db()
+      .select({ seq: evidenceAccessLog.seq, hash: evidenceAccessLog.hash })
+      .from(evidenceAccessLog)
+      .where(eq(evidenceAccessLog.incidentId, incidentId))
+      .orderBy(desc(evidenceAccessLog.seq))
+      .limit(1);
+    return row ?? null;
+  },
+
+  async insertCustody(entry) {
+    const rows = await db()
+      .insert(evidenceAccessLog)
+      .values({
+        id: `${entry.incidentId}:${entry.seq}`,
+        incidentId: entry.incidentId,
+        seq: entry.seq,
+        evidenceId: entry.evidenceId,
+        action: entry.action as ServerAction,
+        at: date(entry.at),
+        detail: entry.detail,
+        prevHash: entry.prevHash,
+        hash: entry.hash,
+      })
+      .onConflictDoNothing()
+      .returning({ id: evidenceAccessLog.id });
+    return rows.length > 0;
+  },
+
+  async listCustody(incidentId) {
+    const rows = await db()
+      .select()
+      .from(evidenceAccessLog)
+      .where(eq(evidenceAccessLog.incidentId, incidentId))
+      .orderBy(evidenceAccessLog.seq);
+    return rows.map((r) => ({
+      incidentId: r.incidentId,
+      seq: r.seq,
+      evidenceId: r.evidenceId,
+      action: r.action,
+      at: r.at.toISOString(),
+      detail: r.detail,
+      prevHash: r.prevHash,
+      hash: r.hash,
+    }));
   },
 
   async getKeyBackup(userId) {

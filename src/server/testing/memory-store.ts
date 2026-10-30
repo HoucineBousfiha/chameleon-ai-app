@@ -5,6 +5,7 @@ import type {
   StoredIncident,
   StoredReport,
 } from "@/server/incidents/store";
+import type { CustodyEntry } from "@/lib/custody/model";
 import type { KeyBackup } from "@/lib/vault/keyring";
 
 // The incident store in memory, for tests. Same contract as drizzle-store.ts
@@ -20,6 +21,7 @@ export type MemoryStore = IncidentStore & {
   reports: Map<string, StoredReport & { incidentId: string }>;
   grants: Map<string, { sealedKey: string; expiresAt: string; incidentId: string; version: number }>;
   backups: Map<string, KeyBackup>;
+  custody: CustodyEntry[];
   emails: {
     userId: string;
     incidentId: string;
@@ -45,6 +47,7 @@ export function memoryStore(): MemoryStore {
   const emails: MemoryStore["emails"] = [];
   const grants: MemoryStore["grants"] = new Map();
   const backups: MemoryStore["backups"] = new Map();
+  const custody: CustodyEntry[] = [];
   const store: MemoryStore = {
     incidents,
     evidence,
@@ -53,6 +56,26 @@ export function memoryStore(): MemoryStore {
     emails,
     grants,
     backups,
+    custody,
+
+    async lastCustody(incidentId) {
+      const mine = custody.filter((e) => e.incidentId === incidentId);
+      const last = mine.sort((a, b) => b.seq - a.seq)[0];
+      return last ? { seq: last.seq, hash: last.hash } : null;
+    },
+    async insertCustody(entry) {
+      if (custody.some((e) => e.incidentId === entry.incidentId && e.seq === entry.seq)) {
+        return false;
+      }
+      custody.push(clone(entry));
+      return true;
+    },
+    async listCustody(incidentId) {
+      return custody
+        .filter((e) => e.incidentId === incidentId)
+        .sort((a, b) => a.seq - b.seq)
+        .map(clone);
+    },
 
     async saveKeyGrants(items) {
       for (const g of items) {

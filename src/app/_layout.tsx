@@ -11,6 +11,7 @@ import { useEffect } from "react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 
 import { ToastHost } from "@/components/feedback/toast-host";
+import { AnalysisQueueRunner } from "@/components/incident/analysis-queue-runner";
 import { IntroProvider } from "@/components/splash/intro";
 // Importing @/i18n initialises i18next synchronously, so the first frame has the right language.
 import { useLanguage } from "@/i18n";
@@ -163,6 +164,8 @@ function RootLayout() {
               {/* An incident's details and evidence: pushed over the tabs. */}
               <Stack.Screen name="incident/[id]/index" />
               <Stack.Screen name="incident/[id]/evidence" />
+              {/* Evidence history: the chain of custody, device + server. */}
+              <Stack.Screen name="incident/[id]/custody" />
               <Stack.Screen name="incident/[id]/report" />
               {/* Next steps (Steps 6–7): the plan, one action, nearby help, a document. */}
               <Stack.Screen name="incident/[id]/guidance" />
@@ -245,6 +248,7 @@ function App() {
     <ClerkProvider publishableKey={publishableKey} tokenCache={tokenCache}>
       <SentryUser />
       <SecureServerCopies />
+      <AnalysisQueueRunner />
       <RootLayout />
     </ClerkProvider>
   );

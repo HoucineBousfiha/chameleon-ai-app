@@ -43,6 +43,13 @@
       "when": 1793324306456,
       "tag": "0005_encrypted_evidence",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1793330719419,
+      "tag": "0006_evidence_access_log",
+      "breakpoints": true
     }
   ]
 }

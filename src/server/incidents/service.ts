@@ -23,6 +23,7 @@ import {
 } from "@/lib/vault/format";
 import { incidentRegion } from "@/server/analysis/region";
 import type { IncidentStore, StoredIncident } from "@/server/incidents/store";
+import { appendCustody } from "@/server/custody/log";
 import { GRANT_TTL_MS, type GrantSealer } from "@/server/vault/grants";
 
 // The rules behind the incident API routes, apart from HTTP and storage so
@@ -304,6 +305,14 @@ export async function prepareSubmission(
   for (const e of removed) {
     if (e.imagekitFileId)
       await deps.storage.deleteFile(e.imagekitFileId).catch(() => {});
+    await appendCustody(store, incident.id, e.id, "replaced", {
+      reason: !manifest.has(e.id)
+        ? "deleted_on_device"
+        : e.encryption !== ENCRYPTION_SCHEME
+          ? "readable_copy_replaced"
+          : "re_encrypted",
+      storedFileDeleted: !!e.imagekitFileId,
+    });
   }
   await store.removeEvidence(removed.map((e) => e.id));
   const gone = new Set(removed.map((e) => e.id));
@@ -332,6 +341,15 @@ export async function prepareSubmission(
         cipherSize: e.cipherSize,
       })),
   );
+
+  for (const e of input.evidence.filter((e) => !known.has(e.id))) {
+    await appendCustody(store, incident.id, e.id, "registered", {
+      kind: e.kind,
+      sha256: e.sha256,
+      cipherSha256: e.cipherSha256,
+      cipherSize: e.cipherSize,
+    });
+  }
 
   const folder = evidenceFolder(userId, incident.id);
   const uploads = await Promise.all(
@@ -393,9 +411,22 @@ export async function confirmUpload(
     !stored.isPrivateFile ||
     stored.size !== evidence.cipherSize
   ) {
+    await appendCustody(deps.store, incident.id, evidence.id, "upload_rejected", {
+      reason: !stored
+        ? "not_found"
+        : !stored.isPrivateFile
+          ? "not_private"
+          : stored.filePath !== expected
+            ? "wrong_place"
+            : "wrong_size",
+    });
     return { status: 422, body: { error: "Upload mismatch" } };
   }
   await deps.store.markEvidenceVerified(evidence.id, b.fileId, stored.filePath);
+  await appendCustody(deps.store, incident.id, evidence.id, "upload_verified", {
+    cipherSize: stored.size,
+    private: true,
+  });
   return { status: 200, body: { evidenceId, status: "verified" } };
 }
 
@@ -480,6 +511,12 @@ export async function startAnalysis(
       }),
     ),
   );
+  for (const evidenceId of keys.keys()) {
+    await appendCustody(deps.store, incident.id, evidenceId, "keys_granted", {
+      version,
+      expiresAt,
+    });
+  }
 
   try {
     await deps.queue.send({

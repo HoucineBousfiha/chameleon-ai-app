@@ -15,7 +15,10 @@ import type {
   UploadTicket,
 } from "@/lib/incidents/submission";
 import { regionHints } from "@/lib/region/detect";
+import { recordCustody } from "@/lib/custody/device";
+import { currentConnection } from "@/lib/network";
 import { preferences } from "@/lib/storage";
+import { wifiOnlyVideo } from "@/lib/upload-preferences";
 import { ENCRYPTION_SCHEME, toBase64 } from "@/lib/vault/format";
 import { dataKeyOf } from "@/lib/vault/vault";
 
@@ -27,7 +30,8 @@ import { dataKeyOf } from "@/lib/vault/vault";
 // keeps every original. Safe to run again after a failure: files already
 // stored are skipped.
 
-export type AnalysisRequestResult = "requested" | "signed-out" | "failed";
+/** queued: no connection (or no Wi-Fi for a video); it's sent later. */
+export type AnalysisRequestResult = "requested" | "queued" | "signed-out" | "failed";
 
 /** The outcome, and for a queued run its version (to wait for it on screen). */
 export type AnalysisRequestOutcome = {
@@ -242,6 +246,12 @@ async function syncIncident(
       file,
     );
     if (!confirmed.ok) return null;
+    const evidence = byId.get(file.evidenceId);
+    await recordCustody(incident.id, file.evidenceId, "uploaded", {
+      cipherSha256: evidence?.cipherSha256 ?? null,
+      cipherSize: evidence?.cipherSize ?? null,
+      encrypted: true,
+    });
   }
   report("starting", stored.length);
   return incident;
@@ -295,6 +305,11 @@ export async function requestAnalysis(
       version?: unknown;
     } | null;
     version = typeof queued?.version === "number" ? queued.version : null;
+    await recordCustody(incident.id, null, "analysis_requested", {
+      version,
+      files: keys.length,
+      keysReleasedForThisRunOnly: true,
+    });
   } catch (error) {
     if (error instanceof SignedOut) return outcome("signed-out");
     return outcome("failed");
@@ -320,10 +335,21 @@ export async function secureServerCopies(
   if (preferences.get(flag)) return 0;
   let secured = 0;
   let complete = true;
+  const connection = await currentConnection();
+  if (!connection.online) return 0;
   for (const summary of await listIncidents()) {
     if (!summary.analysisRequestedAt) continue;
     const incident = await getIncident(summary.id);
     if (!incident) continue;
+    // "Wi-Fi only for video": an incident with a video waits for Wi-Fi.
+    if (
+      wifiOnlyVideo() &&
+      connection.type === "cellular" &&
+      incident.media.some((m) => m.kind === "video")
+    ) {
+      complete = false;
+      continue;
+    }
     try {
       if (await syncIncident(incident, getToken, language)) secured++;
       else complete = false;
