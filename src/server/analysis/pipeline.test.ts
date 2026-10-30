@@ -12,6 +12,7 @@ import {
   memoizing,
   modelAnswer,
   serviceDeps,
+  startBody,
   submission,
   submitAndStart,
 } from "@/server/testing/fixtures";
@@ -281,7 +282,7 @@ describe("analysis pipeline", () => {
       assert.equal(deps.store.reports.size, 0);
       assert.equal(deps.store.evidence.size, 1);
       // The person can start again.
-      const again = await startAnalysis(deps, USER, request.incidentId);
+      const again = await startAnalysis(deps, USER, request.incidentId, startBody(request.evidence));
       assert.deepEqual(again, {
         status: 202,
         body: { status: "queued", version: 2 },
@@ -321,7 +322,7 @@ describe("analysis pipeline", () => {
     assert.equal(deps.store.reports.size, 1);
     // Asking to start while one is queued changes nothing.
     const { deps: d2, request: r2 } = await setup();
-    const again = await startAnalysis(d2, USER, r2.incidentId);
+    const again = await startAnalysis(d2, USER, r2.incidentId, startBody(r2.evidence));
     assert.deepEqual(again, {
       status: 202,
       body: { status: "queued", version: 1 },

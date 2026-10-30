@@ -24,10 +24,16 @@ import type {
 // so a retried or duplicate run can't upload twice, analyse twice or store
 // two reports (saveReport is also unique per incident and version).
 //
-//   load → prepare each file (ImageKit → Gemini, cached 48 h)
+// Evidence is stored encrypted. Preparing a file opens it with the data
+// key the person released for this run (in memory, never stored), checks
+// it against the capture fingerprint and gives it to Gemini. Whatever
+// happens, the run ends by releasing everything: its keys and its Gemini
+// copies are deleted.
+//
+//   load → prepare each file (decrypt → check → Gemini)
 //        → transcribe the voice note (gemini-3.5-transcribe, word timings)
 //        → analyse everything (gemini-3.8-flash, one multimodal call)
-//        → validate → build and save the report → "ready"
+//        → validate → build and save the report → "ready" → release
 //
 // A file that can't be processed makes the report partial, not failed. The
 // run fails (recoverably: the person can start it again) only when no
@@ -41,8 +47,13 @@ export type StepRunner = <T>(id: string, fn: () => Promise<T>) => Promise<T>;
 export type PipelineDeps = {
   store: IncidentStore;
   models: { analysis: string; transcribe: string };
-  /** Makes one stored file available to Gemini (reuses a cached reference). */
-  prepareFile(evidence: StoredEvidence): Promise<GeminiFileRef>;
+  /** Opens one stored file with this run's key and gives it to Gemini. */
+  prepareFile(
+    evidence: StoredEvidence,
+    run: { incidentId: string; version: number },
+  ): Promise<GeminiFileRef>;
+  /** Deletes the run's keys and every Gemini copy of the incident's files. */
+  release(run: { incidentId: string; version: number }): Promise<void>;
   transcribe(file: GeminiFileRef): Promise<{
     parts: Record<string, unknown>[];
     usage: Usage;
@@ -150,7 +161,11 @@ export async function runAnalysisPipeline(
       capturedAt: e.capturedAt,
     }));
 
+  const release = () =>
+    run("release-evidence", () => deps.release({ incidentId, version }));
+
   const fail = async (failure: AnalysisFailure): Promise<PipelineResult> => {
+    await release();
     await run("mark-failed", async () => {
       const now = deps.now().toISOString();
       await store.updateAnalysis(incidentId, version, {
@@ -176,7 +191,9 @@ export async function runAnalysisPipeline(
       continue;
     }
     try {
-      files[e.id] = await run(`prepare-${e.id}`, () => deps.prepareFile(e));
+      files[e.id] = await run(`prepare-${e.id}`, () =>
+        deps.prepareFile(e, { incidentId, version }),
+      );
     } catch (error) {
       issues[e.id] = issueOf(error);
     }
@@ -280,5 +297,6 @@ export async function runAnalysisPipeline(
     return content.completeness;
   });
 
+  await release();
   return { outcome: "ready", completeness };
 }

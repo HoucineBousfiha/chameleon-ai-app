@@ -13,6 +13,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useLanguage } from "@/i18n";
 import type { Evidence } from "@/lib/incidents/repository";
 import { useVideoThumbnail } from "@/lib/media/use-video-thumbnail";
+import { useEvidenceFile } from "@/lib/vault/vault";
 import type { EvidenceEntry, Observation } from "@/lib/reports/model";
 import {
   evidenceName,
@@ -52,8 +53,10 @@ function Thumb({
 }) {
   const { palette } = usePalette();
   const isVideo = media.kind === "video";
+  // Stored encrypted: shown from this session's readable copy.
+  const { uri } = useEvidenceFile(media);
   const frame = useVideoThumbnail(
-    isVideo ? media.uri : null,
+    isVideo ? uri : null,
     Math.max(0.3, atSec ?? 0),
   );
 
@@ -65,13 +68,13 @@ function Thumb({
       className="overflow-hidden rounded-[12px] bg-control active:opacity-80 dark:bg-control-dark"
       style={{ width: THUMB_W, height: THUMB_H }}
     >
-      {isVideo && !frame ? (
+      {(isVideo ? !frame : !uri) ? (
         <View className="absolute inset-0">
           <Skeleton width={THUMB_W} height={THUMB_H} radius={0} />
         </View>
       ) : null}
       <Image
-        source={isVideo ? frame : { uri: media.uri }}
+        source={isVideo ? frame : uri ? { uri } : null}
         style={{ width: THUMB_W, height: THUMB_H }}
         contentFit="cover"
         transition={150}

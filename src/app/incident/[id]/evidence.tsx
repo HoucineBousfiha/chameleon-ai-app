@@ -19,6 +19,7 @@ import {
   type Evidence,
 } from "@/lib/incidents/repository";
 import { useVideoThumbnail } from "@/lib/media/use-video-thumbnail";
+import { useEvidenceFile } from "@/lib/vault/vault";
 import { Sentry } from "@/lib/sentry";
 import { usePalette } from "@/theme/use-palette";
 import { showToast } from "@/lib/toast";
@@ -104,7 +105,9 @@ function EvidenceItem({
   const { t } = useTranslation();
   const { palette } = usePalette();
   const { locale } = useLanguage();
-  const thumbnail = useVideoThumbnail(item.kind === "video" ? item.uri : null);
+  // Stored encrypted: shown from this session's readable copy.
+  const { uri } = useEvidenceFile(item);
+  const thumbnail = useVideoThumbnail(item.kind === "video" ? uri : null);
   const label =
     item.kind === "video" ? t("evidence.video") : t("evidence.photo");
   const meta = [
@@ -125,7 +128,7 @@ function EvidenceItem({
         className="flex-1 flex-row items-center gap-3 active:opacity-80"
       >
         <Image
-          source={item.kind === "video" ? thumbnail : { uri: item.uri }}
+          source={item.kind === "video" ? thumbnail : uri ? { uri } : null}
           style={{
             width: 64,
             height: 64,

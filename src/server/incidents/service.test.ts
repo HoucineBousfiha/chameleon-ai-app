@@ -25,6 +25,7 @@ import {
   modelAnswer,
   NOW,
   serviceDeps,
+  startBody,
   submission,
   submitAndStart,
 } from "@/server/testing/fixtures";
@@ -281,7 +282,7 @@ describe("report retrieval and answers", () => {
     // The generated content is untouched.
     assert.deepEqual(stored.content.userProvided.answers, []);
 
-    const started = await startAnalysis(deps, ALICE, request.incidentId);
+    const started = await startAnalysis(deps, ALICE, request.incidentId, startBody(request.evidence));
     assert.deepEqual(started.body, { status: "queued", version: 2 });
     await runAnalysisPipeline(
       { userId: ALICE, incidentId: request.incidentId, version: 2 },
@@ -313,7 +314,7 @@ describe("report retrieval and answers", () => {
     ).toISOString();
     const view = await getAnalysisView(deps, ALICE, request.incidentId);
     assert.equal((view.body as { stalled: boolean }).stalled, true);
-    const restarted = await startAnalysis(deps, ALICE, request.incidentId);
+    const restarted = await startAnalysis(deps, ALICE, request.incidentId, startBody(request.evidence));
     assert.deepEqual(restarted.body, { status: "queued", version: 2 });
     assert.equal(
       deps.store.analyses.get(`${request.incidentId}:1`)!.failure,
@@ -327,7 +328,7 @@ describe("report retrieval and answers", () => {
     await submitAndStart(deps, ALICE, request);
     deps.queueDown = true;
     deps.store.incidents.get(request.incidentId)!.status = "failed";
-    const result = await startAnalysis(deps, ALICE, request.incidentId);
+    const result = await startAnalysis(deps, ALICE, request.incidentId, startBody(request.evidence));
     assert.equal(result.status, 503);
     assert.equal(
       deps.store.incidents.get(request.incidentId)!.failure,

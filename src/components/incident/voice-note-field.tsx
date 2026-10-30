@@ -31,6 +31,7 @@ import {
   type Capture,
   type Evidence,
 } from "@/lib/incidents/repository";
+import { useEvidenceFile } from "@/lib/vault/vault";
 import { withEvidenceTask } from "@/lib/security/evidence-lock";
 import { Sentry } from "@/lib/sentry";
 import { usePalette } from "@/theme/use-palette";
@@ -292,7 +293,9 @@ function VoicePlayback({
 }) {
   const { t } = useTranslation();
   const { palette } = usePalette();
-  const player = useAudioPlayer({ uri: voiceNote.uri });
+  // Stored encrypted: played from this session's readable copy.
+  const { uri } = useEvidenceFile(voiceNote);
+  const player = useAudioPlayer(uri ? { uri } : null);
   const status = useAudioPlayerStatus(player);
 
   const totalMs =
@@ -301,6 +304,7 @@ function VoicePlayback({
     status.duration > 0 ? Math.min(1, status.currentTime / status.duration) : 0;
 
   const toggle = async () => {
+    if (!uri) return;
     if (status.playing) {
       player.pause();
       return;

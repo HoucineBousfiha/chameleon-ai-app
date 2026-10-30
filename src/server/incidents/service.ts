@@ -15,8 +15,15 @@ import {
 } from "@/lib/incidents/submission";
 import { normalizeCountry, type RegionHints } from "@/lib/region/resolve";
 import type { FollowUpAnswer, IncidentAnalysisView } from "@/lib/reports/model";
+import {
+  ENCRYPTED_EXTENSION,
+  ENCRYPTION_SCHEME,
+  encryptedSize,
+  fromBase64,
+} from "@/lib/vault/format";
 import { incidentRegion } from "@/server/analysis/region";
 import type { IncidentStore, StoredIncident } from "@/server/incidents/store";
+import { GRANT_TTL_MS, type GrantSealer } from "@/server/vault/grants";
 
 // The rules behind the incident API routes, apart from HTTP and storage so
 // they can be tested. The caller's user id always comes from the verified
@@ -42,6 +49,8 @@ export type ServiceDeps = {
     } | null>;
     deleteFile(fileId: string): Promise<void>;
   };
+  /** Seals the data keys released for a run (src/server/vault/grants.ts). */
+  grants: GrantSealer;
   queue: {
     send(event: {
       id: string;
@@ -63,6 +72,11 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SHA256 = /^[0-9a-f]{64}$/i;
 const MIME = /^[a-z]+\/[a-z0-9.+-]+$/i;
 const FILE_ID = /^[A-Za-z0-9_-]{8,64}$/;
+const KEY_ID = /^[0-9a-f]{16}$/;
+/** nonce (12) + sealed 32-byte key + tag (16), base64. */
+const WRAPPED_KEY = /^[A-Za-z0-9+/]{80}$/;
+/** A raw 32-byte data key, base64. */
+const DATA_KEY = /^[A-Za-z0-9+/]{43}=$/;
 const TIME_ZONE = /^[A-Za-z0-9_+\-/]{1,64}$/;
 
 const notFound = { status: 404 as const, body: { error: "Not found" } };
@@ -95,7 +109,16 @@ function parseEvidence(v: unknown): EvidenceManifestItem | null {
     !(e.hasAudio === null || typeof e.hasAudio === "boolean") ||
     typeof e.sha256 !== "string" ||
     !SHA256.test(e.sha256) ||
-    !isIso(e.capturedAt)
+    !isIso(e.capturedAt) ||
+    // Only encrypted files are accepted: storage never holds a readable one.
+    e.encryption !== ENCRYPTION_SCHEME ||
+    typeof e.cipherSha256 !== "string" ||
+    !SHA256.test(e.cipherSha256) ||
+    e.cipherSize !== encryptedSize(e.sizeBytes) ||
+    typeof e.keyId !== "string" ||
+    !KEY_ID.test(e.keyId) ||
+    typeof e.wrappedKey !== "string" ||
+    !WRAPPED_KEY.test(e.wrappedKey)
   ) {
     return null;
   }
@@ -110,6 +133,11 @@ function parseEvidence(v: unknown): EvidenceManifestItem | null {
     hasAudio: e.hasAudio as boolean | null,
     sha256: e.sha256.toLowerCase(),
     capturedAt: new Date(e.capturedAt).toISOString(),
+    encryption: ENCRYPTION_SCHEME,
+    cipherSha256: e.cipherSha256.toLowerCase(),
+    cipherSize: e.cipherSize as number,
+    keyId: e.keyId,
+    wrappedKey: e.wrappedKey,
   };
 }
 
@@ -183,8 +211,15 @@ export function evidenceFolder(userId: string, incidentId?: string) {
     : `/evidence/${userId}`;
 }
 
-export function evidenceFileName(id: string, mime: string) {
-  return `${id}.${EXTENSIONS[mime] ?? "bin"}`;
+/** Encrypted files are stored as `<id>.chv`; older ones kept their type. */
+export function evidenceFileName(
+  id: string,
+  mime: string,
+  encrypted: boolean = true,
+) {
+  return encrypted
+    ? `${id}.${ENCRYPTED_EXTENSION}`
+    : `${id}.${EXTENSIONS[mime] ?? "bin"}`;
 }
 
 async function owned(
@@ -255,8 +290,15 @@ export async function prepareSubmission(
   }
 
   const existing = await store.listEvidence(incident.id);
-  const wanted = new Set(input.evidence.map((e) => e.id));
-  const removed = existing.filter((e) => !wanted.has(e.id));
+  const manifest = new Map(input.evidence.map((e) => [e.id, e]));
+  // Gone from the phone, or a different stored file (one uploaded before
+  // encryption, or re-encrypted): the old copy is deleted and replaced.
+  const removed = existing.filter(
+    (e) =>
+      !manifest.has(e.id) ||
+      e.encryption !== ENCRYPTION_SCHEME ||
+      e.cipherSha256 !== manifest.get(e.id)!.cipherSha256,
+  );
   // Deleted on the phone: deleted here too (file first, best effort; the
   // incident folder is removed entirely when the incident is deleted).
   for (const e of removed) {
@@ -264,7 +306,10 @@ export async function prepareSubmission(
       await deps.storage.deleteFile(e.imagekitFileId).catch(() => {});
   }
   await store.removeEvidence(removed.map((e) => e.id));
-  const known = new Map(existing.map((e) => [e.id, e]));
+  const gone = new Set(removed.map((e) => e.id));
+  const known = new Map(
+    existing.filter((e) => !gone.has(e.id)).map((e) => [e.id, e]),
+  );
   await store.addEvidence(
     input.evidence
       .filter((e) => !known.has(e.id))
@@ -280,6 +325,11 @@ export async function prepareSubmission(
         hasAudio: e.hasAudio,
         sha256Client: e.sha256,
         capturedAt: e.capturedAt,
+        encryption: e.encryption,
+        keyId: e.keyId,
+        wrappedKey: e.wrappedKey,
+        cipherSha256: e.cipherSha256,
+        cipherSize: e.cipherSize,
       })),
   );
 
@@ -333,13 +383,15 @@ export async function confirmUpload(
     return { status: 200, body: { evidenceId, status: "verified" } };
   }
 
-  const expected = `${evidenceFolder(userId, incident.id)}/${evidenceFileName(evidence.id, evidence.mime)}`;
+  const encrypted = evidence.encryption === ENCRYPTION_SCHEME;
+  const expected = `${evidenceFolder(userId, incident.id)}/${evidenceFileName(evidence.id, evidence.mime, encrypted)}`;
   const stored = await deps.storage.fileDetails(b.fileId);
   if (
     !stored ||
+    !encrypted ||
     stored.filePath !== expected ||
     !stored.isPrivateFile ||
-    stored.size !== evidence.sizeBytes
+    stored.size !== evidence.cipherSize
   ) {
     return { status: 422, body: { error: "Upload mismatch" } };
   }
@@ -348,10 +400,39 @@ export async function confirmUpload(
 }
 
 /** POST /api/incidents/:id/analyze: queue an analysis (or say it's running). */
+/** The run's data keys, one per file of the incident, or null. */
+function parseKeys(
+  body: unknown,
+  evidenceIds: string[],
+): Map<string, Uint8Array> | null {
+  const b = (typeof body === "object" && body !== null ? body : {}) as Record<
+    string,
+    unknown
+  >;
+  if (!Array.isArray(b.keys) || b.keys.length !== evidenceIds.length) {
+    return null;
+  }
+  const keys = new Map<string, Uint8Array>();
+  for (const item of b.keys) {
+    if (typeof item !== "object" || item === null) return null;
+    const { evidenceId, key } = item as Record<string, unknown>;
+    if (
+      !isIncidentId(evidenceId) ||
+      typeof key !== "string" ||
+      !DATA_KEY.test(key)
+    ) {
+      return null;
+    }
+    keys.set(evidenceId.toLowerCase(), fromBase64(key));
+  }
+  return evidenceIds.every((id) => keys.has(id)) ? keys : null;
+}
+
 export async function startAnalysis(
   deps: ServiceDeps,
   userId: string,
   incidentId: unknown,
+  body: unknown = {},
 ): Promise<ServiceResult<StartAnalysisResponse>> {
   const incident = await owned(deps, userId, incidentId);
   if (!incident) return notFound;
@@ -359,11 +440,19 @@ export async function startAnalysis(
   if (evidence.length === 0)
     return { status: 422, body: { error: "No evidence" } };
   const pending = evidence
-    .filter((e) => e.uploadStatus !== "verified")
+    .filter(
+      (e) => e.uploadStatus !== "verified" || e.encryption !== ENCRYPTION_SCHEME,
+    )
     .map((e) => e.id);
   if (pending.length > 0) {
     return { status: 409, body: { error: "Uploads incomplete", pending } };
   }
+  // Checked before anything starts: without every key nothing can be read.
+  const keys = parseKeys(
+    body,
+    evidence.map((e) => e.id),
+  );
+  if (!keys) return invalid;
 
   const now = deps.now();
   const version = await deps.store.beginAnalysis(
@@ -379,6 +468,19 @@ export async function startAnalysis(
     };
   }
 
+  // Sealed and bound to this run; never put in the queued event.
+  const expiresAt = new Date(now.getTime() + GRANT_TTL_MS).toISOString();
+  await deps.store.saveKeyGrants(
+    await Promise.all(
+      [...keys].map(async ([evidenceId, key]) => {
+        const scope = { incidentId: incident.id, version, evidenceId };
+        const sealedKey = await deps.grants.seal(scope, key);
+        key.fill(0);
+        return { ...scope, sealedKey, expiresAt };
+      }),
+    ),
+  );
+
   try {
     await deps.queue.send({
       // One event per incident and version, however often it's sent.
@@ -393,6 +495,7 @@ export async function startAnalysis(
     });
   } catch {
     const at = deps.now().toISOString();
+    await deps.store.deleteKeyGrants({ incidentId: incident.id, version });
     await deps.store.updateAnalysis(incident.id, version, {
       status: "failed",
       failure: "queue_unavailable",

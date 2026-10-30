@@ -154,6 +154,17 @@
 - [ ] 🔎 Documents: evidence and insurance checklists (no AI; "required" only from a verified official claim); factual statement, timeline, draft complaint (Gemini, validated: every number must be in the report, "observed" needs a real observation, times from the report's timeline, missing details asked not guessed). Edit, save, review, export PDF to the share sheet; never sent anywhere
 - [ ] Not done: PDF sources can't be read (shown as "requires confirmation"); travel times (no routing provider); map pin picker for a custom place; credits/Pro gating (Phase 11); push when a plan is ready
 
+### Phase 5c — Encrypted evidence (zero-access storage)
+> Branch `encrypted-evidence`. Decided: zero-access storage (AI analysis keeps working) + recovery passphrase. Migrations: device DB v4, server `drizzle/0005_encrypted_evidence.sql` (applied to dev). New server secret `EVIDENCE_GRANT_KEY`.
+- [ ] 🔎 CHEV1 format (`src/lib/vault/format.ts`, shared app/server): one random 256-bit key per file, AES-256-GCM in 1 MiB chunks (STREAM: counter + last-chunk flag, header authenticated, file id bound) — no reordering, truncation, swapping or tampering goes unnoticed
+- [ ] 🔎 On the device: every capture is fingerprinted (SHA-256 of the original), encrypted into the incident folder, and the camera's readable file deleted; files saved before encryption are encrypted at launch. Master keys in the keychain (`WHEN_UNLOCKED_THIS_DEVICE_ONLY`, never synced); each file key sealed with a master key
+- [ ] 🔎 Viewing: decrypted to a private temporary copy for the visit, deleted when evidence relocks (app leaves the foreground) and at launch. Thumbnails, player, voice notes, PDF export read through it
+- [ ] 🔎 Download: "Save a copy" in the viewer decrypts on the device and opens the share sheet (Save Video / Files)
+- [ ] 🔎 Storage: uploads are the encrypted file (`.chv`); the server refuses unencrypted manifests and checks the encrypted size; incidents sent before encryption are re-sent once per account and their readable copies deleted from ImageKit
+- [ ] 🔎 Analysis: the device releases the run's file keys; sealed with the server grant key, bound to incident + version + file, never in queue events or step results; decrypted in memory only, checked against the capture fingerprint, sent to Gemini; keys and Gemini copies deleted when the run ends (ready, failed or crashed) and expired grants swept every 15 min
+- [ ] 🔎 Recovery passphrase (Settings → Evidence protection): keyring sealed on the device with Argon2id (19 MiB, 2 passes) + AES-256-GCM, bound to the account; stored opaque on the server; restore on a new device brings back the keys and the incidents (encrypted files downloaded and checked). Account deletion deletes the backup
+- [ ] Not done: PDF/Gemini processing still holds a whole file in memory on the server (fine below ~150 MB); Android device check; legal/privacy copy update for the new guarantees
+
 ### Phase 10 — Notifications (Expo push + Resend)
 - [ ] expo-notifications: permission, token registration → `push_tokens`
 - [ ] Push "Report ready" from the pipeline; tapping it opens the report (deep link)

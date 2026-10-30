@@ -9,6 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { formatDuration } from "@/lib/incidents/presentation";
 import type { Evidence } from "@/lib/incidents/repository";
 import { useVideoThumbnail } from "@/lib/media/use-video-thumbnail";
+import { useEvidenceFile } from "@/lib/vault/vault";
 import { usePalette } from "@/theme/use-palette";
 
 // The report's evidence row (design/ai-report-screen-ui.png): up to three
@@ -29,7 +30,9 @@ function Thumb({
   label: string;
 }) {
   const { palette } = usePalette();
-  const thumbnail = useVideoThumbnail(item.kind === "video" ? item.uri : null);
+  // Stored encrypted: shown from this session's readable copy.
+  const { uri } = useEvidenceFile(item);
+  const thumbnail = useVideoThumbnail(item.kind === "video" ? uri : null);
   const isVideo = item.kind === "video";
 
   return (
@@ -44,13 +47,13 @@ function Thumb({
       }
       className="h-[104px] flex-1 overflow-hidden rounded-[14px] bg-control active:opacity-80 dark:bg-control-dark"
     >
-      {isVideo && !thumbnail ? (
+      {(isVideo ? !thumbnail : !uri) ? (
         <View className="absolute inset-0">
           <Skeleton height={104} radius={0} />
         </View>
       ) : null}
       <Image
-        source={isVideo ? thumbnail : { uri: item.uri }}
+        source={isVideo ? thumbnail : uri ? { uri } : null}
         style={{ width: "100%", height: "100%" }}
         contentFit="cover"
         accessible={false}

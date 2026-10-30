@@ -7,6 +7,7 @@ import type {
   ReportContent,
   ServerIncidentStatus,
 } from "@/lib/reports/model";
+import type { KeyBackup } from "@/lib/vault/keyring";
 import type { AnalysisOutput } from "@/server/analysis/validate";
 
 // What the incident service and the analysis pipeline need from storage.
@@ -47,6 +48,12 @@ export type StoredEvidence = {
   hasAudio: boolean | null;
   sha256Client: string;
   capturedAt: string;
+  /** Null only for files uploaded before encryption existed. */
+  encryption: "chev1" | null;
+  keyId: string | null;
+  wrappedKey: string | null;
+  cipherSha256: string | null;
+  cipherSize: number | null;
   uploadStatus: "pending" | "verified";
   imagekitFileId: string | null;
   imagekitPath: string | null;
@@ -78,6 +85,8 @@ export type AnalysisPatch = {
 
 export interface IncidentStore {
   getIncident(id: string): Promise<StoredIncident | null>;
+  /** A person's incidents (not being deleted), newest first. */
+  listIncidents(userId: string): Promise<StoredIncident[]>;
   /** Inserts unless the id exists; returns the stored row either way. */
   createIncident(
     incident: Omit<
@@ -152,6 +161,35 @@ export interface IncidentStore {
   deleteIncidents(
     scope: { incidentId: string } | { userId: string },
   ): Promise<number>;
+
+  /** Stores sealed data keys for one run (replacing any for that run). */
+  saveKeyGrants(
+    grants: {
+      incidentId: string;
+      version: number;
+      evidenceId: string;
+      sealedKey: string;
+      expiresAt: string;
+    }[],
+  ): Promise<void>;
+  getKeyGrant(
+    incidentId: string,
+    version: number,
+    evidenceId: string,
+    now: string,
+  ): Promise<string | null>;
+  /** One run's grants, an incident's, or every expired one. */
+  deleteKeyGrants(
+    scope:
+      | { incidentId: string; version?: number }
+      | { expiredBefore: string },
+  ): Promise<number>;
+  /** Forgets Gemini copies once deleted there. */
+  clearGeminiFiles(evidenceIds: string[]): Promise<void>;
+
+  getKeyBackup(userId: string): Promise<KeyBackup | null>;
+  saveKeyBackup(userId: string, backup: KeyBackup): Promise<void>;
+  deleteKeyBackup(userId: string): Promise<void>;
 
   /** Reports this person emailed since `sinceIso` (daily limit). */
   countReportEmails(userId: string, sinceIso: string): Promise<number>;

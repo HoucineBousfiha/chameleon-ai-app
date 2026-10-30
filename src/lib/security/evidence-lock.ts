@@ -26,9 +26,21 @@ let busy = 0;
 let relockPending = false;
 let inFlight: Promise<UnlockResult> | null = null;
 const listeners = new Set<() => void>();
+const relockListeners = new Set<() => void>();
 
 function emit() {
   listeners.forEach((listener) => listener());
+}
+
+/**
+ * Runs each time evidence relocks (the app left the foreground), even if
+ * nothing was unlocked: decrypted copies must not outlive the visit.
+ */
+export function onRelock(listener: () => void) {
+  relockListeners.add(listener);
+  return () => {
+    relockListeners.delete(listener);
+  };
 }
 
 function relock() {
@@ -37,6 +49,7 @@ function relock() {
     return;
   }
   relockPending = false;
+  relockListeners.forEach((listener) => listener());
   if (!unlocked && freshIncidents.size === 0) return;
   unlocked = false;
   freshIncidents.clear();

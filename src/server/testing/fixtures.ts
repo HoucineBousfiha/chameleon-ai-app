@@ -12,13 +12,20 @@ import {
   startAnalysis,
   type ServiceDeps,
 } from "@/server/incidents/service";
+import { encryptedSize, toBase64 } from "@/lib/vault/format";
 import { memoryStore, type MemoryStore } from "@/server/testing/memory-store";
+import { grantSealer } from "@/server/vault/grants";
 
 // Fakes for the incident service and the analysis pipeline: no network, no
 // paid AI calls.
 
 export const NOW = new Date("2026-10-29T12:00:00.000Z");
 export const sha = (n: number) => n.toString(16).padStart(64, "0");
+/** The server's grant key, in tests. */
+export const TEST_GRANT_KEY = new Uint8Array(32).fill(7);
+/** A file's data key, in tests: derived from its id. */
+export const testDataKey = (evidenceId: string) =>
+  new Uint8Array(32).fill(evidenceId.charCodeAt(0));
 
 export type FakeServiceDeps = ServiceDeps & {
   store: MemoryStore;
@@ -41,6 +48,7 @@ export function serviceDeps(
     sent: [],
     deletedFiles: [],
     queueDown: false,
+    grants: grantSealer(TEST_GRANT_KEY),
     storage: {
       async signUpload(folder, fileName) {
         return {
@@ -97,7 +105,7 @@ export function evidenceItem(
       hasAudio: true,
     },
   };
-  return {
+  const item = {
     id: crypto.randomUUID(),
     kind,
     sizeBytes: 1_000_000,
@@ -108,9 +116,14 @@ export function evidenceItem(
     height: null,
     hasAudio: null,
     mime: "application/octet-stream",
+    encryption: "chev1",
+    cipherSha256: sha(2),
+    keyId: "0123456789abcdef",
+    wrappedKey: "A".repeat(80),
     ...base[kind],
     ...overrides,
-  } as EvidenceManifestItem;
+  } as EvidenceManifestItem & { cipherSize?: number };
+  return { ...item, cipherSize: overrides.cipherSize ?? encryptedSize(item.sizeBytes) };
 }
 
 export function submission(
@@ -142,7 +155,7 @@ export async function submitAndStart(
     const fileId = `file${item.id.replace(/-/g, "").slice(0, 16)}`;
     deps.files.set(fileId, {
       filePath: `${evidenceFolder(userId, request.incidentId)}/${evidenceFileName(item.id, item.mime)}`,
-      size: item.sizeBytes,
+      size: item.cipherSize,
       isPrivateFile: true,
     });
     const confirmed = await confirmUpload(deps, userId, request.incidentId, {
@@ -152,13 +165,33 @@ export async function submitAndStart(
     if (confirmed.status !== 200)
       throw new Error(`confirm ${confirmed.status}`);
   }
-  const started = await startAnalysis(deps, userId, request.incidentId);
+  const started = await startAnalysis(
+    deps,
+    userId,
+    request.incidentId,
+    startBody(request.evidence),
+  );
   if (started.status !== 202) throw new Error(`start ${started.status}`);
   return (started.body as { version: number }).version;
 }
 
+/** The analyze request: every file's data key. */
+export function startBody(evidence: { id: string }[]) {
+  return {
+    keys: evidence.map((e) => ({
+      evidenceId: e.id,
+      key: toBase64(testDataKey(e.id)),
+    })),
+  };
+}
+
 export type FakeAi = PipelineDeps & {
-  calls: { prepare: string[]; transcribe: number; analyze: number };
+  calls: {
+    prepare: string[];
+    transcribe: number;
+    analyze: number;
+    released: number[];
+  };
   lastRequest: { systemInstruction: string; parts: Part[] } | null;
 };
 
@@ -180,10 +213,18 @@ export function fakeAi(
       transcribe: "gemini-3.5-transcribe",
     },
     now: () => NOW,
-    calls: { prepare: [], transcribe: 0, analyze: 0 },
+    calls: { prepare: [], transcribe: 0, analyze: 0, released: [] },
     lastRequest: null,
-    async prepareFile(e) {
+    async prepareFile(e, run) {
       ai.calls.prepare.push(e.id);
+      // Like the live one: no grant for this run, nothing can be read.
+      const sealed = await store.getKeyGrant(
+        run.incidentId,
+        run.version,
+        e.id,
+        NOW.toISOString(),
+      );
+      if (!sealed) throw new Error("Evidence key not available");
       const failure = options.failPrepare?.(e.id);
       if (failure) throw failure;
       return {
@@ -192,6 +233,10 @@ export function fakeAi(
         mimeType: e.mime,
         expiresAt: null,
       };
+    },
+    async release({ incidentId, version }) {
+      ai.calls.released.push(version);
+      await store.deleteKeyGrants({ incidentId, version });
     },
     async transcribe() {
       ai.calls.transcribe++;

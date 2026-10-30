@@ -83,6 +83,14 @@ export default function SettingsScreen() {
           />
         </SettingsSection>
 
+        <SettingsSection title={t("settings.privacy")}>
+          <SettingsRow
+            icon={{ ios: "lock.shield.fill", android: "shield_lock" }}
+            label={t("vault.title")}
+            onPress={() => router.push("/settings/protection")}
+          />
+        </SettingsSection>
+
         <AccountSection />
 
         {/* QA tool, development builds only. */}

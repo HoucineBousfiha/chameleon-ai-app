@@ -5,65 +5,124 @@ import type { PipelineDeps } from "@/server/analysis/pipeline";
 import { withAgentRun, withAgentTool } from "@/server/ai-monitoring";
 import {
   analysisModel,
+  deleteGeminiFile,
   generateContent,
-  geminiFileUsable,
   geminiMimeType,
   transcribeModel,
   uploadFile,
 } from "@/server/gemini";
 import { signedFileUrl } from "@/server/imagekit";
 import { drizzleStore } from "@/server/incidents/drizzle-store";
+import { liveGrantSealer } from "@/server/vault/grants";
+import {
+  bytesReader,
+  concatBytes,
+  decryptStream,
+  ENCRYPTION_SCHEME,
+} from "@/lib/vault/format";
+import { webAead } from "@/lib/vault/webcrypto";
 
-// The pipeline's real dependencies: Neon, ImageKit and Gemini.
+// The pipeline's real dependencies: Neon, ImageKit and Gemini. Evidence is
+// read only here, in memory, with the key granted for the run.
 
-/** A cached Gemini file is reused while it has this long left. */
-const REUSE_MARGIN_MS = 2 * 60 * 60 * 1000;
 const DOWNLOAD_TIMEOUT_MS = 300_000;
 
-async function sha256Hex(bytes: ArrayBuffer) {
-  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+async function sha256Hex(bytes: ArrayBuffer | Uint8Array) {
+  const digest = new Uint8Array(
+    await crypto.subtle.digest("SHA-256", bytes as BufferSource),
+  );
   return [...digest].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
+/**
+ * Deletes every Gemini copy of an incident's files (best effort per file;
+ * they expire after 48 h anyway) and forgets them.
+ */
+export async function releaseGeminiCopies(incidentId: string) {
+  const evidence = await drizzleStore.listEvidence(incidentId);
+  const held = evidence.filter((e) => e.gemini);
+  for (const e of held) {
+    await deleteGeminiFile(e.gemini!.name).catch(() => {});
+  }
+  await drizzleStore.clearGeminiFiles(held.map((e) => e.id));
+}
+
 export function liveDeps(): PipelineDeps {
+  const grants = liveGrantSealer();
   const models = { analysis: analysisModel(), transcribe: transcribeModel() };
   return {
     store: drizzleStore,
     models,
     now: () => new Date(),
 
-    async prepareFile(evidence) {
-      const cached = evidence.gemini;
-      // Reused only while it still exists: a cached reference to a file
-      // that's gone would fail every analysis until its expiry date.
-      if (
-        cached?.expiresAt &&
-        Date.parse(cached.expiresAt) - Date.now() > REUSE_MARGIN_MS &&
-        (await geminiFileUsable(cached.name))
-      ) {
-        return cached;
-      }
+    async prepareFile(evidence, run) {
       const mimeType = geminiMimeType(evidence.mime);
-      if (!mimeType || !evidence.imagekitPath) {
+      if (
+        !mimeType ||
+        !evidence.imagekitPath ||
+        evidence.encryption !== ENCRYPTION_SCHEME ||
+        !evidence.cipherSha256
+      ) {
         throw new NonRetriableError("Evidence not usable");
       }
+      const scope = { ...run, evidenceId: evidence.id };
+      const sealed = await drizzleStore.getKeyGrant(
+        run.incidentId,
+        run.version,
+        evidence.id,
+        new Date().toISOString(),
+      );
+      if (!sealed) throw new NonRetriableError("Evidence key not available");
       return withAgentTool("prepare-evidence", async () => {
-        // Server to server: a short-lived signed URL to the private original.
-        const url = await signedFileUrl(evidence.imagekitPath!, 600);
-        const response = await fetch(url, {
-          signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS),
-        });
-        if (!response.ok)
-          throw new Error(`Evidence download ${response.status}`);
-        const bytes = await response.arrayBuffer();
-        // The fingerprint taken on the phone at capture must still match.
-        if ((await sha256Hex(bytes)) !== evidence.sha256Client.toLowerCase()) {
-          throw new NonRetriableError("Evidence integrity check failed");
+        const key = await grants.open(scope, sealed);
+        try {
+          // Server to server: a short-lived signed URL to the stored file,
+          // which is encrypted.
+          const url = await signedFileUrl(evidence.imagekitPath!, 600);
+          const response = await fetch(url, {
+            signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS),
+          });
+          if (!response.ok)
+            throw new Error(`Evidence download ${response.status}`);
+          const stored = new Uint8Array(await response.arrayBuffer());
+          if ((await sha256Hex(stored)) !== evidence.cipherSha256) {
+            throw new NonRetriableError("Evidence integrity check failed");
+          }
+          // Decrypted in memory only; every chunk is authenticated first.
+          const chunks: Uint8Array[] = [];
+          await decryptStream({
+            aead: webAead,
+            key,
+            expectFileId: evidence.id,
+            read: bytesReader(stored),
+            write: async (chunk) => void chunks.push(chunk),
+          }).catch(() => {
+            throw new NonRetriableError("Evidence integrity check failed");
+          });
+          const original = concatBytes(...chunks);
+          chunks.length = 0;
+          // The capture fingerprint taken on the phone must still match.
+          if ((await sha256Hex(original)) !== evidence.sha256Client.toLowerCase()) {
+            throw new NonRetriableError("Evidence integrity check failed");
+          }
+          const file = await uploadFile(
+            original.buffer as ArrayBuffer,
+            mimeType,
+            evidence.id,
+          );
+          original.fill(0);
+          // Recorded only so the copy can be deleted when the run ends.
+          await drizzleStore.cacheGeminiFile(evidence.id, file);
+          return file;
+        } finally {
+          key.fill(0);
         }
-        const file = await uploadFile(bytes, mimeType, evidence.id);
-        await drizzleStore.cacheGeminiFile(evidence.id, file);
-        return file;
       });
+    },
+
+    async release({ incidentId, version }) {
+      await drizzleStore.deleteKeyGrants({ incidentId, version });
+      await releaseGeminiCopies(incidentId);
     },
 
     transcribe(file) {

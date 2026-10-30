@@ -16,7 +16,9 @@ import { db } from "@/server/db/client";
 import {
   analyses,
   evidenceItems,
+  evidenceKeyGrants,
   incidents,
+  keyBackups,
   reportEmails,
   reports,
   type EvidenceRow,
@@ -68,6 +70,11 @@ function toEvidence(row: EvidenceRow): StoredEvidence {
     hasAudio: row.hasAudio,
     sha256Client: row.sha256Client,
     capturedAt: row.capturedAt.toISOString(),
+    encryption: row.encryption,
+    keyId: row.keyId,
+    wrappedKey: row.wrappedKey,
+    cipherSha256: row.cipherSha256,
+    cipherSize: row.cipherSize,
     uploadStatus: row.uploadStatus,
     imagekitFileId: row.imagekitFileId,
     imagekitPath: row.imagekitPath,
@@ -92,6 +99,21 @@ export const drizzleStore: IncidentStore = {
       .from(incidents)
       .where(eq(incidents.id, id));
     return row ? toIncident(row) : null;
+  },
+
+  async listIncidents(userId) {
+    const rows = await db()
+      .select()
+      .from(incidents)
+      .where(
+        and(
+          eq(incidents.userId, userId),
+          notInArray(incidents.status, ["deleting"]),
+        ),
+      )
+      .orderBy(desc(incidents.occurredAt))
+      .limit(200);
+    return rows.map(toIncident);
   },
 
   async createIncident(incident) {
@@ -350,6 +372,95 @@ export const drizzleStore: IncidentStore = {
       )
       .returning({ id: incidents.id });
     return rows.length;
+  },
+
+  async saveKeyGrants(grants) {
+    if (grants.length === 0) return;
+    await db()
+      .insert(evidenceKeyGrants)
+      .values(
+        grants.map((g) => ({
+          id: `${g.incidentId}:${g.version}:${g.evidenceId}`,
+          incidentId: g.incidentId,
+          version: g.version,
+          evidenceId: g.evidenceId,
+          sealedKey: g.sealedKey,
+          expiresAt: date(g.expiresAt),
+        })),
+      )
+      .onConflictDoUpdate({
+        target: evidenceKeyGrants.id,
+        set: {
+          sealedKey: sql`excluded.sealed_key`,
+          expiresAt: sql`excluded.expires_at`,
+        },
+      });
+  },
+
+  async getKeyGrant(incidentId, version, evidenceId, now) {
+    const [row] = await db()
+      .select({ sealedKey: evidenceKeyGrants.sealedKey })
+      .from(evidenceKeyGrants)
+      .where(
+        and(
+          eq(evidenceKeyGrants.id, `${incidentId}:${version}:${evidenceId}`),
+          gte(evidenceKeyGrants.expiresAt, date(now)),
+        ),
+      );
+    return row?.sealedKey ?? null;
+  },
+
+  async deleteKeyGrants(scope) {
+    const rows = await db()
+      .delete(evidenceKeyGrants)
+      .where(
+        "expiredBefore" in scope
+          ? lt(evidenceKeyGrants.expiresAt, date(scope.expiredBefore))
+          : and(
+              eq(evidenceKeyGrants.incidentId, scope.incidentId),
+              ...(scope.version !== undefined
+                ? [eq(evidenceKeyGrants.version, scope.version)]
+                : []),
+            ),
+      )
+      .returning({ id: evidenceKeyGrants.id });
+    return rows.length;
+  },
+
+  async clearGeminiFiles(evidenceIds) {
+    if (evidenceIds.length === 0) return;
+    await db()
+      .update(evidenceItems)
+      .set({
+        geminiFileName: null,
+        geminiFileUri: null,
+        geminiMimeType: null,
+        geminiExpiresAt: null,
+        updatedAt: new Date(),
+      })
+      .where(inArray(evidenceItems.id, evidenceIds));
+  },
+
+  async getKeyBackup(userId) {
+    const [row] = await db()
+      .select({ backup: keyBackups.backup })
+      .from(keyBackups)
+      .where(eq(keyBackups.userId, userId));
+    return row?.backup ?? null;
+  },
+
+  async saveKeyBackup(userId, backup) {
+    await db()
+      .insert(keyBackups)
+      .values({ userId, backup })
+      .onConflictDoUpdate({
+        target: keyBackups.userId,
+        set: { backup, updatedAt: new Date() },
+      });
+  },
+
+  async deleteKeyBackup(userId) {
+    await db().delete(keyBackups).where(eq(keyBackups.userId, userId));
   },
 
   async countReportEmails(userId, sinceIso) {
