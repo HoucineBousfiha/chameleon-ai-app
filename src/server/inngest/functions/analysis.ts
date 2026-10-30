@@ -4,9 +4,10 @@
 // analysed, stored or (later, Phase 11) counted twice. A run that fails
 // leaves the incident "failed" with a reason, never stuck: the person can
 // start it again. The workflow ends at the report: no guidance is queued.
+// Keys released for a run and its Gemini copies never outlive it.
 
 import { runAnalysisPipeline } from "@/server/analysis/pipeline";
-import { liveDeps } from "@/server/analysis/live";
+import { liveDeps, releaseGeminiCopies } from "@/server/analysis/live";
 import { deleteGeminiFile } from "@/server/gemini";
 import { deleteFolder } from "@/server/imagekit";
 import { drizzleStore } from "@/server/incidents/drizzle-store";
@@ -29,6 +30,11 @@ export const incidentAnalysisRequested = inngest.createFunction(
     onFailure: async ({ event, step }) => {
       const { incidentId, version } = event.data.event.data;
       if (typeof version !== "number") return;
+      // A run that crashed still gives back its keys and Gemini copies.
+      await step.run("release-evidence", async () => {
+        await drizzleStore.deleteKeyGrants({ incidentId, version });
+        await releaseGeminiCopies(incidentId);
+      });
       await step.run("mark-failed", async () => {
         const now = new Date().toISOString();
         await drizzleStore.updateAnalysis(incidentId, version, {
@@ -90,4 +96,26 @@ export const incidentDeletion = inngest.createFunction(
   },
 );
 
-export const analysisFunctions = [incidentAnalysisRequested, incidentDeletion];
+/**
+ * No key outlives its analysis: every 15 minutes, grants past their expiry
+ * (a run that never started or was abandoned) are deleted.
+ */
+export const sweepKeyGrants = inngest.createFunction(
+  {
+    id: "evidence-key-grants-sweep",
+    name: "Evidence: delete expired key grants",
+    triggers: [{ cron: "*/15 * * * *" }],
+  },
+  async ({ step }) => {
+    const deleted = await step.run("delete-expired", () =>
+      drizzleStore.deleteKeyGrants({ expiredBefore: new Date().toISOString() }),
+    );
+    return { deleted };
+  },
+);
+
+export const analysisFunctions = [
+  incidentAnalysisRequested,
+  incidentDeletion,
+  sweepKeyGrants,
+];

@@ -39,6 +39,10 @@ export const deleteAccount = inngest.createFunction(
     await step.run("delete-evidence-files", () =>
       deleteFolder(evidenceFolder(userId)),
     );
+    // The sealed keyring backup goes too: nothing of theirs stays.
+    await step.run("delete-key-backup", () =>
+      drizzleStore.deleteKeyBackup(userId),
+    );
     const incidentsDeleted = await step.run("delete-incidents", () =>
       drizzleStore.deleteIncidents({ userId }),
     );

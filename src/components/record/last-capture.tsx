@@ -5,9 +5,10 @@ import { Pressable, View } from "react-native";
 
 import { AppText } from "@/components/ui/app-text";
 import { useVideoThumbnail } from "@/lib/media/use-video-thumbnail";
+import { useEvidenceFile, type VaultItem } from "@/lib/vault/vault";
 import { usePalette } from "@/theme/use-palette";
 
-export type LastCaptureInfo = { uri: string; kind: "photo" | "video" };
+export type LastCaptureInfo = { item: VaultItem; kind: "photo" | "video" };
 
 /**
  * The last thing saved, with how many were saved this session: proof at a
@@ -27,9 +28,9 @@ export function LastCapture({
 }) {
   const { t } = useTranslation();
   const { palette } = usePalette();
-  const thumbnail = useVideoThumbnail(
-    capture?.kind === "video" ? capture.uri : null,
-  );
+  // Stored encrypted: shown from this session's readable copy.
+  const { uri } = useEvidenceFile(capture?.item);
+  const thumbnail = useVideoThumbnail(capture?.kind === "video" ? uri : null);
 
   // Same width as the flip button's slot, so the shutter stays centred.
   if (!capture) return <View className="w-[60px]" />;
@@ -46,7 +47,7 @@ export function LastCapture({
     >
       <View>
         <Image
-          source={capture.kind === "video" ? thumbnail : { uri: capture.uri }}
+          source={capture.kind === "video" ? thumbnail : uri ? { uri } : null}
           // expo-image takes no className: border in style.
           style={{
             width: 50,

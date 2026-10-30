@@ -5,6 +5,7 @@ import type {
   StoredIncident,
   StoredReport,
 } from "@/server/incidents/store";
+import type { KeyBackup } from "@/lib/vault/keyring";
 
 // The incident store in memory, for tests. Same contract as drizzle-store.ts
 // (unique report per version, atomic analysis start, latest-version guard).
@@ -17,6 +18,8 @@ export type MemoryStore = IncidentStore & {
     AnalysisPatch & { version: number; incidentId: string }
   >;
   reports: Map<string, StoredReport & { incidentId: string }>;
+  grants: Map<string, { sealedKey: string; expiresAt: string; incidentId: string; version: number }>;
+  backups: Map<string, KeyBackup>;
   emails: {
     userId: string;
     incidentId: string;
@@ -40,12 +43,62 @@ export function memoryStore(): MemoryStore {
   const reports = new Map<string, StoredReport & { incidentId: string }>();
 
   const emails: MemoryStore["emails"] = [];
+  const grants: MemoryStore["grants"] = new Map();
+  const backups: MemoryStore["backups"] = new Map();
   const store: MemoryStore = {
     incidents,
     evidence,
     analyses,
     reports,
     emails,
+    grants,
+    backups,
+
+    async saveKeyGrants(items) {
+      for (const g of items) {
+        grants.set(`${g.incidentId}:${g.version}:${g.evidenceId}`, {
+          sealedKey: g.sealedKey,
+          expiresAt: g.expiresAt,
+          incidentId: g.incidentId,
+          version: g.version,
+        });
+      }
+    },
+    async getKeyGrant(incidentId, version, evidenceId, now) {
+      const g = grants.get(`${incidentId}:${version}:${evidenceId}`);
+      return g && g.expiresAt >= now ? g.sealedKey : null;
+    },
+    async deleteKeyGrants(scope) {
+      let n = 0;
+      for (const [key, g] of grants) {
+        const match =
+          "expiredBefore" in scope
+            ? g.expiresAt < scope.expiredBefore
+            : g.incidentId === scope.incidentId &&
+              (scope.version === undefined || g.version === scope.version);
+        if (match) {
+          grants.delete(key);
+          n++;
+        }
+      }
+      return n;
+    },
+    async clearGeminiFiles(ids) {
+      for (const id of ids) {
+        const row = evidence.get(id);
+        if (row) row.gemini = null;
+      }
+    },
+    async getKeyBackup(userId) {
+      const b = backups.get(userId);
+      return b ? clone(b) : null;
+    },
+    async saveKeyBackup(userId, backup) {
+      backups.set(userId, clone(backup));
+    },
+    async deleteKeyBackup(userId) {
+      backups.delete(userId);
+    },
 
     async countReportEmails(userId, sinceIso) {
       return emails.filter(
@@ -59,6 +112,12 @@ export function memoryStore(): MemoryStore {
     async getIncident(id) {
       const row = incidents.get(id);
       return row ? clone(row) : null;
+    },
+    async listIncidents(userId) {
+      return [...incidents.values()]
+        .filter((i) => i.userId === userId && i.status !== "deleting")
+        .sort((a, b) => b.occurredAt.localeCompare(a.occurredAt))
+        .map(clone);
     },
     async createIncident(incident) {
       if (!incidents.has(incident.id)) {

@@ -3,6 +3,13 @@ import { useCallback, useEffect, useState } from "react";
 
 import { db } from "@/lib/db/database";
 import {
+  ENCRYPTED_EXTENSION,
+  ENCRYPTION_SCHEME,
+  type EncryptionScheme,
+} from "@/lib/vault/format";
+import type { RestorableIncident } from "@/lib/vault/restore-model";
+import { sealFile, type VaultItem } from "@/lib/vault/vault";
+import {
   DESCRIPTION_MAX_LENGTH,
   isIncidentType,
   type EvidenceKind,
@@ -12,9 +19,11 @@ import {
 import { uuid } from "@/lib/uuid";
 
 // Incidents and their evidence, stored on the device: the source of truth.
-// Rules that keep storage and database in step:
-// - a file is moved into place and fingerprinted (SHA-256) before its row is
-//   written, and deleted again if the write fails;
+// Evidence is stored encrypted (src/lib/vault): the camera's file is
+// fingerprinted (SHA-256), encrypted into the incident's folder, and deleted
+// once its row is written. Rules that keep storage and database in step:
+// - a file is encrypted into place before its row is written, and deleted
+//   again if the write fails;
 // - a file is deleted only after the transaction removing its row commits;
 // - anything a crash leaves behind is cleaned by sweepOrphanFiles().
 
@@ -43,11 +52,8 @@ export type IncidentSummary = {
   analysisRequestedAt: string | null;
 };
 
-export type Evidence = {
-  id: string;
+export type Evidence = VaultItem & {
   kind: EvidenceKind;
-  /** Absolute file URI, resolved for this install. */
-  uri: string;
   mime: string;
   sizeBytes: number;
   durationMs: number | null;
@@ -56,7 +62,11 @@ export type Evidence = {
   hasAudio: boolean | null;
   /** Voice notes: normalised levels (0–1) for drawing the waveform. */
   waveform: number[] | null;
+  /** The original's fingerprint, taken at capture. */
   sha256: string;
+  /** The stored (encrypted) file: what's uploaded. Null before migration. */
+  cipherSha256: string | null;
+  cipherSize: number | null;
   capturedAt: string;
 };
 
@@ -96,8 +106,8 @@ export type SavedEvidence = {
   sha256: string;
   /** A voice note replaces the previous one; its id, if there was one. */
   replacedEvidenceId: string | null;
-  /** Where the evidence file now lives (for a thumbnail). */
-  fileUri: string;
+  /** The saved evidence, to open it (e.g. its thumbnail). */
+  item: VaultItem;
 };
 
 const ROOT = "incidents";
@@ -177,15 +187,15 @@ export async function saveCapture(
 
   const source = new File(capture.uri);
   const extension = (source.extension.replace(".", "") || "bin").toLowerCase();
+  const mime = MIME[extension] ?? "application/octet-stream";
   const dir = evidenceDir(id);
   dir.create({ intermediates: true, idempotent: true });
-  const target = new File(dir, `${evidenceId}.${extension}`);
+  const path = `${ROOT}/${id}/${evidenceId}.${ENCRYPTED_EXTENSION}`;
+  const target = new File(Paths.document, path);
 
-  await source.move(target);
   let replaced: { id: string; path: string } | null = null;
   try {
-    const sha256 = await target.digest("SHA-256");
-    const sizeBytes = target.size;
+    const sealed = await sealFile(source, target, evidenceId);
     const now = new Date().toISOString();
     const capturedAt = capture.capturedAt.toISOString();
 
@@ -222,24 +232,32 @@ export async function saveCapture(
       await txn.runAsync(
         `INSERT INTO evidence_items
            (id, incident_id, kind, path, mime, size_bytes, duration_ms, width,
-            height, has_audio, waveform, sha256, captured_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            height, has_audio, waveform, sha256, captured_at, encryption,
+            key_id, wrapped_key, cipher_sha256, cipher_size)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         evidenceId,
         id,
         capture.kind,
-        `${ROOT}/${id}/${evidenceId}.${extension}`,
-        MIME[extension] ?? "application/octet-stream",
-        sizeBytes,
+        path,
+        mime,
+        sealed.sizeBytes,
         capture.durationMs == null ? null : Math.round(capture.durationMs),
         capture.width ?? null,
         capture.height ?? null,
         capture.hasAudio == null ? null : capture.hasAudio ? 1 : 0,
         capture.waveform ? JSON.stringify(capture.waveform) : null,
-        sha256,
+        sealed.sha256,
         capturedAt,
+        sealed.encryption,
+        sealed.keyId,
+        sealed.wrappedKey,
+        sealed.cipherSha256,
+        sealed.cipherSize,
       );
     });
 
+    // The readable original goes as soon as the encrypted copy is recorded.
+    deleteQuietly(source);
     const old = replaced as { id: string; path: string } | null;
     if (old) deleteFileQuietly(old.path);
     notify();
@@ -247,17 +265,162 @@ export async function saveCapture(
       incidentId: id,
       evidenceId,
       isNewIncident,
-      sizeBytes,
-      sha256,
+      sizeBytes: sealed.sizeBytes,
+      sha256: sealed.sha256,
       replacedEvidenceId: old?.id ?? null,
-      fileUri: target.uri,
+      item: {
+        id: evidenceId,
+        uri: target.uri,
+        mime,
+        encryption: sealed.encryption,
+        keyId: sealed.keyId,
+        wrappedKey: sealed.wrappedKey,
+      },
     };
   } catch (error) {
-    // Never keep a file the database doesn't know about.
-    if (target.exists) target.delete();
+    // Never keep a file the database doesn't know about, nor a readable
+    // capture in the cache.
+    deleteQuietly(target);
+    deleteQuietly(source);
     if (isNewIncident && dir.exists && dir.list().length === 0) dir.delete();
     throw error;
   }
+}
+
+function deleteQuietly(file: File) {
+  try {
+    if (file.exists) file.delete();
+  } catch {
+    // Cache files are cleared by the system; documents by sweepOrphanFiles().
+  }
+}
+
+/**
+ * Encrypts evidence saved before encryption existed, one file at a time:
+ * the encrypted copy is written, its row switched to it in one
+ * transaction, then the readable original is deleted. Safe to interrupt at
+ * any point (a stray encrypted copy is swept as an orphan). Returns how
+ * many files were encrypted.
+ */
+export async function encryptLegacyEvidence(): Promise<number> {
+  const rows = await db.getAllAsync<{ id: string; incident_id: string; path: string }>(
+    "SELECT id, incident_id, path FROM evidence_items WHERE encryption IS NULL",
+  );
+  let done = 0;
+  for (const row of rows) {
+    const source = new File(Paths.document, row.path);
+    if (!source.exists) continue;
+    const path = `${ROOT}/${row.incident_id}/${row.id}.${ENCRYPTED_EXTENSION}`;
+    const target = new File(Paths.document, path);
+    try {
+      const sealed = await sealFile(source, target, row.id);
+      const result = await db.runAsync(
+        `UPDATE evidence_items
+            SET path = ?, encryption = ?, key_id = ?, wrapped_key = ?,
+                cipher_sha256 = ?, cipher_size = ?
+          WHERE id = ? AND encryption IS NULL`,
+        path,
+        sealed.encryption,
+        sealed.keyId,
+        sealed.wrappedKey,
+        sealed.cipherSha256,
+        sealed.cipherSize,
+        row.id,
+      );
+      if (result.changes === 0) {
+        // Deleted meanwhile: drop the copy.
+        deleteQuietly(target);
+        continue;
+      }
+      deleteQuietly(source);
+      done++;
+    } catch {
+      deleteQuietly(target);
+    }
+  }
+  if (done > 0) notify();
+  return done;
+}
+
+export async function incidentExists(id: string): Promise<boolean> {
+  const row = await db.getFirstAsync<{ n: number }>(
+    "SELECT COUNT(*) AS n FROM incidents WHERE id = ?",
+    id,
+  );
+  return (row?.n ?? 0) > 0;
+}
+
+/**
+ * Saves an incident restored from the account's encrypted copies. Its
+ * files arrive already encrypted (and checked): they're moved into place
+ * as they are, then recorded in one transaction. Coordinates and the
+ * street address were never uploaded, so only the city comes back.
+ */
+export async function importIncident(
+  incident: RestorableIncident,
+  files: { evidenceId: string; file: File }[],
+): Promise<void> {
+  const dir = evidenceDir(incident.id);
+  dir.create({ intermediates: true, idempotent: true });
+  const byId = new Map(files.map((f) => [f.evidenceId, f.file]));
+  const placed: File[] = [];
+  try {
+    for (const e of incident.evidence) {
+      const source = byId.get(e.id);
+      if (!source) throw new Error("missing file");
+      const target = new File(dir, `${e.id}.${ENCRYPTED_EXTENSION}`);
+      source.move(target);
+      placed.push(target);
+    }
+    const now = new Date().toISOString();
+    await db.withExclusiveTransactionAsync(async (txn) => {
+      await txn.runAsync(
+        `INSERT INTO incidents
+           (id, status, type, description, city, occurred_at, created_at,
+            updated_at, analysis_requested_at)
+         VALUES (?, 'draft', ?, ?, ?, ?, ?, ?, ?)`,
+        incident.id,
+        incident.type,
+        incident.description,
+        incident.city,
+        incident.occurredAt,
+        now,
+        now,
+        incident.analysisRequested ? now : null,
+      );
+      for (const e of incident.evidence) {
+        await txn.runAsync(
+          `INSERT INTO evidence_items
+             (id, incident_id, kind, path, mime, size_bytes, duration_ms,
+              width, height, has_audio, sha256, captured_at, encryption,
+              key_id, wrapped_key, cipher_sha256, cipher_size)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          e.id,
+          incident.id,
+          e.kind,
+          `${ROOT}/${incident.id}/${e.id}.${ENCRYPTED_EXTENSION}`,
+          e.mime,
+          e.sizeBytes,
+          e.durationMs,
+          e.width,
+          e.height,
+          e.hasAudio == null ? null : e.hasAudio ? 1 : 0,
+          e.sha256,
+          e.capturedAt,
+          ENCRYPTION_SCHEME,
+          e.keyId,
+          e.wrappedKey,
+          e.cipherSha256,
+          e.cipherSize,
+        );
+      }
+    });
+  } catch (error) {
+    placed.forEach(deleteQuietly);
+    if (dir.exists && dir.list().length === 0) dir.delete();
+    throw error;
+  }
+  notify();
 }
 
 export type IncidentPatch = {
@@ -545,6 +708,11 @@ type EvidenceRow = {
   waveform: string | null;
   sha256: string;
   captured_at: string;
+  encryption: string | null;
+  key_id: string | null;
+  wrapped_key: string | null;
+  cipher_sha256: string | null;
+  cipher_size: number | null;
 };
 
 function parseWaveform(json: string | null): number[] | null {
@@ -570,7 +738,8 @@ export async function getIncident(id: string): Promise<IncidentDetail | null> {
   const evidence = (
     await db.getAllAsync<EvidenceRow>(
       `SELECT id, kind, path, mime, size_bytes, duration_ms, width, height,
-              has_audio, waveform, sha256, captured_at
+              has_audio, waveform, sha256, captured_at, encryption, key_id,
+              wrapped_key, cipher_sha256, cipher_size
          FROM evidence_items WHERE incident_id = ?
         ORDER BY captured_at ASC`,
       id,
@@ -588,6 +757,14 @@ export async function getIncident(id: string): Promise<IncidentDetail | null> {
     waveform: parseWaveform(e.waveform),
     sha256: e.sha256,
     capturedAt: e.captured_at,
+    encryption:
+      e.encryption === ENCRYPTION_SCHEME
+        ? (e.encryption as EncryptionScheme)
+        : null,
+    keyId: e.key_id,
+    wrappedKey: e.wrapped_key,
+    cipherSha256: e.cipher_sha256,
+    cipherSize: e.cipher_size,
   }));
 
   return {

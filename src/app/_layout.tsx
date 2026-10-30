@@ -17,7 +17,13 @@ import { useLanguage } from "@/i18n";
 // Applies the saved Appearance setting (light / dark / system) before the first frame.
 import "@/theme/appearance";
 import { clerkPublishableKey } from "@/lib/auth/config";
-import { sweepOrphanFiles } from "@/lib/incidents/repository";
+import {
+  encryptLegacyEvidence,
+  sweepOrphanFiles,
+} from "@/lib/incidents/repository";
+import { secureServerCopies } from "@/lib/incidents/analysis";
+import { onRelock } from "@/lib/security/evidence-lock";
+import { closeAllEvidence, getKeyring } from "@/lib/vault/vault";
 import { launchedForCapture } from "@/lib/fast-access/launch";
 import { startPendingCallReports } from "@/lib/fast-access/pending-calls";
 import { startFastAccessSync } from "@/lib/fast-access/sync";
@@ -28,6 +34,14 @@ import { usePalette } from "@/theme/use-palette";
 
 // iOS: blur the app in the app switcher, from the very first frame.
 protectAppSwitcher();
+// Evidence is stored encrypted; readable copies exist only while it's
+// unlocked: none survive a relock or a previous run.
+closeAllEvidence();
+onRelock(closeAllEvidence);
+// The keyring is read from the keychain once, before any save needs it.
+getKeyring().catch((error) =>
+  Sentry.captureException(error, { tags: { feature: "vault" } }),
+);
 // Background work: region detection (by the time onboarding ends, the
 // emergency strip has the numbers for where the phone is) and keeping quick
 // actions, widgets, controls and tiles in step with the language and numbers.
@@ -54,9 +68,15 @@ function RootLayout() {
 
   useEffect(() => {
     const id = setTimeout(() => {
-      sweepOrphanFiles().catch((error) =>
-        Sentry.captureException(error, { tags: { feature: "orphan-sweep" } }),
-      );
+      // Files saved before encryption are encrypted first, then strays swept.
+      encryptLegacyEvidence()
+        .catch((error) =>
+          Sentry.captureException(error, { tags: { feature: "vault" } }),
+        )
+        .then(() => sweepOrphanFiles())
+        .catch((error) =>
+          Sentry.captureException(error, { tags: { feature: "orphan-sweep" } }),
+        );
     }, ORPHAN_SWEEP_DELAY_MS);
     return () => clearTimeout(id);
   }, []);
@@ -186,6 +206,27 @@ function RootLayout() {
   );
 }
 
+/**
+ * Signed in: once per account, incidents sent before encryption are sent
+ * again so the server swaps any readable copy for the encrypted one.
+ * Starts a little after launch, off the critical path.
+ */
+function SecureServerCopies() {
+  const { isLoaded, isSignedIn, userId, getToken } = useAuth();
+  const { language } = useLanguage();
+  useEffect(() => {
+    if (!isLoaded || !isSignedIn || !userId) return;
+    const id = setTimeout(() => {
+      secureServerCopies(() => getToken(), userId, language).catch((error) =>
+        Sentry.captureException(error, { tags: { feature: "vault" } }),
+      );
+    }, SECURE_COPIES_DELAY_MS);
+    return () => clearTimeout(id);
+  }, [getToken, isLoaded, isSignedIn, language, userId]);
+  return null;
+}
+const SECURE_COPIES_DELAY_MS = 8000;
+
 /** Errors reported to Sentry carry the Clerk user id (never email or name). */
 function SentryUser() {
   const { isLoaded, userId } = useAuth();
@@ -203,6 +244,7 @@ function App() {
     // Session tokens live in the device's encrypted secure storage.
     <ClerkProvider publishableKey={publishableKey} tokenCache={tokenCache}>
       <SentryUser />
+      <SecureServerCopies />
       <RootLayout />
     </ClerkProvider>
   );

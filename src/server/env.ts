@@ -11,7 +11,8 @@ type ServerEnvKey =
   | "IMAGEKIT_PRIVATE_KEY"
   | "IMAGEKIT_PUBLIC_KEY"
   | "IMAGEKIT_URL_ENDPOINT"
-  | "RESEND_API_KEY";
+  | "RESEND_API_KEY"
+  | "EVIDENCE_GRANT_KEY";
 
 // Keys that are easy to paste into the wrong slot: Clerk shows both on
 // nearby dashboard pages and they look alike.

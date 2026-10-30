@@ -30,6 +30,7 @@ import type {
   SourceRecord,
 } from "@/lib/guidance/model";
 import type { RegionSource } from "@/lib/region/resolve";
+import type { KeyBackup } from "@/lib/vault/keyring";
 import type {
   AnalysisFailure,
   FollowUpAnswer,
@@ -192,9 +193,13 @@ export const incidents = pgTable(
 export type IncidentRow = typeof incidents.$inferSelect;
 
 /**
- * One uploaded file. The original stays private in ImageKit
- * (/evidence/<user>/<incident>/<evidence id>.<ext>), untransformed. The
- * Gemini file reference is cached so a file is sent to Gemini once per 48 h.
+ * One uploaded file, stored encrypted (CHEV1) in a private ImageKit folder
+ * (/evidence/<user>/<incident>/<evidence id>.chv). The server never holds
+ * a key that opens it: `wrapped_key` is sealed with the person's master key,
+ * which stays on their devices. `sha256_client` is the original's capture
+ * fingerprint, checked after decryption during an analysis; `cipher_*` is
+ * the stored file. The Gemini reference exists only during an analysis and
+ * is deleted with the Gemini copy when the run ends.
  */
 export const evidenceItems = pgTable(
   "evidence_items",
@@ -211,6 +216,12 @@ export const evidenceItems = pgTable(
     height: integer("height"),
     hasAudio: boolean("has_audio"),
     sha256Client: text("sha256_client").notNull(),
+    /** "chev1"; null only for rows uploaded before encryption. */
+    encryption: text("encryption").$type<"chev1">(),
+    keyId: text("key_id"),
+    wrappedKey: text("wrapped_key"),
+    cipherSha256: text("cipher_sha256"),
+    cipherSize: integer("cipher_size"),
     capturedAt: timestamp("captured_at", { withTimezone: true }).notNull(),
     /** pending: waiting for the phone. verified: stored file checked. */
     uploadStatus: text("upload_status", { enum: ["pending", "verified"] })
@@ -421,3 +432,42 @@ export const incidentDocuments = pgTable(
 );
 
 export type IncidentDocumentRow = typeof incidentDocuments.$inferSelect;
+
+/**
+ * Data keys the person released for one analysis run, each sealed with the
+ * server's grant key (EVIDENCE_GRANT_KEY) and bound to the incident,
+ * version and evidence. Deleted when the run ends (ready, failed or
+ * abandoned) and swept once expired: no key outlives its analysis.
+ */
+export const evidenceKeyGrants = pgTable(
+  "evidence_key_grants",
+  {
+    /** `<incident id>:<version>:<evidence id>`. */
+    id: text("id").primaryKey(),
+    incidentId: text("incident_id")
+      .notNull()
+      .references(() => incidents.id, { onDelete: "cascade" }),
+    version: integer("version").notNull(),
+    evidenceId: text("evidence_id").notNull(),
+    sealedKey: text("sealed_key").notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    index("evidence_key_grants_incident_idx").on(table.incidentId, table.version),
+    index("evidence_key_grants_expiry_idx").on(table.expiresAt),
+  ],
+);
+
+/**
+ * A person's keyring, sealed on their device with a key derived from their
+ * recovery passphrase (Argon2id). Opaque here: the passphrase never reaches
+ * the server. Lets them open their evidence on a new device.
+ */
+export const keyBackups = pgTable("key_backups", {
+  userId: text("user_id").primaryKey(),
+  backup: jsonb("backup").$type<KeyBackup>().notNull(),
+  ...timestamps,
+});

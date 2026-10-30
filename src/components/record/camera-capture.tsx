@@ -127,7 +127,7 @@ export function CameraCapture({
         incidentId.current = saved.incidentId;
         setSavedCount((count) => count + 1);
         if (capture.kind === "photo" || capture.kind === "video") {
-          setLastCapture({ uri: saved.fileUri, kind: capture.kind });
+          setLastCapture({ item: saved.item, kind: capture.kind });
         }
         trackCaptureSaved(capture, saved);
         haptic.saved();

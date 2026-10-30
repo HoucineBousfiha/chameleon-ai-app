@@ -81,6 +81,18 @@ const MIGRATIONS: string[] = [
   `
   ALTER TABLE incidents ADD COLUMN analysis_requested_at TEXT;
   `,
+  // v4: evidence encrypted at rest (CHEV1, src/lib/vault). encryption is
+  // null for a file saved before encryption (migrated at launch); key_id and
+  // wrapped_key say which master key seals the file's own key; cipher_* is
+  // the stored, encrypted file (what's uploaded). sha256 and size_bytes stay
+  // the original's: the capture fingerprint.
+  `
+  ALTER TABLE evidence_items ADD COLUMN encryption TEXT;
+  ALTER TABLE evidence_items ADD COLUMN key_id TEXT;
+  ALTER TABLE evidence_items ADD COLUMN wrapped_key TEXT;
+  ALTER TABLE evidence_items ADD COLUMN cipher_sha256 TEXT;
+  ALTER TABLE evidence_items ADD COLUMN cipher_size INTEGER;
+  `,
 ];
 
 function migrate() {

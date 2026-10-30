@@ -2,6 +2,9 @@ import { File, UploadType } from "expo-file-system";
 
 import type { AppLanguage } from "@/i18n/languages";
 import {
+  encryptLegacyEvidence,
+  getIncident,
+  listIncidents,
   markAnalysisRequested,
   type Evidence,
   type IncidentDetail,
@@ -12,13 +15,17 @@ import type {
   UploadTicket,
 } from "@/lib/incidents/submission";
 import { regionHints } from "@/lib/region/detect";
+import { preferences } from "@/lib/storage";
+import { ENCRYPTION_SCHEME, toBase64 } from "@/lib/vault/format";
+import { dataKeyOf } from "@/lib/vault/vault";
 
 // "Analyze with AI": sends one incident for analysis, as the signed-in
 // person (flow in src/lib/incidents/submission.ts). Only this incident is
-// uploaded; other drafts stay on the phone. Files go straight to private
-// storage, never through our API. The phone keeps every original: nothing
-// here deletes or changes local evidence. Safe to run again after a failure:
-// files already stored are skipped.
+// uploaded; other drafts stay on the phone. What's uploaded is the
+// encrypted file the device stores: storage can't read it. Starting the
+// analysis releases each file's data key for that run only. The phone
+// keeps every original. Safe to run again after a failure: files already
+// stored are skipped.
 
 export type AnalysisRequestResult = "requested" | "signed-out" | "failed";
 
@@ -82,18 +89,34 @@ function manifest(
     city: incident.location?.city ?? null,
     language,
     regionHints: regionHints(),
-    evidence: evidence.map((e) => ({
-      id: e.id,
-      kind: e.kind,
-      mime: e.mime,
-      sizeBytes: e.sizeBytes,
-      durationMs: e.durationMs,
-      width: e.width,
-      height: e.height,
-      hasAudio: e.hasAudio,
-      sha256: e.sha256,
-      capturedAt: e.capturedAt,
-    })),
+    evidence: evidence.map((e) => {
+      if (
+        e.encryption !== ENCRYPTION_SCHEME ||
+        !e.keyId ||
+        !e.wrappedKey ||
+        !e.cipherSha256 ||
+        e.cipherSize == null
+      ) {
+        throw new Error("Evidence not encrypted");
+      }
+      return {
+        id: e.id,
+        kind: e.kind,
+        mime: e.mime,
+        sizeBytes: e.sizeBytes,
+        durationMs: e.durationMs,
+        width: e.width,
+        height: e.height,
+        hasAudio: e.hasAudio,
+        sha256: e.sha256,
+        capturedAt: e.capturedAt,
+        encryption: e.encryption,
+        cipherSha256: e.cipherSha256,
+        cipherSize: e.cipherSize,
+        keyId: e.keyId,
+        wrappedKey: e.wrappedKey,
+      };
+    }),
   };
 }
 
@@ -109,17 +132,19 @@ async function upload(
   for (let attempt = 0; attempt < UPLOAD_ATTEMPTS; attempt++) {
     if (attempt > 0) await wait(1500 * attempt);
     try {
+      // The stored file is already encrypted: it's sent as it is.
+      const size = evidence.cipherSize ?? evidence.sizeBytes;
       const result = await new File(evidence.uri).upload(ticket.url, {
         uploadType: UploadType.MULTIPART,
         fieldName: "file",
-        mimeType: evidence.mime,
+        mimeType: "application/octet-stream",
         parameters: ticket.fields,
         onProgress: ({ bytesSent, totalBytes }) => {
           // Typed as numbers, but iOS delivers BigInts: mixing them with a
           // number throws, so convert first.
           const sent = Number(bytesSent);
           const total = Number(totalBytes);
-          onBytes(total > 0 ? (sent / total) * evidence.sizeBytes : 0);
+          onBytes(total > 0 ? (sent / total) * size : 0);
         },
       });
       if (result.status >= 200 && result.status < 300) {
@@ -137,8 +162,93 @@ async function upload(
   throw lastError;
 }
 
+/**
+ * Makes the server's copy of an incident match this device: encrypted
+ * files only, each uploaded once and checked. Returns the incident as
+ * sent, or null if the server refused something. Throws SignedOut.
+ */
+async function syncIncident(
+  draft: IncidentDetail,
+  getToken: GetToken,
+  language: AppLanguage,
+  onProgress?: (progress: AnalysisProgress) => void,
+): Promise<IncidentDetail | null> {
+  let incident = draft;
+  // Anything saved before encryption is encrypted first (usually done at
+  // launch already): only encrypted files leave the device.
+  if (
+    [...draft.media, ...(draft.voiceNote ? [draft.voiceNote] : [])].some(
+      (e) => e.encryption !== ENCRYPTION_SCHEME,
+    )
+  ) {
+    await encryptLegacyEvidence();
+    incident = (await getIncident(draft.id)) ?? draft;
+  }
+  const prepared = await api(
+    getToken,
+    "/api/incidents/analysis",
+    manifest(incident, language),
+  );
+  // Includes 401: the token was just issued, so a rejection means the
+  // server couldn't check it. Sending the person to sign in wouldn't help.
+  if (!prepared.ok) return null;
+  const { uploads } = (await prepared.json()) as SubmissionResponse;
+
+  const byId = new Map(
+    [
+      ...incident.media,
+      ...(incident.voiceNote ? [incident.voiceNote] : []),
+    ].map((e) => [e.id, e]),
+  );
+  const sizeOf = (e: Evidence | undefined) =>
+    e ? (e.cipherSize ?? e.sizeBytes) : 0;
+  const totalBytes = uploads.reduce(
+    (sum, u) => sum + sizeOf(byId.get(u.evidenceId)),
+    0,
+  );
+  let doneBytes = 0;
+  const report = (
+    phase: AnalysisProgress["phase"],
+    filesDone: number,
+    current = 0,
+  ) =>
+    onProgress?.({
+      phase,
+      filesDone,
+      filesTotal: uploads.length,
+      fraction:
+        totalBytes > 0 ? Math.min(1, (doneBytes + current) / totalBytes) : 1,
+    });
+
+  // A file already uploaded by an earlier attempt isn't sent again: the
+  // server only signs uploads for files it doesn't have.
+  const stored: { evidenceId: string; fileId: string }[] = [];
+  for (const [i, ticket] of uploads.entries()) {
+    const evidence = byId.get(ticket.evidenceId);
+    if (!evidence) return null;
+    report("uploading", i);
+    const fileId = await upload(evidence, ticket, (sent) =>
+      report("uploading", i, sent),
+    );
+    doneBytes += sizeOf(evidence);
+    stored.push({ evidenceId: evidence.id, fileId });
+  }
+
+  for (const [i, file] of stored.entries()) {
+    report("verifying", i);
+    const confirmed = await api(
+      getToken,
+      `/api/incidents/${incident.id}/uploads`,
+      file,
+    );
+    if (!confirmed.ok) return null;
+  }
+  report("starting", stored.length);
+  return incident;
+}
+
 export async function requestAnalysis(
-  incident: IncidentDetail,
+  draft: IncidentDetail,
   getToken: GetToken,
   language: AppLanguage,
   onProgress?: (progress: AnalysisProgress) => void,
@@ -151,6 +261,7 @@ export async function requestAnalysis(
     version,
   });
   let version: number | null = null;
+  let incident = draft;
   try {
     onProgress?.({
       phase: "preparing",
@@ -158,69 +269,26 @@ export async function requestAnalysis(
       filesTotal: 0,
       fraction: 0,
     });
-    const prepared = await api(
-      getToken,
-      "/api/incidents/analysis",
-      manifest(incident, language),
+    const synced = await syncIncident(draft, getToken, language, onProgress);
+    if (!synced) return outcome("failed");
+    incident = synced;
+
+    // Each file's own key, for this run only (the server seals it, uses it
+    // to read the file for the AI, and deletes it when the run ends).
+    const keys = await Promise.all(
+      [...incident.media, ...(incident.voiceNote ? [incident.voiceNote] : [])].map(
+        async (e) => {
+          const key = await dataKeyOf(e);
+          const encoded = toBase64(key);
+          key.fill(0);
+          return { evidenceId: e.id, key: encoded };
+        },
+      ),
     );
-    // Includes 401: the token was just issued, so a rejection means the
-    // server couldn't check it. Sending the person to sign in wouldn't help.
-    if (!prepared.ok) return outcome("failed");
-    const { uploads } = (await prepared.json()) as SubmissionResponse;
-
-    const byId = new Map(
-      [
-        ...incident.media,
-        ...(incident.voiceNote ? [incident.voiceNote] : []),
-      ].map((e) => [e.id, e]),
-    );
-    const totalBytes = uploads.reduce(
-      (sum, u) => sum + (byId.get(u.evidenceId)?.sizeBytes ?? 0),
-      0,
-    );
-    let doneBytes = 0;
-    const report = (
-      phase: AnalysisProgress["phase"],
-      filesDone: number,
-      current = 0,
-    ) =>
-      onProgress?.({
-        phase,
-        filesDone,
-        filesTotal: uploads.length,
-        fraction:
-          totalBytes > 0 ? Math.min(1, (doneBytes + current) / totalBytes) : 1,
-      });
-
-    // A file already uploaded by an earlier attempt isn't sent again: the
-    // server only signs uploads for files it doesn't have.
-    const stored: { evidenceId: string; fileId: string }[] = [];
-    for (const [i, ticket] of uploads.entries()) {
-      const evidence = byId.get(ticket.evidenceId);
-      if (!evidence) return outcome("failed");
-      report("uploading", i);
-      const fileId = await upload(evidence, ticket, (sent) =>
-        report("uploading", i, sent),
-      );
-      doneBytes += evidence.sizeBytes;
-      stored.push({ evidenceId: evidence.id, fileId });
-    }
-
-    for (const [i, file] of stored.entries()) {
-      report("verifying", i);
-      const confirmed = await api(
-        getToken,
-        `/api/incidents/${incident.id}/uploads`,
-        file,
-      );
-      if (!confirmed.ok) return outcome("failed");
-    }
-
-    report("starting", stored.length);
     const started = await api(
       getToken,
       `/api/incidents/${incident.id}/analyze`,
-      {},
+      { keys },
     );
     if (started.status !== 202) return outcome("failed");
     const queued = (await started.json().catch(() => null)) as {
@@ -233,4 +301,37 @@ export async function requestAnalysis(
   }
   if (!incident.analysisRequestedAt) await markAnalysisRequested(incident.id);
   return outcome("requested", version);
+}
+
+const SECURED_FLAG = "vault.serverCopiesEncrypted.v1";
+
+/**
+ * Once per account on this device: incidents sent before encryption are
+ * sent again, so the server replaces any readable copy it still holds with
+ * the encrypted one (and deletes the readable file). No analysis is run.
+ * Incidents that fail are retried at the next launch.
+ */
+export async function secureServerCopies(
+  getToken: GetToken,
+  userId: string,
+  language: AppLanguage,
+): Promise<number> {
+  const flag = `${SECURED_FLAG}:${userId}`;
+  if (preferences.get(flag)) return 0;
+  let secured = 0;
+  let complete = true;
+  for (const summary of await listIncidents()) {
+    if (!summary.analysisRequestedAt) continue;
+    const incident = await getIncident(summary.id);
+    if (!incident) continue;
+    try {
+      if (await syncIncident(incident, getToken, language)) secured++;
+      else complete = false;
+    } catch (error) {
+      if (error instanceof SignedOut) return secured;
+      complete = false;
+    }
+  }
+  if (complete) preferences.set(flag, new Date().toISOString());
+  return secured;
 }

@@ -7,10 +7,12 @@ import type { IncidentDetail } from "@/lib/incidents/repository";
 import { videoFrame } from "@/lib/media/use-video-thumbnail";
 import type { ReportContent } from "@/lib/reports/model";
 import { renderReportHtml } from "@/lib/reports/pdf/template";
+import { openEvidence } from "@/lib/vault/vault";
 
 // Export the AI report as a PDF on the device (expo-print renders the HTML
 // template), then hand it to the system share sheet or to the email route.
-// Images are the originals on this device: a frame of the video at each
+// Images are the originals on this device (decrypted for the export, in
+// memory and the app's private cache only): a frame of the video at each
 // key moment, and the photos, resized and compressed so the file stays
 // small enough to email.
 
@@ -76,10 +78,13 @@ async function collectImages(report: ReportContent, incident: IncidentDetail) {
     if (count >= MAX_IMAGES) break;
     const local = o.evidenceId ? media.get(o.evidenceId) : undefined;
     if (!local) continue;
+    // Stored encrypted: frames and photos come from readable session copies.
+    const opened = await openEvidence(local).catch(() => null);
+    if (!opened) continue;
     const source =
       local.kind === "video"
-        ? await videoFrame(local.uri, Math.max(0.3, o.startSec ?? 0))
-        : local.uri;
+        ? await videoFrame(opened, Math.max(0.3, o.startSec ?? 0))
+        : opened;
     if (!source) continue;
     const uri = await jpegDataUri(source, 360);
     if (uri) {
@@ -91,7 +96,9 @@ async function collectImages(report: ReportContent, incident: IncidentDetail) {
     if (count >= MAX_IMAGES) break;
     const local = media.get(e.evidenceId);
     if (!local) continue;
-    const uri = await jpegDataUri(local.uri, 480);
+    const opened = await openEvidence(local).catch(() => null);
+    if (!opened) continue;
+    const uri = await jpegDataUri(opened, 480);
     if (uri) {
       images[`photo:${e.evidenceId}`] = uri;
       count++;

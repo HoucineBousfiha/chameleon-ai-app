@@ -6,10 +6,14 @@
 //    The server records them and answers with one signed upload per file it
 //    doesn't have yet.
 // 2. Each file goes straight from the phone to ImageKit (private, in the
-//    person's own folder); media never passes through our API.
+//    person's own folder); media never passes through our API. What's
+//    uploaded is the encrypted file the device stores (CHEV1): storage only
+//    ever holds data nobody can read without the person's keys.
 // 3. POST /api/incidents/:id/uploads: the server checks the stored file
 //    (path, privacy, size) against what the phone said.
-// 4. POST /api/incidents/:id/analyze: queues the analysis.
+// 4. POST /api/incidents/:id/analyze: queues the analysis, with the data
+//    keys of this incident's files for that run only (see
+//    src/server/vault/grants.ts).
 //
 // Coordinates never leave the phone: only the city name and country codes.
 
@@ -30,9 +34,21 @@ export type EvidenceManifestItem = {
   width: number | null;
   height: number | null;
   hasAudio: boolean | null;
-  /** SHA-256 taken on the phone at capture (hex). */
+  /** SHA-256 of the original, taken on the phone at capture (hex). */
   sha256: string;
   capturedAt: string;
+  encryption: "chev1";
+  /** The encrypted file, as uploaded. */
+  cipherSha256: string;
+  cipherSize: number;
+  /** The file's data key, sealed with the person's master key `keyId`. */
+  keyId: string;
+  wrappedKey: string;
+};
+
+/** POST /api/incidents/:id/analyze: one data key per file, for this run. */
+export type StartAnalysisRequest = {
+  keys: { evidenceId: string; key: string }[];
 };
 
 export type SubmissionRequest = {

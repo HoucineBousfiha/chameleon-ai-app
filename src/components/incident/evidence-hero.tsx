@@ -16,6 +16,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { formatDuration } from "@/lib/incidents/presentation";
 import type { Evidence } from "@/lib/incidents/repository";
 import { useVideoThumbnail } from "@/lib/media/use-video-thumbnail";
+import { useEvidenceFile } from "@/lib/vault/vault";
 import { usePalette } from "@/theme/use-palette";
 
 const HEIGHT = 210;
@@ -137,7 +138,9 @@ function MediaTile({
 }) {
   const { t } = useTranslation();
   const { palette } = usePalette();
-  const thumbnail = useVideoThumbnail(item.kind === "video" ? item.uri : null);
+  // Stored encrypted: shown from this session's readable copy.
+  const { uri } = useEvidenceFile(item);
+  const thumbnail = useVideoThumbnail(item.kind === "video" ? uri : null);
   const isVideo = item.kind === "video";
 
   return (
@@ -149,13 +152,13 @@ function MediaTile({
       onPress={() => router.push(`/incident/${incidentId}/media/${item.id}`)}
       style={{ width, height: HEIGHT }}
     >
-      {isVideo && !thumbnail ? (
+      {(isVideo ? !thumbnail : !uri) ? (
         <View className="absolute inset-0">
           <Skeleton width={width} height={HEIGHT} radius={0} />
         </View>
       ) : null}
       <Image
-        source={isVideo ? thumbnail : { uri: item.uri }}
+        source={isVideo ? thumbnail : uri ? { uri } : null}
         style={{ width, height: HEIGHT }}
         contentFit="cover"
         transition={150}
