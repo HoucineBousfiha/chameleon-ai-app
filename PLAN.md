@@ -8,7 +8,7 @@
 >
 > **No demo content. A screen, row or button ships only when its frontend and backend both work. No placeholder data, previews, fake states or "coming soon" entries: a feature that depends on something unbuilt waits for that dependency.
 
-**Stack:** Expo SDK 58 (RN 0.88, React 19.3, Expo Router) · npm · Clerk · Neon (Postgres) · Sentry · Inngest · ImageKit · Gemini (paid tier) · OpenAI (emergency-numbers research only) · RevenueCat (Test Store) · Resend · CodeRabbit
+**Stack:** Expo SDK 58 (RN 0.88, React 19.3, Expo Router) · npm · Clerk · Neon (Postgres) · Sentry · Inngest · ImageKit · Gemini (paid tier) · OpenAI (web search: emergency numbers + official sources for guidance) · OpenStreetMap / Google Places (nearby help) · RevenueCat (Test Store) · Resend · CodeRabbit
 
 ---
 
@@ -36,10 +36,10 @@
 
 ### Phase 2 — Database (Neon)
 - [x] Drizzle ORM + Neon serverless driver setup, migrations in repo (`drizzle/`, `npm run db:generate` / `db:migrate` / `db:studio`)
-- [ ] Schema: `users`, `emergency_numbers`, `install_regions` ✅ (applied to Neon) · 🔎 `incidents`, `evidence_items`, `analyses`, `reports` in `drizzle/0002_incident_reports.sql` (run `npm run db:migrate`); follow-up questions live in the report, answers beside it (`reports.answers`), so no `follow_up_questions` table
-- [ ] Schema: `procedures` (KB), `usage_periods`, `entitlements`, `push_tokens`, `evidence_access_log`
+- [ ] Schema: `users`, `emergency_numbers`, `install_regions` ✅ (applied to Neon) · 🔎 `incidents`, `evidence_items`, `analyses`, `reports` (`0002`), `report_emails` (`0003`), guidance tables (`0004`), encrypted evidence (`0005`) — all applied to the dev database; follow-up questions live in the report, answers beside it (`reports.answers`), so no `follow_up_questions` table
+- [ ] Schema: `usage_periods`, `entitlements`, `push_tokens`, `evidence_access_log`. (`procedures` is replaced by `guidance_sources`: official information researched and checked per country, Phase 9b)
 - [x] Run migrations on Neon (`0000` users, `0001` emergency numbers + install regions); run `npm run db:migrate` on any new database/branch
-- [ ] Seed script for KB procedures (placeholder content, marked unverified)
+- [ ] ~~Seed script for KB procedures~~ — dropped: guidance uses official sources checked against their pages (Phase 9b), never seeded or unverified content
 
 ### Phase 3 — Auth (Clerk)
 - [x] Clerk Expo SDK: Email OTP + Google + Apple sign-in screen (design/auth-screen-ui.png); Apple first on iOS, Google first on Android, email last; Google/Apple through browser SSO
@@ -52,7 +52,7 @@
 - [x] First launch: Bloom splash → language pick → 2-screen intro → disclaimer sheet (slide to confirm) → Home
 - [x] Home: big **Record Incident** button + recent incidents from the device database; native tabs Home · Incidents · Settings
 - [x] Permanent **emergency strip** (19 / 177 / 15 / 150 in Morocco, tap to call) on Home and Record; follows the country and the person's own list (Phase 4c)
-- [ ] Settings screen: language + appearance (light/dark/system) + region (read-only) + emergency numbers + account (sign in / profile) + version done; Wi-Fi-only video comes with Phase 6
+- [ ] Settings screen: language + appearance (light/dark/system) + region (read-only) + emergency numbers + Privacy & security → Evidence protection (Phase 5c, 🔎) + account (sign in / profile) + version done; Wi-Fi-only video comes with Phase 6
 - [x] Profile screen: avatar (Home header, top end), name, email, member since, region (read-only); sign out; delete account (bottom sheet + slide to delete). A failed deletion shows an error toast instead of closing silently
 - [x] Feedback toasts (AGENTS.md rule 6): `showToast(message, tone)` pill just above the tab bar; success / error / info; decisions stay dialogs or sheets
 
@@ -79,14 +79,15 @@
 - [ ] Disclaimer version bump: existing users see only the new disclaimer sheet, not the whole onboarding
 - [ ] At first sign-in, copy the disclaimer acceptance (version + time) to the account (`users.disclaimer_version`, `users.disclaimer_accepted_at`)
 - [x] Language picker in Settings, reusing the onboarding picker
+- [ ] 🔎 "How it works" demo (`/demo`): a playable story on a mock of the app. Sara's car is hit at a junction; a finger taps through Record → camera (video + photo) → voice note, type, Analyze with AI → AI analysis → report with key moments → plan → statement → PDF shared with her insurer → problem solved, with the emergency strip. 9 scenes, auto-play with Back / Pause / Next, story-style progress, captions in all four languages (RTL-aware taps); Reduce Motion shows each scene's final state. Real components where purely visual (record eye, type chips, waveform, analysing view, emergency strip). Opened from Settings → Help and "Watch how it works" on both intro screens
 - [ ] Legal review of the disclaimer text; native review of the MSA and Darija strings
 
 #### Sign-in rules (proposed, to confirm before Phase 3)
 - Record first, sign in to analyze: anything on the phone needs no account; anything that touches the server does.
 - The "Sign in to analyze" sheet says why, and analysis starts by itself after sign-in (no second tap). Cancelling keeps the draft untouched.
 - After sign-in, upload only the incident being analyzed. Other drafts stay on the phone.
-- Offline "Analyze": queue it and run it when back online (the first sign-in itself needs a connection).
-- Sign-out and account deletion ask whether to keep or remove local drafts on this phone.
+- Offline "Analyze": queue it and run it when back online (the first sign-in itself needs a connection). 🔎 Built: queued in the device database (survives closing the app), sent at launch, on reconnection, on return to the app and every minute while waiting; retried with growing waits (1, 5, 15, 30 min) after a failed send with a connection, then dropped with an error toast; the Analyze button and the report screen say "Waiting for a connection / for Wi-Fi", with Cancel.
+- Sign-out and account deletion ask whether to keep or remove local drafts on this phone. 🔎 Built: sign-out offers "Sign out" (keep) or "Sign out and remove" (erases this device's incidents and readable copies; server copies stay with the account); account deletion already asked.
 - Sign-in entry points: the Analyze sheet, Settings → Account, the paywall. Apple sign-in on iOS only.
 
 ### Phase 5 — Capture & local drafts
@@ -97,7 +98,7 @@
 - [ ] 🔎 Location (automatic for a fresh incident once allowed, otherwise one tap) + reverse geocoding; recording works if denied
 - [x] Local draft storage (expo-file-system + expo-sqlite, versioned migrations), works offline and signed out
 - [x] On-device SHA-256 hashing of each file at capture
-- [ ] Video compressed to 720p — done on Android (`videoQuality`); iOS records at the camera default, needs a compression step
+- [ ] 🔎 Video kept at 720p: the camera asks for 720p on both platforms (iOS applies it too, falling back to `.high` when a device can't); any video still larger (that fallback, or a picked file) is re-encoded on iOS by the local module `modules/video-compress` (AVFoundation 1280×720, H.264/AAC, orientation kept) before it's fingerprinted and encrypted; the raw file's fingerprint is kept in the chain of custody. Android records 720p already. Needs a new native build
 
 - [ ] 🔎 "Add details" screen (design/draft-dertails-screen-ui.png): evidence carousel + full-screen viewer, edit/delete evidence, add more from the camera, delete draft
 - [ ] 🔎 Data safety: revision per incident, files deleted only after the database commit, orphan-file sweep at launch, voice note saved even when leaving mid-recording
@@ -107,55 +108,12 @@
 - [ ] 🔎 Evidence lock: Face ID / fingerprint / passcode before Add details, the evidence list and the viewer; relocks when the app goes to the background (after any in-progress save); a just-recorded incident opens without unlocking; outcome reported to Inngest
 - [ ] 🔎 App switcher privacy: iOS blurs the app when it's not in focus; Android hides evidence screens from recents and screenshots (FLAG_SECURE)
 - [ ] 🔎 iOS file protection: `NSFileProtectionCompleteUnlessOpen` app-wide — closed evidence files can't be opened while the phone is locked (applies to files created from this build on)
-
-### Phase 6 — Upload & evidence (ImageKit)
-- [ ] 🔎 API route: short-lived ImageKit upload auth (private files, per-user folder) — `POST /api/incidents/analysis` signs a V2 JWT per file that pins folder, name and privacy
-- [ ] 🔎 Direct client → ImageKit upload with progress + automatic retry (`File.upload`, 3 attempts, progress on the Analyze button)
-- [ ] 🔎 API route: register incident (idempotent by the phone's incident id) + evidence (file ID, size, client hash)
-- [ ] 🔎 Server cross-check (path, privacy, size via ImageKit file details: `POST /api/incidents/:id/uploads`). The local copy is kept (evidence stays on the phone)
-- [ ] 🔎 Re-hash: every file is SHA-256-checked against the phone's capture hash before it goes to Gemini; a mismatch is not analysed (`integrity_mismatch`)
-- [ ] Signed URLs for viewing evidence; thumbnails through ImageKit transformations
-- [ ] "Wi-Fi only for video" setting
-- [ ] Chain-of-custody events written to `evidence_access_log`
-
-### Phase 7 — Background pipeline (Inngest)
-- [x] Inngest client + `/api/inngest` route + local Inngest Dev Server (`npm run inngest:dev`), `/api/events` with a validated event catalog. Functions so far: onboarding, settings, emergency (calls + number edits), incidents, security, auth, users (Clerk sync), analysis request, account deletion, region (research emergency numbers, record install country)
-- [ ] 🔎 `incident/analysis.requested` function: steps, retries, idempotency by incident + analysis version (`src/server/analysis/pipeline.ts`)
-- [ ] 🔎 Incident status transitions (`uploading` → `queued` → `processing` → `ready` / `failed`; stalled after 20 min). Follow-up questions don't block: the report is ready, answers feed "Update report"
-- [ ] 🔎 Status API route (`GET /api/incidents/:id`) + report screen polling every 3 s
-- [ ] 🔎 Failure state with retry action in the app (reason shown; evidence untouched)
-
-### Phase 8 — AI analysis (Gemini)
-- [ ] 🔎 Gemini client (server only, REST) + structured JSON output schema + backend validation (`src/server/analysis/validate.ts`)
-- [ ] 🔎 Media goes ImageKit → Gemini Files API from the Inngest step (signed 10-min URL, never through an API route); Gemini file reference cached 48 h per evidence item
-- [ ] 🔎 Analysis prompt: observed vs interpretation vs the person's account, uncertainties, missing information, type reclassification, region-aware reading of local context (danger flag not done)
-- [ ] 🔎 Follow-up questions: up to 3 in the report, optional text answers (chips and voice not done)
-- [ ] 🔎 Answers → "Update report" (new analysis version with the answers as the person's information)
-- [ ] Curated KB injected for the 6 known types (FR canonical → output in user's language)
-- [ ] "Other" type: Google Search grounding with citations + "General guidance – not verified" badge
-- [ ] 🔎 Token usage tracked per analysis (`analyses.input_tokens` / `output_tokens`); cost not computed yet
-- [ ] 🔎 Unit tests: AI output validation, transcription parsing, pipeline, service rules (`npm test`, 36 tests, no paid calls)
-
-### Phase 9 — Report & incident management
-- [ ] 🔎 Report screen (`/incident/[id]/report`): summary, category, key moments, timeline, findings, transcripts, the person's account, interpretations, evidence, missing information, limitations, questions. Options, steps and authorities wait for the Guidance step
-- [ ] Danger flag moves the emergency strip to the top of the report
-- [ ] Incident detail: report + evidence + actions
-- [ ] 🔎 Delete incident → Inngest cascade (Neon + ImageKit folder + Gemini files)
-- [ ] Delete account → full purge: 🔎 Clerk + Neon done (Face ID / passcode confirmation, Inngest job, idempotent, choice to keep or erase incidents on the phone); 🔎 incidents, ImageKit evidence folder and Gemini files now purged too
-
-### Phase 9b — Guidance (Step 6) and guided actions (Step 7)
-> Branch `guidance-and-guided-actions`. Report → "What to do next" → plan. Migration `drizzle/0004_guidance_and_documents.sql` (applied to the dev database).
-- [ ] 🔎 Safety first, on the device, no AI: rules read the report in EN/FR/MSA/Darija (injury, weapon, fire, threat, assault; negations ignored) → calm "is anyone hurt?" check or urgent emergency numbers, outside the evidence lock. The AI can add a signal, never remove one
-- [ ] 🔎 Jurisdiction = the incident's frozen region (never the language or current position); flagged when only a guess; unknown → no procedures and a "Where did it happen?" country picker; a confirmed country is remembered. No Morocco fallback
-- [ ] 🔎 Official sources: generic question per topic and country (no personal data) → OpenAI web search (strict schema) → each claim checked in code: exact passage on the page, official domain of that country (Morocco list + government patterns), numbers present in the passage. Statuses: verified / general / requires confirmation (PDF, conflicting deadlines) / could not verify (folded away) / source unavailable. Pages never reach the AI. Cached 30 days per country, topic, category and language
-- [ ] 🔎 Plan: one text-only Gemini call from the report; fixed action catalog (12 types), priorities, dependencies (cycles removed), alternatives, questions; no digits, links or phone numbers in the AI's own words; Inngest job (idempotent per version, one at a time, stall → retry), previous plan kept on failure
-- [ ] 🔎 Progress per action type with history (survives refreshed plans): done only by a reviewed document, answered questions, or the person's word ("I've done this", labelled as not checked). Answers carry over to the next plan
-- [ ] 🔎 Nearby help: OpenStreetMap (Overpass → Nominatim fallback) or Google Places when `GOOGLE_PLACES_API_KEY` is set; categories limited per action; point rounded to ~100 m, not stored or logged; near me (asked on tap only) / near the incident (on-device location) / somewhere else (geocoded, incident's country first). Straight-line distance only, provider hours never turned into "open now", validated E.164 phones only; Directions/Details open Apple or Google Maps; Call opens the dialer
-- [ ] 🔎 Documents: evidence and insurance checklists (no AI; "required" only from a verified official claim); factual statement, timeline, draft complaint (Gemini, validated: every number must be in the report, "observed" needs a real observation, times from the report's timeline, missing details asked not guessed). Edit, save, review, export PDF to the share sheet; never sent anywhere
-- [ ] Not done: PDF sources can't be read (shown as "requires confirmation"); travel times (no routing provider); map pin picker for a custom place; credits/Pro gating (Phase 11); push when a plan is ready
+- [ ] 🔎 Evidence encrypted by the app itself, on top of the OS protection (Phase 5c): readable copies exist only while evidence is unlocked
 
 ### Phase 5c — Encrypted evidence (zero-access storage)
-> Branch `encrypted-evidence`. Decided: zero-access storage (AI analysis keeps working) + recovery passphrase. Migrations: device DB v4, server `drizzle/0005_encrypted_evidence.sql` (applied to dev). New server secret `EVIDENCE_GRANT_KEY`.
+> Branch `encrypted-evidence`, merged into `main`. Decided: zero-access storage (AI analysis keeps working) + recovery passphrase. Migrations: device DB v4, server `drizzle/0005_encrypted_evidence.sql` (applied to dev). New server secret `EVIDENCE_GRANT_KEY`. No new native build: AES comes from `expo-crypto` (already in the build); new JS dependency `@noble/hashes` (Argon2id).
+>
+> Checked on the iOS simulator: an existing video encrypted at launch (file starts with `CHEV`, no video structure, incompressible); thumbnail and playback from the decrypted copy, byte-identical to the original (same SHA-256); the copy deleted when the app leaves the foreground and at launch; the server copy replaced by `.chv` and the readable `.mp4` gone from ImageKit (404). Still to check (blocked by the dev server running out of memory): a full analysis with released keys, and saving / restoring the recovery passphrase (Argon2id itself took a few seconds on the device).
 - [ ] 🔎 CHEV1 format (`src/lib/vault/format.ts`, shared app/server): one random 256-bit key per file, AES-256-GCM in 1 MiB chunks (STREAM: counter + last-chunk flag, header authenticated, file id bound) — no reordering, truncation, swapping or tampering goes unnoticed
 - [ ] 🔎 On the device: every capture is fingerprinted (SHA-256 of the original), encrypted into the incident folder, and the camera's readable file deleted; files saved before encryption are encrypted at launch. Master keys in the keychain (`WHEN_UNLOCKED_THIS_DEVICE_ONLY`, never synced); each file key sealed with a master key
 - [ ] 🔎 Viewing: decrypted to a private temporary copy for the visit, deleted when evidence relocks (app leaves the foreground) and at launch. Thumbnails, player, voice notes, PDF export read through it
@@ -163,7 +121,56 @@
 - [ ] 🔎 Storage: uploads are the encrypted file (`.chv`); the server refuses unencrypted manifests and checks the encrypted size; incidents sent before encryption are re-sent once per account and their readable copies deleted from ImageKit
 - [ ] 🔎 Analysis: the device releases the run's file keys; sealed with the server grant key, bound to incident + version + file, never in queue events or step results; decrypted in memory only, checked against the capture fingerprint, sent to Gemini; keys and Gemini copies deleted when the run ends (ready, failed or crashed) and expired grants swept every 15 min
 - [ ] 🔎 Recovery passphrase (Settings → Evidence protection): keyring sealed on the device with Argon2id (19 MiB, 2 passes) + AES-256-GCM, bound to the account; stored opaque on the server; restore on a new device brings back the keys and the incidents (encrypted files downloaded and checked). Account deletion deletes the backup
-- [ ] Not done: PDF/Gemini processing still holds a whole file in memory on the server (fine below ~150 MB); Android device check; legal/privacy copy update for the new guarantees
+- [ ] 🔎 The developer "Upload video" button (dev builds) goes through the same save path: the picked file's copy is encrypted and deleted; the original in Files/Photos is untouched
+- [ ] Not done: the server still holds a whole file in memory while preparing it for Gemini (fine below ~150 MB); Android device check; legal/privacy copy update for the new guarantees
+
+### Phase 6 — Upload & evidence (ImageKit)
+- [ ] 🔎 API route: short-lived ImageKit upload auth (private files, per-user folder) — `POST /api/incidents/analysis` signs a V2 JWT per file that pins folder, name and privacy
+- [ ] 🔎 Direct client → ImageKit upload with progress + automatic retry (`File.upload`, 3 attempts, progress on the Analyze button)
+- [ ] 🔎 API route: register incident (idempotent by the phone's incident id) + evidence (file ID, size, client hash)
+- [ ] 🔎 Server cross-check (path, privacy, size via ImageKit file details: `POST /api/incidents/:id/uploads`). The local copy is kept (evidence stays on the phone)
+- [ ] 🔎 Re-hash: every file is checked twice before it goes to Gemini — the stored encrypted file against its upload fingerprint, then the decrypted original against the phone's capture hash; a mismatch is not analysed (`integrity_mismatch`)
+- [ ] 🔎 ~~Signed URLs for viewing evidence; thumbnails through ImageKit~~ — replaced by encryption (Phase 5c): evidence is viewed from the device (decrypted there); storage only serves encrypted files, through 10-minute signed links, for restoring on a new device
+- [ ] 🔎 "Upload videos on Wi-Fi only" (Settings → Uploads, off by default, on the device): an incident with a video waits for Wi-Fi (queued, sent by itself on Wi-Fi; "Send now on mobile data" on the report screen); photos and voice notes go on any connection; also respected by the background re-send of older copies. Connection type from `expo-network` (new native build; until then the setting says it takes effect after the update)
+- [ ] 🔎 Chain of custody, on both sides, each a hash chain per incident (`src/lib/custody/model.ts`: editing, removing or reordering an entry shows): device log (`custody_events`, device DB v5: recorded, reduced to 720p, encrypted, opened, copy saved, uploaded, queued, sent for analysis, restored, deleted) and server log (`evidence_access_log`, `drizzle/0006`: registered, replaced, upload checked / rejected, keys granted, decrypted and checked in memory, integrity failed, given to the AI, AI copy deleted, keys deleted, download link created). Fingerprints, sizes and reasons only. Incident details → "Evidence history" shows both, checked on the device ("intact" or where it was altered)
+
+### Phase 7 — Background pipeline (Inngest)
+- [x] Inngest client + `/api/inngest` route + local Inngest Dev Server (`npm run inngest:dev`), `/api/events` with a validated event catalog. Functions so far: onboarding, settings, emergency (calls + number edits), incidents, security, auth, users (Clerk sync), analysis request, incident deletion, account deletion, region (research emergency numbers, record install country), guidance plan, guided documents, expired key-grant sweep (every 15 min)
+- [ ] 🔎 `incident/analysis.requested` function: steps, retries, idempotency by incident + analysis version (`src/server/analysis/pipeline.ts`)
+- [ ] 🔎 Incident status transitions (`uploading` → `queued` → `processing` → `ready` / `failed`; stalled after 20 min). Follow-up questions don't block: the report is ready, answers feed "Update report"
+- [ ] 🔎 Status API route (`GET /api/incidents/:id`) + report screen polling every 3 s
+- [ ] 🔎 Failure state with retry action in the app (reason shown; evidence untouched)
+
+### Phase 8 — AI analysis (Gemini)
+- [ ] 🔎 Gemini client (server only, REST) + structured JSON output schema + backend validation (`src/server/analysis/validate.ts`)
+- [ ] 🔎 Media goes ImageKit → Gemini Files API from the Inngest step (signed 10-min URL, never through an API route), decrypted in memory with the keys released for that run; the Gemini copy is deleted when the run ends (no 48 h cache any more: zero-access storage, Phase 5c)
+- [ ] 🔎 Analysis prompt: observed vs interpretation vs the person's account, uncertainties, missing information, type reclassification, region-aware reading of local context (danger flag not done)
+- [ ] 🔎 Follow-up questions: up to 3 in the report, optional text answers (chips and voice not done)
+- [ ] 🔎 Answers → "Update report" (new analysis version with the answers as the person's information)
+- [ ] ~~Curated KB injected for the 6 known types~~ — replaced by Phase 9b: official sources researched per country and topic, each claim checked against its page; the report itself stays free of guidance
+- [ ] ~~"Other" type: Google Search grounding + "not verified" badge~~ — replaced by Phase 9b's verification statuses (verified / general / requires confirmation / could not verify / source unavailable)
+- [ ] 🔎 Token usage tracked per analysis (`analyses.input_tokens` / `output_tokens`); cost not computed yet
+- [ ] 🔎 Unit tests (`npm test`, no paid calls): AI output validation, transcription parsing, pipeline, service rules, guidance (relevance, jurisdiction, source checks, places, progress, documents, safety), encrypted evidence (format, keys, backups, grants, server rules) — 104 passing
+
+### Phase 9 — Report & incident management
+- [ ] 🔎 Report screen (`/incident/[id]/report`): summary, category, key moments, timeline, findings, transcripts, the person's account, interpretations, evidence, missing information, limitations, questions. A "What to do next" card opens the Next steps (Phase 9b); the report itself holds no guidance
+- [ ] Danger flag moves the emergency strip to the top of the report — 🔎 done on the Next steps screen (on-device safety rules + AI signal, Phase 9b); the report screen itself not yet
+- [ ] Incident detail: report + evidence + actions
+- [ ] 🔎 Delete incident → Inngest cascade (Neon + ImageKit folder + Gemini files); guidance plans, progress, documents and key grants go with it (foreign keys)
+- [ ] Delete account → full purge: 🔎 Clerk + Neon done (Face ID / passcode confirmation, Inngest job, idempotent, choice to keep or erase incidents on the phone); 🔎 incidents, ImageKit evidence folder, Gemini files and the recovery-passphrase backup now purged too
+
+### Phase 9b — Guidance (Step 6) and guided actions (Step 7)
+> Branch `guidance-and-guided-actions`, merged into `main`. Report → "What to do next" → plan. Migration `drizzle/0004_guidance_and_documents.sql` (applied to the dev database). Walked through on the iOS simulator (Darija, light + dark): safety check, plan, questions → refreshed plan, evidence checklist, factual statement (edit, regenerate with added details, review, PDF), nearby police (typed place + near me) with Apple Maps directions, country picker.
+- [ ] 🔎 Safety first, on the device, no AI: rules read the report in EN/FR/MSA/Darija (injury, weapon, fire, threat, assault; negations ignored) → calm "is anyone hurt?" check or urgent emergency numbers, outside the evidence lock. The AI can add a signal, never remove one
+- [ ] 🔎 Jurisdiction = the incident's frozen region (never the language or current position); flagged when only a guess; unknown → no procedures and a "Where did it happen?" country picker; a confirmed country is remembered. No Morocco fallback
+- [ ] 🔎 Official sources: generic question per topic and country (no personal data) → OpenAI web search (strict schema) → each claim checked in code: exact passage on the page, official domain of that country (Morocco list + government patterns), numbers present in the passage. Statuses: verified / general / requires confirmation (PDF, conflicting deadlines) / could not verify (folded away) / source unavailable. Pages never reach the AI. Cached 30 days per country, topic, category and language
+- [ ] 🔎 Plan: one text-only Gemini call from the report; fixed action catalog (12 types), priorities, dependencies (cycles removed), alternatives, questions; no digits, links or phone numbers in the AI's own words; Inngest job (idempotent per version, one at a time, stall → retry), previous plan kept on failure
+- [ ] 🔎 Progress per action type with history (survives refreshed plans): done only by a reviewed document, answered questions, or the person's word ("I've done this", labelled as not checked). Answers carry over to the next plan (ids scoped per plan version, so they never prefill a different question) and feed the documents, so nothing is asked twice
+- [ ] 🔎 Nearby help: OpenStreetMap (Overpass → Nominatim fallback) or Google Places when `GOOGLE_PLACES_API_KEY` is set; categories limited per action; point rounded to ~100 m, not stored or logged; near me (asked on tap only) / near the incident (on-device location) / somewhere else (geocoded, incident's country first). Straight-line distance only, provider hours never turned into "open now", validated E.164 phones only; Directions/Details open Apple or Google Maps; Call opens the dialer
+- [ ] 🔎 Documents: evidence and insurance checklists (no AI; "required" only from a verified official claim); factual statement, timeline, draft complaint (Gemini, validated: every number must be in the report, "observed" needs a real observation, times from the report's timeline, missing details asked not guessed). Edit, save, review, export PDF to the share sheet; never sent anywhere
+- [ ] 🔎 Screens: Next steps (safety, where it applies, "Do this next", in-app progress that never claims an official matter is settled, questions, plan by priority, limitations), action workspace, nearby help, documents, country picker; all four languages, RTL, light/dark, skeletons instead of spinners; toasts per AGENTS.md rule 6
+- [ ] 🔎 AI wording rules enforced in both prompts: "device", never "phone", for the hardware; no numbers, links or phone numbers in the AI's own words
+- [ ] Not done: PDF sources can't be read (shown as "requires confirmation"); travel times (no routing provider); map pin picker for a custom place; credits/Pro gating (Phase 11); push when a plan is ready
 
 ### Phase 10 — Notifications (Expo push + Resend)
 - [ ] expo-notifications: permission, token registration → `push_tokens`
@@ -181,7 +188,7 @@
 - [ ] Unit tests: quota + entitlement logic + webhook handlers
 
 ### Phase 12 — Pro features
-- [ ] Statement / complaint draft generation (Gemini, from report + KB)
+- [ ] 🔎 Statement / complaint draft generation — built in Phase 9b (factual statement, timeline, draft complaint; from the report, never from a KB). Not gated to Pro yet (Phase 11)
 - [ ] 🔎 PDF export (report + evidence list + hashes + timestamps) → native share sheet: AI report → Share → Export PDF. Made on the device (expo-print) with key-moment frames and photos; needs a new dev build (expo-print, expo-sharing, expo-image-manipulator). Not gated to Pro yet (Phase 11)
 
 ### Phase 13 — Fast access to recording (outside the app)
@@ -208,7 +215,7 @@
 - [ ] Empty states, error states, slow-network states on every screen
 
 ### Phase 15 — QA & v1 "done"
-- [ ] Manual QA script: capture, offline drafts, upload, RTL in all 4 languages, push, purchases, quick actions/widgets
+- [ ] Manual QA script: capture, offline drafts, upload, RTL in all 4 languages, push, purchases, quick actions/widgets, next steps + documents + nearby help, encryption (relock wipe, save a copy, passphrase restore on a second device)
 - [ ] Full end-to-end run locally (dev server + Inngest Dev Server + tunnel), with logs confirming no media passes through API routes
 - [ ] Lint + typecheck clean
 - [ ] Legal disclaimer + privacy/consent copy reviewed
@@ -217,7 +224,7 @@
 
 ## Spec summary
 
-**Product.** AI incident recording + guidance app for Morocco. Records evidence fast, preserves it with integrity, analyzes it with Gemini, and gives step-by-step next actions grounded in verified Moroccan procedures. It's not a judge, it doesn't assign fault, and it doesn't replace emergency services or lawyers.
+**Product.** AI incident recording + guidance app for Morocco. Records evidence fast, preserves it with integrity and encryption (only the person can see it), analyzes it with Gemini, and gives step-by-step next actions grounded in official procedures checked against their sources (Morocco first, any country where sources are found). It's not a judge, it doesn't assign fault, and it doesn't replace emergency services or lawyers.
 
 **Users.** People in Morocco facing accidents, theft, scams/fraud, harassment, disputes, property damage, or any other incident. Solo build, ~8–10 weeks.
 
@@ -226,39 +233,45 @@
 **Languages.** EN, FR, MSA, Darija (Arabic-script output, input in Arabic script or Arabizi), all at launch, full RTL.
 
 ### In scope (v1)
-- One-tap Record: video (default), photo, voice note, text. Works without sign-in, saved locally.
+- One-tap Record: video (default), photo, voice note, text. Works without sign-in, saved locally and encrypted on the device.
+- Zero-access storage: uploads are encrypted; keys stay on the person's devices and are released only for an analysis they ask for; recovery passphrase for a new device; "Save a copy" to download.
 - Permanent emergency strip (Morocco: 19 police, 177 gendarmerie, 15 ambulance, 150 fire). Follows the detected country (numbers researched once per country, 112 until known) and the person's own list (services + personal contacts, per country).
 - Fast access to recording from outside the app: app icon quick actions, home screen widgets (record + emergency actions), lock screen / Control Center button, Android Quick Settings tile. All open the Record screen directly.
 - GPS + address (asked at first record; optional).
 - Clerk sign-in (Email OTP + Google + Apple) required before upload/analysis.
 - Auto-upload with retry; local copy kept until the server confirms the SHA-256 hash; optional Wi-Fi-only video.
 - Inngest pipeline → one round of 1–3 follow-up cards → report.
-- Report: what appears to have happened, confirmed vs assumed facts, evidence, uncertainties, options, steps, authorities.
-- Curated KB (FR canonical) for accident, theft, scam/fraud, harassment, dispute, property damage. Any other type → Gemini + Google Search grounding, badged "General guidance – not verified".
+- Report: what appears to have happened, confirmed vs assumed facts, evidence, uncertainties.
+- Next steps: safety first, a prioritized plan per incident, official information checked against its source (with an honest status), nearby help from a places provider, documents to prepare (statement, timeline, draft complaint, checklists).
 - Live progress (polling) + push when ready.
 - Freemium: Free = unlimited recording, 2 analyses/month, 60s clips, 500MB. Pro = unlimited analyses, 5-min clips, drafts, PDF export, 10GB.
 - PDF export via share sheet + email via Resend; Resend transactional emails.
 - Delete incident / account → cascading hard delete.
 
 ### Out of scope (v1)
-Ongoing chat per incident (v2-ready data model), web app, public share links, data auto-expiry, staging env, E2E suite, lawyer marketplace, authority integrations, guidance for other countries (only the emergency numbers work everywhere).
+Ongoing chat per incident (v2-ready data model), web app, public share links, data auto-expiry, staging env, E2E suite, lawyer marketplace, authority integrations (nothing is ever submitted for the person). Guidance works in other countries where official sources are found, but only Morocco has a reviewed list of official sites.
 
 ### Core flows
 1. **First launch:** language → intro + disclaimer → Home. No sign-in wall.
 2. **Record:** camera → optional voice/text → type → local draft. Can also start straight from a quick action, widget, or lock screen / Control Center button, skipping Home.
 3. **Analyze:** sign in if needed → quota check → upload → verify → pipeline → follow-ups → report → push.
-4. **Act:** steps, authorities, (Pro) drafts → PDF / email.
+4. **Act:** report → What to do next → safety check, plan, questions, nearby help, documents → review → PDF / share sheet.
 5. **Manage:** list → detail → delete.
 6. **Paywall:** on the 3rd analysis of the month or a Pro feature. Never blocks recording or emergency numbers.
 
 ### Data model (Neon)
 - `users` (built): clerk_user_id (PK), email, email_verified, first_name, last_name, image_url, clerk_created_at, clerk_updated_at, created_at, updated_at
-- `incidents`: id, user_id, client_id (unique per user), type, status, title, occurred_at, lat/lng, address, city, locale, danger_flag, timestamps
-- `evidence_items`: id, incident_id, kind, imagekit_file_id, path, mime, size, duration, sha256_client, sha256_server, gemini_file_ref, captured_at, device metadata, upload_status
-- `analyses`: id, incident_id, version, model, status, output JSON, kb_procedure_ids, grounding_sources, is_verified_guidance, tokens/cost
-- `follow_up_questions`: id, analysis_id, question, options, answer, answered_at
-- `reports`: id, incident_id, analysis_id, locale, content JSON, drafts, pdf_file_id
-- `procedures`: id, incident_type, title, steps (FR), authorities, source_urls, last_verified_at, verified_by, version
+- `incidents` (built): id (the device's id), user_id, type, description, occurred_at, city (never coordinates or address), language, region (country, source, status — frozen at first submission), status, analysis_version, failure, guidance_version / guidance_status / guidance_stage / guidance_failure, timestamps
+- `evidence_items` (built): id, incident_id, kind, mime, size, duration, width/height, has_audio, sha256_client (original), encryption, key_id, wrapped_key (sealed with the person's master key), cipher_sha256, cipher_size, captured_at, upload_status, imagekit file id/path, gemini file ref (only during an analysis)
+- `analyses` (built): id, incident_id, version, status, model, transcribe_model, validated output JSON, failure, tokens, timestamps
+- `reports` (built): id, incident_id, analysis_id, version, language, content JSON, answers
+- `report_emails` (built): reports emailed per person (daily limit; recipient domain only)
+- `guidance_plans` (built): incident_id + version, report_version, language, jurisdiction, status, content JSON (actions, questions, claims, sources), answers, models, tokens
+- `guidance_progress` (built): incident_id + action_type, status, marked_by (app / person), history
+- `guidance_sources` (built): country + topic + category + language → checked claims and sources (no personal data), 30-day cache
+- `incident_documents` (built): incident_id + kind, status, generation, content JSON (blocks with their basis, missing fields, checklist items), reviewed_at
+- `evidence_key_grants` (built): data keys released for one analysis run, sealed with `EVIDENCE_GRANT_KEY`, expire after 2 h, deleted when the run ends
+- `key_backups` (built): user_id → keyring sealed with the person's passphrase (opaque to the server)
 - `usage_periods`: user_id + month (unique), analyses_used
 - `entitlements`: user_id, is_pro, expires_at, last_rc_event_id
 - `push_tokens`: user_id, expo_token, platform
@@ -270,11 +283,12 @@ Ongoing chat per incident (v2-ready data model), web app, public share links, da
 - **App:** Expo Router screens in `src/app/`. Other code lives outside it. Drafts stay on the device until synced.
 - **Backend:** Expo Router API routes, served locally by the Expo dev server for now. Code stays host-agnostic; production hosting is decided later. Clerk token verified on every request.
 - **Local stack:** Expo dev server + Inngest Dev Server + dev build + tunnel for webhooks + Neon dev branch.
-- **Uploads:** compress to 720p + hash on the device → ImageKit auth from an API route → direct upload to ImageKit (private) → register metadata. Media never passes through our API routes.
-- **Gemini media:** a signed ImageKit URL lets Gemini fetch the file directly. Fallback: a server-opened Files API resumable session that the client uploads to. Each piece of evidence is sent to Gemini once; the file reference is cached.
-- **Integrity:** client hash at capture; server metadata cross-check; one streaming re-hash in the background, off the critical path.
-- **Inngest:** analysis pipeline, answers → report, delete cascades, PDF generation, emergency-numbers research. Retries + idempotency.
-- **On the phone only:** incident drafts and evidence, the person's emergency numbers (per country), the region cache. Never sent: coordinates, street address, contacts. The description, city name and evidence are sent only for the incident the person asks to analyse (never in events).
+- **Encryption:** every file is encrypted on the device at save (CHEV1: per-file AES-256-GCM key, 1 MiB chunks); master keys stay in the device keychain; readable copies only while evidence is unlocked. The person's passphrase seals a backup of their keys (Argon2id) for a new device.
+- **Uploads:** hash + encrypt on the device → ImageKit auth from an API route → direct upload of the encrypted file to ImageKit (private) → register metadata. Media never passes through our API routes, and storage never holds a readable file.
+- **Gemini media:** for an analysis the person asks for, the device releases that run's file keys (sealed with the server grant key, never in queue events); the Inngest step downloads the encrypted file, decrypts it in memory, checks it and uploads it to the Gemini Files API. Keys and Gemini copies are deleted when the run ends.
+- **Integrity:** client hash of the original at capture; server metadata cross-check; the encrypted file checked against its upload fingerprint and the decrypted original against the capture hash before analysis.
+- **Inngest:** analysis pipeline, answers → report, guidance plans, guided documents, delete cascades, emergency-numbers research, expired key-grant sweep. Retries + idempotency.
+- **On the phone only:** incident drafts and evidence (encrypted), master keys, the person's emergency numbers (per country), the region cache. Never sent: coordinates, street address, contacts, the recovery passphrase. The description, city name and encrypted evidence are sent only for the incident the person asks to analyse (never in events). For nearby help, the chosen point is sent rounded to ~100 m when the person searches, and never stored or logged.
 - **Webhooks:** Clerk, RevenueCat. Quota enforced server-side.
 - **Sentry:** app + API + Inngest. **CodeRabbit:** PR reviews.
 
@@ -283,9 +297,9 @@ Ongoing chat per incident (v2-ready data model), web app, public share links, da
 ## Assumptions
 1. Permanent emergency strip; AI-detected danger moves it to the top of the report.
 2. Drizzle ORM + Neon serverless driver.
-3. Local drafts in the app sandbox (expo-file-system + expo-sqlite), with OS-level encryption.
+3. Local drafts in the app sandbox (expo-file-system + expo-sqlite), with OS-level encryption plus the app's own (Phase 5c).
 4. expo-localization + i18next; switching LTR ↔ RTL applies live (Expo Router `LocaleProvider` + root `direction`), no reload.
-4b. Evidence stays in the phone's iCloud / Google backup (decided: losing evidence is worse than a copy in the user's own backup).
+4b. Evidence stays in the phone's iCloud / Google backup (decided: losing evidence is worse than a copy in the user's own backup). The files there are encrypted and their keys are device-only, so a restored phone opens them only with the recovery passphrase.
 5. Video compressed to 720p.
 6. Pro pricing / product IDs decided later; paywall driven by RevenueCat offerings.
 7. Free-tier limits kept in server config, so they can be tuned without a release.
@@ -306,10 +320,17 @@ Ongoing chat per incident (v2-ready data model), web app, public share links, da
 7. **Abuse:** free-tier farming, uploads of non-incident content. Rate limits needed.
 8. **Store review:** "legal advice" sensitivity, recording-consent wording.
 9. **Timeline:** 4 languages + RTL + PDF + grounding in 8–10 weeks solo is tight.
+10. **Dev server memory:** with ~20 API routes Metro reached ~6.6 GB and stalled requests (an earlier run crashed out of memory). Always start it with `npm start` (8 GB); restart it when it slows down.
+11. **Forgotten passphrase / lost device:** zero-access means nobody can recover evidence without the device or the passphrase. The app says so before a passphrase is set.
+12. **Official sources:** many Moroccan official documents are PDFs, which can't be checked yet (shown as "requires confirmation"); public OpenStreetMap servers are often busy (set `OVERPASS_URL` or Google Places in production).
 
 ## Setup needed from you
-- [x] OpenAI: `OPENAI_API_KEY` (emergency-numbers research only)
-- [ ] Gemini: set `GEMINI_API_KEY` (renamed, still empty) and enable billing on the Gemini project
+- [x] OpenAI: `OPENAI_API_KEY` (emergency-numbers research and official sources for guidance)
+- [x] Gemini: `GEMINI_API_KEY` set and billing enabled (analyses run)
+- [ ] Evidence encryption: `EVIDENCE_GRANT_KEY` (32 random bytes, base64; command in `.env.example`) — set in the local `.env`; each production server needs its own. Restart the dev server after adding it
+- [ ] Optional: `GOOGLE_PLACES_API_KEY` for nearby help (OpenStreetMap is used without it); `OVERPASS_URL` / `NOMINATIM_URL` for a paid or self-hosted OpenStreetMap instance in production
+- [ ] Run `npm run db:migrate` on every new database (now up to `0006`)
+- [ ] New native build for `expo-network` and `modules/video-compress` (`npx expo run:ios` / `run:android`, or EAS)
 - [x] Clerk `.env` fix: `CLERK_SECRET_KEY` (`sk_test_…`) and `CLERK_WEBHOOK_SIGNING_SECRET` (`whsec_…`) in place; users synced to Neon
 - [ ] Rotate the Neon database password (it was printed once in a terminal log)
 - [ ] Terms and privacy pages: `EXPO_PUBLIC_TERMS_URL`, `EXPO_PUBLIC_PRIVACY_URL` (the sign-in legal links appear once set)

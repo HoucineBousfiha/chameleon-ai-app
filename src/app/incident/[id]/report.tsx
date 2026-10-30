@@ -16,7 +16,7 @@ import {
   type ReactNode,
 } from "react";
 import { useTranslation } from "react-i18next";
-import { ScrollView, View } from "react-native";
+import { Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { ScreenHeader } from "@/components/navigation/screen-header";
@@ -34,6 +34,10 @@ import { PrimaryButton } from "@/components/ui/primary-button";
 import { useLanguage } from "@/i18n";
 import type { AnalysisProgress } from "@/lib/incidents/analysis";
 import { useIncident } from "@/lib/incidents/repository";
+import {
+  cancelPending,
+  usePendingAnalysis,
+} from "@/lib/incidents/analysis-queue";
 import { useSendAnalysis } from "@/lib/incidents/use-send-analysis";
 import { goBack } from "@/lib/navigation";
 import { saveAnswers, useIncidentAnalysis } from "@/lib/reports/api";
@@ -67,6 +71,7 @@ export default function IncidentReportScreen() {
   const { incident } = useIncident(id);
   const { state, refresh } = useIncidentAnalysis(id);
   const { send, busy, progress } = useSendAnalysis();
+  const pending = usePendingAnalysis(id);
   const [awaitingVersion, setAwaitingVersion] = useState<number | null>(null);
   const insets = useSafeAreaInsets();
   const { getToken } = useAuth();
@@ -122,6 +127,51 @@ export default function IncidentReportScreen() {
       ? { label, onPress: () => void resend(), disabled: busy }
       : undefined;
 
+  // Queued (no connection, or waiting for Wi-Fi): said plainly, with a way
+  // to send it on mobile data now, or to cancel.
+  const queuedPanel =
+    pending && !busy ? (
+      <View>
+        <StatusPanel
+          icon={
+            pending.reason === "offline"
+              ? { ios: "wifi.slash", android: "wifi_off" }
+              : { ios: "wifi", android: "wifi" }
+          }
+          busy
+          title={
+            pending.reason === "offline"
+              ? t("report.queued.offlineTitle")
+              : t("report.queued.wifiTitle")
+          }
+          body={t("report.queued.body")}
+          action={
+            pending.reason === "wifi" && incident
+              ? {
+                  label: t("report.queued.sendNow"),
+                  onPress: () =>
+                    void send(incident, undefined, { ignoreWifi: true }).then(({ result, version }) => {
+                      if (result === "requested") {
+                        setAwaitingVersion(version);
+                        refresh();
+                      }
+                    }),
+                }
+              : undefined
+          }
+        />
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => void cancelPending(id)}
+          className="mt-2 h-11 items-center justify-center rounded-full active:bg-select dark:active:bg-select-dark"
+        >
+          <AppText weight="semibold" className="text-[15px] text-muted dark:text-muted-dark">
+            {t("report.queued.cancel")}
+          </AppText>
+        </Pressable>
+      </View>
+    ) : null;
+
   let content: ReactNode = null;
   let footer: ReactNode = null;
   // Share once there's a report to share (and the draft is on this device).
@@ -153,6 +203,14 @@ export default function IncidentReportScreen() {
         steps={steps(stage, busy ? detail : t("report.analyzing.queued"))}
       />
     );
+  } else if (
+    queuedPanel &&
+    (state.kind === "loading" ||
+      state.kind === "unavailable" ||
+      state.kind === "not-sent" ||
+      (state.kind === "loaded" && !state.view.report))
+  ) {
+    content = queuedPanel;
   } else if (state.kind === "loading") {
     content = <ReportSkeleton />;
   } else if (state.kind === "signed-out") {
@@ -280,7 +338,7 @@ export default function IncidentReportScreen() {
 
       content = (
         <>
-          {banner}
+          {queuedPanel ?? banner}
           {report && !running ? <NextStepsCard incidentId={id} /> : null}
           {report ? (
             <>

@@ -7,6 +7,7 @@ import type {
   ReportContent,
   ServerIncidentStatus,
 } from "@/lib/reports/model";
+import type { CustodyEntry } from "@/lib/custody/model";
 import type { KeyBackup } from "@/lib/vault/keyring";
 import type { AnalysisOutput } from "@/server/analysis/validate";
 
@@ -186,6 +187,12 @@ export interface IncidentStore {
   ): Promise<number>;
   /** Forgets Gemini copies once deleted there. */
   clearGeminiFiles(evidenceIds: string[]): Promise<void>;
+
+  /** The incident's last server custody entry (to chain the next one). */
+  lastCustody(incidentId: string): Promise<{ seq: number; hash: string } | null>;
+  /** Inserts an entry; false if its seq was taken meanwhile. */
+  insertCustody(entry: CustodyEntry): Promise<boolean>;
+  listCustody(incidentId: string): Promise<CustodyEntry[]>;
 
   getKeyBackup(userId: string): Promise<KeyBackup | null>;
   saveKeyBackup(userId: string, backup: KeyBackup): Promise<void>;

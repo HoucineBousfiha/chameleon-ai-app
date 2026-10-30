@@ -5,7 +5,7 @@ import { useLocalSearchParams } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { SymbolView } from "expo-symbols";
 import { useVideoPlayer, VideoView } from "expo-video";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -14,6 +14,7 @@ import { EvidenceGate } from "@/components/security/evidence-gate";
 import { AppText } from "@/components/ui/app-text";
 import { Pulse, Skeleton, SkeletonScreen } from "@/components/ui/skeleton";
 import { useIncident, type Evidence } from "@/lib/incidents/repository";
+import { recordCustody } from "@/lib/custody/device";
 import { Sentry } from "@/lib/sentry";
 import { showToast } from "@/lib/toast";
 import { useEvidenceFile } from "@/lib/vault/vault";
@@ -39,6 +40,7 @@ export default function EvidenceViewerScreen() {
       <EvidenceGate incidentId={id} tone="camera">
         {item ? (
           <OpenedEvidence
+            incidentId={id}
             item={item}
             startAt={Number.isFinite(startAt) && startAt > 0 ? startAt : 0}
           />
@@ -69,12 +71,28 @@ export default function EvidenceViewerScreen() {
  * Files…) only when the person asks. Nothing else ever leaves the vault
  * readable.
  */
-function OpenedEvidence({ item, startAt }: { item: Evidence; startAt: number }) {
+function OpenedEvidence({
+  incidentId,
+  item,
+  startAt,
+}: {
+  incidentId: string;
+  item: Evidence;
+  startAt: number;
+}) {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const { palette } = usePalette();
   const { uri, failed } = useEvidenceFile(item);
   const [saving, setSaving] = useState(false);
+
+  // Chain of custody: opened on this device, once per visit.
+  const logged = useRef(false);
+  useEffect(() => {
+    if (!uri || logged.current) return;
+    logged.current = true;
+    void recordCustody(incidentId, item.id, "opened", { kind: item.kind });
+  }, [incidentId, item.id, item.kind, uri]);
 
   const saveCopy = async () => {
     if (!uri) return;
@@ -85,6 +103,7 @@ function OpenedEvidence({ item, startAt }: { item: Evidence; startAt: number }) 
         mimeType: item.mime,
         dialogTitle: t("viewer.saveCopy"),
       });
+      await recordCustody(incidentId, item.id, "copy_saved", { kind: item.kind });
     } catch (error) {
       Sentry.captureException(error, { tags: { feature: "save-evidence" } });
       showToast(t("viewer.saveFailed"), "error");

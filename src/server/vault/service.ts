@@ -1,6 +1,8 @@
+import type { CustodyEntry } from "@/lib/custody/model";
 import { ENCRYPTION_SCHEME } from "@/lib/vault/format";
 import { isKeyBackup, type KeyBackup } from "@/lib/vault/keyring";
 import type { RestorableIncident } from "@/lib/vault/restore-model";
+import { appendCustody } from "@/server/custody/log";
 import type { ServiceResult } from "@/server/incidents/service";
 import { isIncidentId } from "@/server/incidents/service";
 import type { IncidentStore } from "@/server/incidents/store";
@@ -135,11 +137,28 @@ export async function evidenceDownload(
   ) {
     return notFound;
   }
+  const url = await deps.signedUrl(evidence.imagekitPath, DOWNLOAD_TTL_S);
+  await appendCustody(deps.store, incident.id, evidence.id, "download_link_issued", {
+    expiresInSeconds: DOWNLOAD_TTL_S,
+    encrypted: true,
+  });
+  return { status: 200, body: { url, expiresInSeconds: DOWNLOAD_TTL_S } };
+}
+
+/**
+ * GET /api/incidents/:id/custody: the server's chain of custody for the
+ * incident, for its owner.
+ */
+export async function getCustody(
+  deps: VaultServiceDeps,
+  userId: string,
+  incidentId: unknown,
+): Promise<ServiceResult<{ entries: CustodyEntry[] }>> {
+  if (!isIncidentId(incidentId)) return notFound;
+  const incident = await deps.store.getIncident(incidentId.toLowerCase());
+  if (!incident || incident.userId !== userId) return notFound;
   return {
     status: 200,
-    body: {
-      url: await deps.signedUrl(evidence.imagekitPath, DOWNLOAD_TTL_S),
-      expiresInSeconds: DOWNLOAD_TTL_S,
-    },
+    body: { entries: await deps.store.listCustody(incident.id) },
   };
 }

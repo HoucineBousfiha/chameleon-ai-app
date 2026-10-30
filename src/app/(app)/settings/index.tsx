@@ -2,7 +2,7 @@ import { useAuth, useUser } from "@clerk/expo";
 import Constants from "expo-constants";
 import { router } from "expo-router";
 import { useTranslation } from "react-i18next";
-import { ScrollView, View } from "react-native";
+import { Platform, ScrollView, Switch, View } from "react-native";
 
 import { ScreenHeader } from "@/components/navigation/screen-header";
 import { AppearancePicker } from "@/components/settings/appearance-picker";
@@ -13,6 +13,9 @@ import { AppText } from "@/components/ui/app-text";
 import { useLanguage } from "@/i18n";
 import { trackAppearanceChanged } from "@/lib/events/settings";
 import { resetOnboarding } from "@/lib/launch/launch-flow";
+import { canDetectConnectionType } from "@/lib/network";
+import { setWifiOnlyVideo, useWifiOnlyVideo } from "@/lib/upload-preferences";
+import { usePalette } from "@/theme/use-palette";
 import {
   setAppearance,
   useAppearance,
@@ -83,6 +86,8 @@ export default function SettingsScreen() {
           />
         </SettingsSection>
 
+        <UploadsSection />
+
         <SettingsSection title={t("settings.privacy")}>
           <SettingsRow
             icon={{ ios: "lock.shield.fill", android: "shield_lock" }}
@@ -117,6 +122,40 @@ export default function SettingsScreen() {
         </View>
       </ScrollView>
     </View>
+  );
+}
+
+/**
+ * "Upload videos on Wi-Fi only": an incident with a video waits for Wi-Fi
+ * before it's sent (photos and voice notes go on any connection).
+ */
+function UploadsSection() {
+  const { t } = useTranslation();
+  const { palette } = usePalette();
+  const wifiOnly = useWifiOnlyVideo();
+  return (
+    <SettingsSection
+      title={t("settings.uploads.title")}
+      footer={
+        canDetectConnectionType()
+          ? t("settings.uploads.wifiOnlyHint")
+          : t("settings.uploads.needsUpdate")
+      }
+    >
+      <SettingsRow
+        icon={{ ios: "wifi", android: "wifi" }}
+        label={t("settings.uploads.wifiOnly")}
+        trailing={
+          <Switch
+            accessibilityLabel={t("settings.uploads.wifiOnly")}
+            value={wifiOnly}
+            onValueChange={setWifiOnlyVideo}
+            trackColor={{ true: palette.electric, false: palette.control }}
+            thumbColor={Platform.OS === "android" ? palette.onElectric : undefined}
+          />
+        }
+      />
+    </SettingsSection>
   );
 }
 

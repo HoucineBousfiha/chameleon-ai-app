@@ -12,6 +12,7 @@ import {
   setPendingAnalysis,
   takePendingAnalysis,
 } from "@/lib/auth/pending-analysis";
+import { usePendingAnalysis } from "@/lib/incidents/analysis-queue";
 import type { IncidentDetail } from "@/lib/incidents/repository";
 import { usePalette } from "@/theme/use-palette";
 import { showToast } from "@/lib/toast";
@@ -31,6 +32,7 @@ export function AnalyzeButton({ incident }: { incident: IncidentDetail }) {
   const { rtl } = useLanguage();
   const { isLoaded, isSignedIn } = useAuth();
 
+  const pending = usePendingAnalysis(incident.id);
   const hasEvidence = incident.media.length > 0 || incident.voiceNote !== null;
   const requested = incident.analysisRequestedAt !== null;
 
@@ -77,6 +79,34 @@ export function AnalyzeButton({ incident }: { incident: IncidentDetail }) {
     }
     start();
   };
+
+  // Queued: waiting for a connection or for Wi-Fi; opens the report
+  // screen, which says so and lets the person send now or cancel.
+  if (pending) {
+    return (
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={
+          pending.reason === "offline" ? t("analysis.waitingOffline") : t("analysis.waitingWifi")
+        }
+        onPress={openReport}
+        className="h-[54px] flex-row items-center justify-center gap-2 rounded-full border border-electric active:opacity-80 dark:border-electric-dark"
+      >
+        <SymbolView
+          name={
+            pending.reason === "offline"
+              ? { ios: "wifi.slash", android: "wifi_off" }
+              : { ios: "clock", android: "schedule" }
+          }
+          size={18}
+          tintColor={palette.electric}
+        />
+        <AppText weight="semibold" className="text-[17px] text-electric dark:text-electric-dark">
+          {pending.reason === "offline" ? t("analysis.waitingOffline") : t("analysis.waitingWifi")}
+        </AppText>
+      </Pressable>
+    );
+  }
 
   if (requested) {
     return (

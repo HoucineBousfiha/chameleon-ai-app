@@ -93,6 +93,32 @@ const MIGRATIONS: string[] = [
   ALTER TABLE evidence_items ADD COLUMN cipher_sha256 TEXT;
   ALTER TABLE evidence_items ADD COLUMN cipher_size INTEGER;
   `,
+  // v5: the device's chain of custody (what happened to each piece of
+  // evidence on this device, each entry hashed with the one before it, per
+  // incident) and analyses waiting for a connection or for Wi-Fi.
+  `
+  CREATE TABLE custody_events (
+    id TEXT PRIMARY KEY NOT NULL,
+    incident_id TEXT NOT NULL REFERENCES incidents(id) ON DELETE CASCADE,
+    seq INTEGER NOT NULL,
+    evidence_id TEXT,
+    action TEXT NOT NULL,
+    at TEXT NOT NULL,
+    detail TEXT NOT NULL DEFAULT '{}',
+    prev_hash TEXT NOT NULL,
+    hash TEXT NOT NULL,
+    UNIQUE (incident_id, seq)
+  );
+  CREATE TABLE pending_analyses (
+    incident_id TEXT PRIMARY KEY NOT NULL REFERENCES incidents(id) ON DELETE CASCADE,
+    language TEXT NOT NULL,
+    reason TEXT NOT NULL,
+    requested_at TEXT NOT NULL,
+    attempts INTEGER NOT NULL DEFAULT 0,
+    next_attempt_at TEXT,
+    last_error TEXT
+  );
+  `,
 ];
 
 function migrate() {

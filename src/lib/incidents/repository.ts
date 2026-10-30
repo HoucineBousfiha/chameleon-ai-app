@@ -1,6 +1,8 @@
 import { Directory, File, Paths } from "expo-file-system";
 import { useCallback, useEffect, useState } from "react";
 
+import { ensureMax720p } from "../../../modules/video-compress";
+import { recordCustody } from "@/lib/custody/device";
 import { db } from "@/lib/db/database";
 import {
   ENCRYPTED_EXTENSION,
@@ -185,7 +187,36 @@ export async function saveCapture(
   const id = incidentId ?? uuid();
   const evidenceId = uuid();
 
-  const source = new File(capture.uri);
+  let source = new File(capture.uri);
+  const raw = { sha256: await source.digest("SHA-256"), sizeBytes: source.size };
+  let meta = {
+    durationMs: capture.durationMs ?? null,
+    width: capture.width ?? null,
+    height: capture.height ?? null,
+    hasAudio: capture.hasAudio ?? null,
+  };
+  // Evidence videos are kept at 720p (iOS re-encodes anything larger; the
+  // camera asks for 720p already). If that fails, the original is kept.
+  let compressed: { width: number; height: number } | null = null;
+  if (capture.kind === "video") {
+    const out = new File(Paths.cache, `${evidenceId}-720p.mp4`);
+    try {
+      const result = await ensureMax720p(source.uri, out.uri);
+      if (result.compressed && out.exists) {
+        compressed = { width: result.width, height: result.height };
+        meta = {
+          durationMs: result.durationMs,
+          width: result.width,
+          height: result.height,
+          hasAudio: result.hasAudio,
+        };
+        deleteQuietly(source);
+        source = out;
+      }
+    } catch {
+      deleteQuietly(out);
+    }
+  }
   const extension = (source.extension.replace(".", "") || "bin").toLowerCase();
   const mime = MIME[extension] ?? "application/octet-stream";
   const dir = evidenceDir(id);
@@ -241,10 +272,10 @@ export async function saveCapture(
         path,
         mime,
         sealed.sizeBytes,
-        capture.durationMs == null ? null : Math.round(capture.durationMs),
-        capture.width ?? null,
-        capture.height ?? null,
-        capture.hasAudio == null ? null : capture.hasAudio ? 1 : 0,
+        meta.durationMs == null ? null : Math.round(meta.durationMs),
+        meta.width,
+        meta.height,
+        meta.hasAudio == null ? null : meta.hasAudio ? 1 : 0,
         capture.waveform ? JSON.stringify(capture.waveform) : null,
         sealed.sha256,
         capturedAt,
@@ -259,7 +290,31 @@ export async function saveCapture(
     // The readable original goes as soon as the encrypted copy is recorded.
     deleteQuietly(source);
     const old = replaced as { id: string; path: string } | null;
-    if (old) deleteFileQuietly(old.path);
+    if (old) {
+      deleteFileQuietly(old.path);
+      await recordCustody(id, old.id, "evidence_deleted", { reason: "replaced" });
+    }
+    await recordCustody(id, evidenceId, "captured", {
+      kind: capture.kind,
+      sha256: raw.sha256,
+      sizeBytes: raw.sizeBytes,
+      width: capture.width ?? null,
+      height: capture.height ?? null,
+    });
+    if (compressed) {
+      await recordCustody(id, evidenceId, "compressed", {
+        width: compressed.width,
+        height: compressed.height,
+        sha256: sealed.sha256,
+        sizeBytes: sealed.sizeBytes,
+      });
+    }
+    await recordCustody(id, evidenceId, "encrypted", {
+      scheme: sealed.encryption,
+      cipherSha256: sealed.cipherSha256,
+      cipherSize: sealed.cipherSize,
+      keyId: sealed.keyId,
+    });
     notify();
     return {
       incidentId: id,
@@ -333,6 +388,14 @@ export async function encryptLegacyEvidence(): Promise<number> {
         continue;
       }
       deleteQuietly(source);
+      await recordCustody(row.incident_id, row.id, "encrypted", {
+        scheme: sealed.encryption,
+        sha256: sealed.sha256,
+        cipherSha256: sealed.cipherSha256,
+        cipherSize: sealed.cipherSize,
+        keyId: sealed.keyId,
+        reason: "saved_before_encryption",
+      });
       done++;
     } catch {
       deleteQuietly(target);
@@ -419,6 +482,13 @@ export async function importIncident(
     placed.forEach(deleteQuietly);
     if (dir.exists && dir.list().length === 0) dir.delete();
     throw error;
+  }
+  for (const e of incident.evidence) {
+    await recordCustody(incident.id, e.id, "restored", {
+      sha256: e.sha256,
+      cipherSha256: e.cipherSha256,
+      cipherSize: e.cipherSize,
+    });
   }
   notify();
 }
@@ -537,6 +607,9 @@ export async function deleteEvidence(
   } | null;
   if (!row) return null;
   deleteFileQuietly(row.path);
+  await recordCustody(row.incident_id, evidenceId, "evidence_deleted", {
+    kind: row.kind,
+  });
   notify();
   return { incidentId: row.incident_id, kind: row.kind };
 }

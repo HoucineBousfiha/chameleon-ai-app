@@ -13,6 +13,7 @@ import {
 } from "@/server/gemini";
 import { signedFileUrl } from "@/server/imagekit";
 import { drizzleStore } from "@/server/incidents/drizzle-store";
+import { appendCustody } from "@/server/custody/log";
 import { liveGrantSealer } from "@/server/vault/grants";
 import {
   bytesReader,
@@ -42,7 +43,14 @@ export async function releaseGeminiCopies(incidentId: string) {
   const evidence = await drizzleStore.listEvidence(incidentId);
   const held = evidence.filter((e) => e.gemini);
   for (const e of held) {
-    await deleteGeminiFile(e.gemini!.name).catch(() => {});
+    const ok = await deleteGeminiFile(e.gemini!.name).then(
+      () => true,
+      () => false,
+    );
+    await appendCustody(drizzleStore, incidentId, e.id, "ai_copy_deleted", {
+      provider: "gemini",
+      confirmed: ok,
+    });
   }
   await drizzleStore.clearGeminiFiles(held.map((e) => e.id));
 }
@@ -85,8 +93,15 @@ export function liveDeps(): PipelineDeps {
           if (!response.ok)
             throw new Error(`Evidence download ${response.status}`);
           const stored = new Uint8Array(await response.arrayBuffer());
+          const failIntegrity = async (reason: string) => {
+            await appendCustody(drizzleStore, run.incidentId, evidence.id, "integrity_failed", {
+              version: run.version,
+              reason,
+            });
+            return new NonRetriableError("Evidence integrity check failed");
+          };
           if ((await sha256Hex(stored)) !== evidence.cipherSha256) {
-            throw new NonRetriableError("Evidence integrity check failed");
+            throw await failIntegrity("stored_file_changed");
           }
           // Decrypted in memory only; every chunk is authenticated first.
           const chunks: Uint8Array[] = [];
@@ -96,15 +111,20 @@ export function liveDeps(): PipelineDeps {
             expectFileId: evidence.id,
             read: bytesReader(stored),
             write: async (chunk) => void chunks.push(chunk),
-          }).catch(() => {
-            throw new NonRetriableError("Evidence integrity check failed");
+          }).catch(async () => {
+            throw await failIntegrity("decryption_failed");
           });
           const original = concatBytes(...chunks);
           chunks.length = 0;
           // The capture fingerprint taken on the phone must still match.
           if ((await sha256Hex(original)) !== evidence.sha256Client.toLowerCase()) {
-            throw new NonRetriableError("Evidence integrity check failed");
+            throw await failIntegrity("fingerprint_mismatch");
           }
+          await appendCustody(drizzleStore, run.incidentId, evidence.id, "decrypted", {
+            version: run.version,
+            sha256: evidence.sha256Client.toLowerCase(),
+            inMemoryOnly: true,
+          });
           const file = await uploadFile(
             original.buffer as ArrayBuffer,
             mimeType,
@@ -113,6 +133,10 @@ export function liveDeps(): PipelineDeps {
           original.fill(0);
           // Recorded only so the copy can be deleted when the run ends.
           await drizzleStore.cacheGeminiFile(evidence.id, file);
+          await appendCustody(drizzleStore, run.incidentId, evidence.id, "sent_to_ai", {
+            version: run.version,
+            provider: "gemini",
+          });
           return file;
         } finally {
           key.fill(0);
@@ -121,7 +145,11 @@ export function liveDeps(): PipelineDeps {
     },
 
     async release({ incidentId, version }) {
-      await drizzleStore.deleteKeyGrants({ incidentId, version });
+      const deleted = await drizzleStore.deleteKeyGrants({ incidentId, version });
+      await appendCustody(drizzleStore, incidentId, null, "keys_deleted", {
+        version,
+        count: deleted,
+      });
       await releaseGeminiCopies(incidentId);
     },
 
