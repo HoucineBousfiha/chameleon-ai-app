@@ -17,6 +17,7 @@ export const en = {
   onboarding: {
     step: "Step {{current}} of {{total}}",
     next: "Next",
+    watchDemo: "Watch how it works",
     language: {
       slogan: "Capture the moment.\nWe’ll guide.",
       title: "Choose your language",
@@ -888,7 +889,37 @@ export const en = {
       wifi: "Waiting for Wi-Fi",
     },
   },
+  push: {
+    report_ready: { title: "Your AI report is ready", body: "Tap to read it. Your evidence stays protected." },
+    report_updated: { title: "Your updated report is ready", body: "It includes your answers. Tap to read it." },
+    report_failed: { title: "We couldn’t finish your report", body: "Nothing was lost. Tap to try again." },
+    plan_ready: { title: "Your next steps are ready", body: "A short plan of what to do, in order. Tap to see it." },
+    plan_failed: { title: "We couldn’t prepare your next steps", body: "Nothing was lost. Tap to try again." },
+    document_ready: { title: "Your draft is ready to review", body: "Tap to read and correct it before using it." },
+    document_failed: { title: "We couldn’t prepare your draft", body: "Tap to try again." },
+    recovery_changed: { title: "Your recovery passphrase changed", body: "It was set or changed on one of your devices. If this wasn’t you, check your account." },
+    channels: {
+      reports: { name: "Reports and next steps", description: "When a report, next steps or a draft is ready." },
+      security: { name: "Security", description: "Changes to how your evidence is protected." },
+    },
+  },
+  notifications: {
+    title: "Notifications",
+    row: "Notifications",
+    status: { on: "On", off: "Off", notSet: "Not set", unavailable: "After the update" },
+    footer: "We tell you when a report, next steps or a draft is ready. Notifications never show what’s in your evidence.",
+    needsUpdate: "Available after the next app update.",
+    prompt: {
+      title: "Get notified when it’s ready?",
+      body: "We’ll let you know when your report is ready, so you don’t have to wait here. Notifications never show what’s in your evidence.",
+      allow: "Turn on",
+      notNow: "Not now",
+    },
+    blockedTitle: "Notifications are off",
+    blockedBody: "Turn them on for Chameleon AI in your device’s Settings.",
+  },
   toast: {
+    notificationsOn: "Notifications are on",
     signedOutRemoved: "Signed out. Incidents removed from this device",
     dismiss: "Tap to dismiss",
     signedIn: "You’re signed in",
@@ -1005,6 +1036,79 @@ export const en = {
     unknownHint:
       "Not detected yet. Until then, the app shows 112, which works in most countries.",
   },
+  demo: {
+    title: "How it works",
+    close: "Close",
+    play: "Play",
+    pause: "Pause",
+    start: "Start using Chameleon AI",
+    story: {
+      scenes: {
+        problem: {
+          title: "Sara’s car is hit at a junction",
+          body: "No one is hurt, but the other driver says it was her fault. What should she do?",
+        },
+        home: {
+          title: "She opens Chameleon AI and taps Record",
+          body: "No account needed, and it works offline.",
+        },
+        camera: {
+          title: "She films the damage, then takes a photo",
+          body: "Each file is stamped with the time and place, and fingerprinted as proof.",
+        },
+        details: {
+          title: "She adds a voice note and taps Analyze with AI",
+          body: "Everything stays private on her device until she chooses to send it.",
+        },
+        analyze: {
+          title: "The AI reviews her evidence",
+          body: "Her video, photo and voice note are encrypted on the way, then analyzed.",
+        },
+        report: {
+          title: "In moments, she has a clear report",
+          body: "What happened, with the exact moments in her video that show it.",
+        },
+        plan: {
+          title: "Then a step-by-step plan",
+          body: "Based on official procedures, with the documents she needs, written for her.",
+        },
+        share: {
+          title: "She sends her statement to her insurer",
+          body: "A clean PDF, ready to share with any app.",
+        },
+        solved: {
+          title: "Problem solved",
+          body: "Sara has proof, a plan and the right documents. And if she’s ever in danger, emergency numbers are one tap away.",
+        },
+      },
+      mock: {
+        saved: "Video saved",
+        place: "Bd Zerktouni, Casablanca",
+        summary: "A white car hit the rear of Sara’s car while she was stopped at the junction.",
+        moment1: "Damage to the rear bumper is visible.",
+        moment2: "The white car is stopped right behind her car.",
+        moment3: "Sara says the other driver didn’t stop at the sign.",
+        voiceNote: "Voice note",
+        plan1: "Make sure everyone is safe and move the cars out of traffic.",
+        plan2: "Fill in the accident report with the other driver.",
+        plan3: "Tell your insurer and keep your evidence.",
+        plan4: "Get a written statement of what happened.",
+        documents: "Documents",
+        para1: "On the day of the incident, I was stopped at the junction on Bd Zerktouni in Casablanca.",
+        para2: "A white car hit the rear of my car. My video shows the damage and the position of both cars.",
+        para3: "I recorded a voice note at the scene describing what happened.",
+        pdf: "PDF",
+        mail: "Mail",
+        messages: "Messages",
+        files: "Files",
+        sent: "Statement sent",
+        solved: "All sorted",
+        gain1: "Proof with the time, the place and a digital fingerprint",
+        gain2: "A clear plan, in her language",
+        gain3: "Documents ready to send",
+      },
+    },
+  },
   settings: {
     uploads: {
       title: "Uploads",
@@ -1021,6 +1125,8 @@ export const en = {
     appearanceLight: "Light",
     appearanceDark: "Dark",
     about: "About",
+    help: "Help",
+    demo: "How it works",
     version: "Version {{version}}",
     developer: "Developer",
     resetOnboarding: "Reset onboarding",

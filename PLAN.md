@@ -37,7 +37,7 @@
 ### Phase 2 — Database (Neon)
 - [x] Drizzle ORM + Neon serverless driver setup, migrations in repo (`drizzle/`, `npm run db:generate` / `db:migrate` / `db:studio`)
 - [ ] Schema: `users`, `emergency_numbers`, `install_regions` ✅ (applied to Neon) · 🔎 `incidents`, `evidence_items`, `analyses`, `reports` (`0002`), `report_emails` (`0003`), guidance tables (`0004`), encrypted evidence (`0005`) — all applied to the dev database; follow-up questions live in the report, answers beside it (`reports.answers`), so no `follow_up_questions` table
-- [ ] Schema: `usage_periods`, `entitlements`, `push_tokens`, `evidence_access_log`. (`procedures` is replaced by `guidance_sources`: official information researched and checked per country, Phase 9b)
+- [ ] Schema: `usage_periods`, `entitlements`, `evidence_access_log` · ✅ `push_tokens` (`0007`, applied to the dev database). (`procedures` is replaced by `guidance_sources`: official information researched and checked per country, Phase 9b)
 - [x] Run migrations on Neon (`0000` users, `0001` emergency numbers + install regions); run `npm run db:migrate` on any new database/branch
 - [ ] ~~Seed script for KB procedures~~ — dropped: guidance uses official sources checked against their pages (Phase 9b), never seeded or unverified content
 
@@ -170,11 +170,16 @@
 - [ ] 🔎 Documents: evidence and insurance checklists (no AI; "required" only from a verified official claim); factual statement, timeline, draft complaint (Gemini, validated: every number must be in the report, "observed" needs a real observation, times from the report's timeline, missing details asked not guessed). Edit, save, review, export PDF to the share sheet; never sent anywhere
 - [ ] 🔎 Screens: Next steps (safety, where it applies, "Do this next", in-app progress that never claims an official matter is settled, questions, plan by priority, limitations), action workspace, nearby help, documents, country picker; all four languages, RTL, light/dark, skeletons instead of spinners; toasts per AGENTS.md rule 6
 - [ ] 🔎 AI wording rules enforced in both prompts: "device", never "phone", for the hardware; no numbers, links or phone numbers in the AI's own words
-- [ ] Not done: PDF sources can't be read (shown as "requires confirmation"); travel times (no routing provider); map pin picker for a custom place; credits/Pro gating (Phase 11); push when a plan is ready
+- [ ] Not done: PDF sources can't be read (shown as "requires confirmation"); travel times (no routing provider); map pin picker for a custom place; credits/Pro gating (Phase 11)
 
 ### Phase 10 — Notifications (Expo push + Resend)
-- [ ] expo-notifications: permission, token registration → `push_tokens`
-- [ ] Push "Report ready" from the pipeline; tapping it opens the report (deep link)
+- [x] expo-notifications (Expo push service → APNs / Firebase Cloud Messaging): token registration per signed-in device → `push_tokens` (moves to whoever signs in on the device, removed at sign-out and account deletion, dead tokens dropped from tickets and receipts 15 min later)
+- [x] Permission asked at a useful moment, never at launch: a short explanation then the system prompt, once, after sending an analysis or starting a plan; Settings → Notifications shows On / Off / Not set and asks or opens the system settings
+- [x] Pushes (Inngest `push-notify`, idempotent per incident and version): report ready / updated / failed, next steps ready / failed, document ready / failed, recovery passphrase changed on another device. Each device in its app language; Android channels "Reports" and "Security"
+- [x] Privacy: notifications never carry incident content (no summary, place, type or names), only "your report is ready" and a link; private on the Android lock screen. A tap opens only known app screens (allowlist), behind the evidence lock
+- [x] Setup: EAS project ID, Firebase `google-services.json` + FCM V1 key in EAS, APNs key in EAS (paid Apple account), new native build. Confirmed on iPhone
+- [ ] 🔎 Android device check (permission prompt, "report ready" push, tap opens the report)
+- [x] Registration only when something changed: asking the system for the token always fires "token changed", so the device token last seen tells a real rotation apart; one registration at a time, and the server is told once per launch per token and language (an earlier version looped, flooding the server and heating the device)
 - [ ] Resend: "report ready" email + subscription notices
 - [ ] 🔎 Resend: email a report PDF to self or another address (AI report → Share → Send by email). Email built on the server from the stored report, in its language, with the app identity; PDF attached; replies go to the sender; max 10 per person per day (`report_emails`, `drizzle/0003`)
 
@@ -213,6 +218,9 @@
 - [ ] Track: pipeline step failures, Gemini latency/cost, upload failures, purchase failures
 - [ ] Rate limits per user/IP on API routes (`/api/events` and `/api/region` are public; `/api/region` can only trigger research for valid ISO countries, at most once per country per day)
 - [ ] Empty states, error states, slow-network states on every screen
+- [x] No effect depends on Clerk's `getToken` (a new function every render): `useGetToken()` returns a stable one. Fixed silent request loops on the custody and Protection screens, the push setup and the offline queue
+- [x] Evidence uploads run in the app's own session (iOS background sessions could lose the answer and hang on "Uploading"), with a 45 s stall limit and retries; a retry overwrites the same file
+- [x] Release builds on a device: `API_ORIGIN` (in `.env`) tells them where `/api` is until the backend is deployed — the ngrok tunnel to `npm start`. Build with `npx expo run:ios --device --configuration Release --no-bundler` (without `--no-bundler` it takes port 8081 from `npm start`)
 
 ### Phase 15 — QA & v1 "done"
 - [ ] Manual QA script: capture, offline drafts, upload, RTL in all 4 languages, push, purchases, quick actions/widgets, next steps + documents + nearby help, encryption (relock wipe, save a copy, passphrase restore on a second device)
@@ -329,8 +337,10 @@ Ongoing chat per incident (v2-ready data model), web app, public share links, da
 - [x] Gemini: `GEMINI_API_KEY` set and billing enabled (analyses run)
 - [ ] Evidence encryption: `EVIDENCE_GRANT_KEY` (32 random bytes, base64; command in `.env.example`) — set in the local `.env`; each production server needs its own. Restart the dev server after adding it
 - [ ] Optional: `GOOGLE_PLACES_API_KEY` for nearby help (OpenStreetMap is used without it); `OVERPASS_URL` / `NOMINATIM_URL` for a paid or self-hosted OpenStreetMap instance in production
-- [ ] Run `npm run db:migrate` on every new database (now up to `0006`)
-- [ ] New native build for `expo-network` and `modules/video-compress` (`npx expo run:ios` / `run:android`, or EAS)
+- [ ] Run `npm run db:migrate` on every new database (now up to `0007`)
+- [x] New iOS native build (expo-network, video-compress, expo-notifications) — done on iPhone; Android build still to do
+- [x] Local iOS builds with the paid Apple account: `IOS_PUSH=1` and `IOS_DATA_PROTECTION=1` in `.env`; App ID has Push Notifications and Data Protection ("Protected Unless Open")
+- [ ] Deploy the backend (EAS Hosting or another host) and set `API_ORIGIN` to it: until then the app only works while `npm start`, `inngest:dev` and ngrok run on the Mac
 - [x] Clerk `.env` fix: `CLERK_SECRET_KEY` (`sk_test_…`) and `CLERK_WEBHOOK_SIGNING_SECRET` (`whsec_…`) in place; users synced to Neon
 - [ ] Rotate the Neon database password (it was printed once in a terminal log)
 - [ ] Terms and privacy pages: `EXPO_PUBLIC_TERMS_URL`, `EXPO_PUBLIC_PRIVACY_URL` (the sign-in legal links appear once set)
@@ -342,7 +352,8 @@ Ongoing chat per incident (v2-ready data model), web app, public share links, da
 - [ ] Resend: verified sending domain, then set `RESEND_FROM` (until then only `onboarding@resend.dev` → your Resend account address works). `RESEND_API_KEY` is set
 - [x] GitHub repo
 - [ ] CodeRabbit app installed
-- [ ] Expo account + EAS project ID (needed for push tokens)
+- [x] Expo account + EAS project ID (`@houcine-expo/chameleon-ai-app`, in app.json)
+- [x] Push: Firebase project `chameleonai-app` with the Android app `com.houcineexpo.chameleonaiapp` → `google-services.json` in the repo root (committed: it isn't a secret, and EAS builds only see files in git); FCM V1 service-account key uploaded with `npx eas-cli@latest credentials` (Android → Push Notifications); APNs key the same way on iOS (paid Apple account; local builds need `IOS_PUSH=1`); optional `EXPO_ACCESS_TOKEN` if push security is turned on in Expo
 - [x] Tunnel for webhooks: ngrok (`https://briery-nocturnal-terina.ngrok-free.dev` → Metro on 8081)
 - [ ] Moroccan legal reviewer + native Darija/MSA reviewer
 - [ ] Fast access (Phase 13): new native build needed (`npx expo prebuild --clean`, then `npx expo run:ios` / `run:android`, or EAS). iOS: the App Group `group.com.houcine-expo.chameleon-ai-app` and the widget extension `com.houcine-expo.chameleon-ai-app.widgets` are registered by Xcode's automatic signing (team `PTSLRDC539`) or by EAS credentials

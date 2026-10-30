@@ -39,10 +39,15 @@ export const deleteAccount = inngest.createFunction(
     await step.run("delete-evidence-files", () =>
       deleteFolder(evidenceFolder(userId)),
     );
-    // The sealed keyring backup goes too: nothing of theirs stays.
+    // The sealed keyring backup and the devices' push tokens go too:
+    // nothing of theirs stays, and nothing is ever sent to them again.
     await step.run("delete-key-backup", () =>
       drizzleStore.deleteKeyBackup(userId),
     );
+    await step.run("delete-push-tokens", async () => {
+      const tokens = await drizzleStore.listPushTokens(userId);
+      await drizzleStore.deletePushTokens(tokens.map((t) => t.token));
+    });
     const incidentsDeleted = await step.run("delete-incidents", () =>
       drizzleStore.deleteIncidents({ userId }),
     );

@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { AppState } from "react-native";
 
+import { useGetToken } from "@/lib/auth/use-get-token";
 import { listPending, processQueue } from "@/lib/incidents/analysis-queue";
 import { onConnectionChange } from "@/lib/network";
 import { Sentry } from "@/lib/sentry";
@@ -20,7 +21,8 @@ const START_DELAY_MS = 5000;
  */
 export function AnalysisQueueRunner() {
   const { t } = useTranslation();
-  const { isLoaded, isSignedIn, getToken } = useAuth();
+  const { isLoaded, isSignedIn } = useAuth();
+  const getToken = useGetToken();
 
   useEffect(() => {
     if (!isLoaded || !isSignedIn) return;

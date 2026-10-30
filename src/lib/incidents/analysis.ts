@@ -53,6 +53,12 @@ export type AnalysisProgress = {
 };
 
 const UPLOAD_ATTEMPTS = 3;
+/**
+ * An upload with no progress for this long is stopped and tried again:
+ * a stalled connection would otherwise leave "Uploading" on screen forever.
+ * Also covers the wait for the storage's answer once every byte is sent.
+ */
+const UPLOAD_STALL_MS = 45_000;
 
 type GetToken = () => Promise<string | null>;
 
@@ -135,15 +141,28 @@ async function upload(
   let lastError: unknown = null;
   for (let attempt = 0; attempt < UPLOAD_ATTEMPTS; attempt++) {
     if (attempt > 0) await wait(1500 * attempt);
+    const abort = new AbortController();
+    let stall: ReturnType<typeof setTimeout> | undefined;
+    const watch = () => {
+      clearTimeout(stall);
+      stall = setTimeout(() => abort.abort(), UPLOAD_STALL_MS);
+    };
     try {
       // The stored file is already encrypted: it's sent as it is.
       const size = evidence.cipherSize ?? evidence.sizeBytes;
+      watch();
       const result = await new File(evidence.uri).upload(ticket.url, {
         uploadType: UploadType.MULTIPART,
         fieldName: "file",
         mimeType: "application/octet-stream",
         parameters: ticket.fields,
+        // In the app's own session (iOS defaults to a background one, whose
+        // answer can fail to come back to a running app): the person waits
+        // on this screen, and a lost answer is retried, never waited on.
+        sessionType: "foreground",
+        signal: abort.signal,
         onProgress: ({ bytesSent, totalBytes }) => {
+          watch();
           // Typed as numbers, but iOS delivers BigInts: mixing them with a
           // number throws, so convert first.
           const sent = Number(bytesSent);
@@ -161,6 +180,8 @@ async function upload(
         break;
     } catch (error) {
       lastError = error;
+    } finally {
+      clearTimeout(stall);
     }
   }
   throw lastError;

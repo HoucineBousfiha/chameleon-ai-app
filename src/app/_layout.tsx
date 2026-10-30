@@ -1,4 +1,5 @@
 // Must stay the first import so Sentry is initialized before anything else runs.
+import { useGetToken } from "@/lib/auth/use-get-token";
 import { Sentry, setSentryUser } from "@/lib/sentry";
 
 import "../global.css";
@@ -10,6 +11,7 @@ import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 
+import { PushSetup } from "@/components/feedback/push-setup";
 import { ToastHost } from "@/components/feedback/toast-host";
 import { AnalysisQueueRunner } from "@/components/incident/analysis-queue-runner";
 import { IntroProvider } from "@/components/splash/intro";
@@ -108,6 +110,12 @@ function RootLayout() {
                 animation: "none",
                 contentStyle: { backgroundColor: "transparent" },
               }}
+            />
+            {/* "How it works", from Settings and from the onboarding intro
+                screens: outside the guards, so both flows can open it. */}
+            <Stack.Screen
+              name="demo"
+              options={{ presentation: "fullScreenModal" }}
             />
             {/* Groups add nothing to the URL, so the router's default fallback
                 would resolve back to the blocked "/". Redirect explicitly. */}
@@ -215,7 +223,8 @@ function RootLayout() {
  * Starts a little after launch, off the critical path.
  */
 function SecureServerCopies() {
-  const { isLoaded, isSignedIn, userId, getToken } = useAuth();
+  const { isLoaded, isSignedIn, userId } = useAuth();
+  const getToken = useGetToken();
   const { language } = useLanguage();
   useEffect(() => {
     if (!isLoaded || !isSignedIn || !userId) return;
@@ -249,6 +258,7 @@ function App() {
       <SentryUser />
       <SecureServerCopies />
       <AnalysisQueueRunner />
+      <PushSetup />
       <RootLayout />
     </ClerkProvider>
   );

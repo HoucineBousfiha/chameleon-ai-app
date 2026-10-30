@@ -499,3 +499,23 @@ export const evidenceAccessLog = pgTable(
   },
   (table) => [unique("evidence_access_log_seq").on(table.incidentId, table.seq)],
 );
+
+/**
+ * Devices that receive push notifications (Expo push tokens, delivered
+ * through APNs on iOS and Firebase Cloud Messaging on Android). One row per
+ * device token; a token moves to whoever signs in on that device. The
+ * language is the app's, so notifications read in it. Tokens the push
+ * service reports as gone are deleted.
+ */
+export const pushTokens = pgTable(
+  "push_tokens",
+  {
+    token: text("token").primaryKey(),
+    userId: text("user_id").notNull(),
+    platform: text("platform", { enum: ["ios", "android"] }).notNull(),
+    language: text("language").$type<AppLanguage>().notNull(),
+    lastSentAt: timestamp("last_sent_at", { withTimezone: true }),
+    ...timestamps,
+  },
+  (table) => [index("push_tokens_user_idx").on(table.userId)],
+);

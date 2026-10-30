@@ -15,6 +15,7 @@ import { EvidenceGate } from "@/components/security/evidence-gate";
 import { AppText } from "@/components/ui/app-text";
 import { Skeleton, SkeletonScreen } from "@/components/ui/skeleton";
 import { useLanguage } from "@/i18n";
+import { useGetToken } from "@/lib/auth/use-get-token";
 import { fetchServerCustody, type ServerCustody } from "@/lib/custody/api";
 import { deviceSha256, listCustody } from "@/lib/custody/device";
 import {
@@ -100,7 +101,8 @@ export default function CustodyScreen() {
   const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { incident } = useIncident(id);
-  const { isSignedIn, getToken } = useAuth();
+  const { isSignedIn } = useAuth();
+  const getToken = useGetToken();
   const [device, setDevice] = useState<{ entries: CustodyEntry[]; chain: ChainState } | null>(null);
   const [server, setServer] = useState<
     { kind: "loading" } | ServerCustody | { kind: "checked"; entries: CustodyEntry[]; chain: ChainState }

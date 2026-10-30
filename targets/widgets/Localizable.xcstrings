@@ -1,270 +1,279 @@
 {
-  "sourceLanguage": "en",
-  "strings": {
-    "Record": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Record"
+  "sourceLanguage" : "en",
+  "strings" : {
+    "Call your emergency numbers in one tap." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اتصل بأرقام الطوارئ بلمسة واحدة."
           }
         },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Enregistrer"
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Call your emergency numbers in one tap."
           }
         },
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "تسجيل"
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Appelez vos numéros d’urgence en un geste."
           }
         }
       }
     },
-    "Record video": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Record video"
+    "Call your first emergency number." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اتصل بأول رقم طوارئ لديك."
           }
         },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Filmer une vidéo"
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Call your first emergency number."
           }
         },
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "تسجيل فيديو"
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Appelez votre premier numéro d’urgence."
           }
         }
       }
     },
-    "Take photo": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Take photo"
+    "Emergency" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "طوارئ"
           }
         },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Prendre une photo"
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Emergency"
           }
         },
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "التقاط صورة"
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Urgence"
           }
         }
       }
     },
-    "Emergency numbers": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Emergency numbers"
+    "Emergency call" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اتصال طوارئ"
           }
         },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Numéros d’urgence"
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Emergency call"
           }
         },
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "أرقام الطوارئ"
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Appel d’urgence"
           }
         }
       }
     },
-    "Emergency": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Emergency"
+    "Emergency numbers" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "أرقام الطوارئ"
           }
         },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Urgence"
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Emergency numbers"
           }
         },
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "طوارئ"
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numéros d’urgence"
           }
         }
       }
     },
-    "Emergency call": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Emergency call"
+    "Number" : {
+
+    },
+    "Open Chameleon AI once to show your emergency numbers here." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "افتح Chameleon AI مرة واحدة لعرض أرقام الطوارئ هنا."
           }
         },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Appel d’urgence"
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Chameleon AI once to show your emergency numbers here."
           }
         },
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "اتصال طوارئ"
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrez Chameleon AI une fois pour afficher vos numéros d’urgence ici."
           }
         }
       }
     },
-    "Open the camera, ready to record an incident.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Open the camera, ready to record an incident."
+    "Open the camera, ready to record a video." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يفتح الكاميرا جاهزة لتسجيل فيديو."
           }
         },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ouvre l’appareil photo, prêt à enregistrer un incident."
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open the camera, ready to record a video."
           }
         },
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "يفتح الكاميرا جاهزة لتسجيل حادث."
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvre l’appareil photo, prêt à filmer."
           }
         }
       }
     },
-    "Open the camera, ready to record a video.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Open the camera, ready to record a video."
+    "Open the camera, ready to record an incident." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يفتح الكاميرا جاهزة لتسجيل حادث."
           }
         },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ouvre l’appareil photo, prêt à filmer."
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open the camera, ready to record an incident."
           }
         },
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "يفتح الكاميرا جاهزة لتسجيل فيديو."
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvre l’appareil photo, prêt à enregistrer un incident."
           }
         }
       }
     },
-    "Open the camera, ready to take a photo.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Open the camera, ready to take a photo."
+    "Open the camera, ready to take a photo." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يفتح الكاميرا جاهزة لالتقاط صورة."
           }
         },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ouvre l’appareil photo, prêt à prendre une photo."
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open the camera, ready to take a photo."
           }
         },
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "يفتح الكاميرا جاهزة لالتقاط صورة."
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvre l’appareil photo, prêt à prendre une photo."
           }
         }
       }
     },
-    "Call your emergency numbers in one tap.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Call your emergency numbers in one tap."
+    "Record" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تسجيل"
           }
         },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Appelez vos numéros d’urgence en un geste."
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Record"
           }
         },
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "اتصل بأرقام الطوارئ بلمسة واحدة."
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistrer"
           }
         }
       }
     },
-    "Call your first emergency number.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Call your first emergency number."
+    "Record video" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تسجيل فيديو"
           }
         },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Appelez votre premier numéro d’urgence."
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Record video"
           }
         },
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "اتصل بأول رقم طوارئ لديك."
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filmer une vidéo"
           }
         }
       }
     },
-    "Open Chameleon AI once to show your emergency numbers here.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Open Chameleon AI once to show your emergency numbers here."
+    "Service" : {
+
+    },
+    "Source" : {
+
+    },
+    "Take photo" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "التقاط صورة"
           }
         },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ouvrez Chameleon AI une fois pour afficher vos numéros d’urgence ici."
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Take photo"
           }
         },
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "افتح Chameleon AI مرة واحدة لعرض أرقام الطوارئ هنا."
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prendre une photo"
           }
         }
       }
     }
   },
-  "version": "1.0"
+  "version" : "1.0"
 }

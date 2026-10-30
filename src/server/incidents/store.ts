@@ -84,6 +84,13 @@ export type AnalysisPatch = {
   completedAt?: string;
 };
 
+export type StoredPushToken = {
+  token: string;
+  userId: string;
+  platform: "ios" | "android";
+  language: AppLanguage;
+};
+
 export interface IncidentStore {
   getIncident(id: string): Promise<StoredIncident | null>;
   /** A person's incidents (not being deleted), newest first. */
@@ -193,6 +200,14 @@ export interface IncidentStore {
   /** Inserts an entry; false if its seq was taken meanwhile. */
   insertCustody(entry: CustodyEntry): Promise<boolean>;
   listCustody(incidentId: string): Promise<CustodyEntry[]>;
+
+  /** Saves a device token for this person (moving it if it was someone else's). */
+  savePushToken(token: StoredPushToken): Promise<void>;
+  /** Removes a token; with `userId`, only if it's theirs. */
+  deletePushToken(token: string, userId?: string): Promise<void>;
+  deletePushTokens(tokens: string[]): Promise<void>;
+  listPushTokens(userId: string): Promise<StoredPushToken[]>;
+  markPushSent(tokens: string[], at: string): Promise<void>;
 
   getKeyBackup(userId: string): Promise<KeyBackup | null>;
   saveKeyBackup(userId: string, backup: KeyBackup): Promise<void>;

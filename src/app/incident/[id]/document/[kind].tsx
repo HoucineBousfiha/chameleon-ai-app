@@ -5,7 +5,6 @@
 // guessed. "I've reviewed it" / "Confirm checklist" is what completes the
 // action. Export makes a PDF on this device and opens the share sheet only
 // when the person taps it. Nothing is sent or submitted for them.
-import { useAuth } from "@clerk/expo";
 import { router, useLocalSearchParams, useNavigation, usePreventRemove } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { useEffect, useRef, useState } from "react";
@@ -23,6 +22,7 @@ import { PrimaryButton } from "@/components/ui/primary-button";
 import { Pulse, Skeleton, SkeletonScreen, SkeletonText } from "@/components/ui/skeleton";
 import { LANGUAGES } from "@/i18n/languages";
 import { useLanguage } from "@/i18n";
+import { useGetToken } from "@/lib/auth/use-get-token";
 import { prepareDocument, saveDocument, useIncidentDocument } from "@/lib/guidance/api";
 import {
   CHECKLIST_GROUPS,
@@ -78,7 +78,7 @@ export default function DocumentScreen() {
   const { language, locale } = useLanguage();
   const { palette } = usePalette();
   const insets = useSafeAreaInsets();
-  const { getToken } = useAuth();
+  const getToken = useGetToken();
   const navigation = useNavigation();
   const { id, kind: kindParam } = useLocalSearchParams<{ id: string; kind: string }>();
   const kind = isDocumentKind(kindParam) ? kindParam : "statement";

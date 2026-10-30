@@ -1,3 +1,4 @@
+import { SymbolView } from "expo-symbols";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -15,6 +16,7 @@ import { OrganicBackground } from "@/components/splash/organic-background";
 import { Reveal } from "@/components/splash/reveal";
 import { AppText } from "@/components/ui/app-text";
 import { ChevronBackIcon } from "@/components/ui/icons";
+import { StepDots } from "@/components/ui/step-dots";
 import { useLanguage } from "@/i18n";
 import {
   trackOnboardingStarted,
@@ -134,8 +136,11 @@ export function OnboardingScaffold({
         }}
       >
         <Reveal slot={4}>
-          <StepDots step={step} />
+          <View className="mb-4">
+            <StepDots step={step} total={INTRO_STEPS} />
+          </View>
           {footer}
+          <DemoLink />
         </Reveal>
       </View>
     </View>
@@ -180,28 +185,30 @@ function TopBar({ paddingTop }: { paddingTop: number }) {
   );
 }
 
-function StepDots({ step }: { step: number }) {
+/** Opens "How it works", the illustrated walkthrough of the app. */
+function DemoLink() {
   const { t } = useTranslation();
+  const { palette } = usePalette();
 
   return (
-    <View
-      accessible
-      accessibilityLabel={t("onboarding.step", {
-        current: step,
-        total: INTRO_STEPS,
-      })}
-      className="mb-4 flex-row items-center justify-center gap-2"
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={t("onboarding.watchDemo")}
+      hitSlop={6}
+      onPress={() => router.push("/demo")}
+      className="mt-3 h-10 flex-row items-center justify-center gap-2 self-center active:opacity-60"
     >
-      {Array.from({ length: INTRO_STEPS }, (_, i) => (
-        <View
-          key={i}
-          className={`h-2 rounded-full ${
-            i + 1 === step
-              ? "w-6 bg-electric dark:bg-electric-dark"
-              : "w-2 bg-control dark:bg-control-dark"
-          }`}
-        />
-      ))}
-    </View>
+      <SymbolView
+        name={{ ios: "play.circle.fill", android: "play_circle" }}
+        size={18}
+        tintColor={palette.electric}
+      />
+      <AppText
+        weight="semibold"
+        className="text-[15px] text-electric dark:text-electric-dark"
+      >
+        {t("onboarding.watchDemo")}
+      </AppText>
+    </Pressable>
   );
 }

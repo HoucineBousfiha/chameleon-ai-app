@@ -1,0 +1,47 @@
+// Push notifications (PLAN.md Phase 10): sends one notification to the
+// person's devices, then checks the delivery receipts 15 minutes later and
+// deletes tokens Apple or Google rejected. Retries go step by step; a
+// person with no registered device costs one database read.
+
+import { drizzleStore } from "@/server/incidents/drizzle-store";
+import { inngest } from "@/server/inngest/client";
+import { pushRequested } from "@/server/inngest/push-events";
+import { expoTransport } from "@/server/push/expo";
+import { checkReceipts, notifyUser, type PushDeps } from "@/server/push/service";
+
+const deps = (): PushDeps => ({
+  store: drizzleStore,
+  transport: expoTransport,
+  now: () => new Date(),
+});
+
+export const sendPush = inngest.createFunction(
+  {
+    id: "push-notify",
+    name: "Push: notify a person's devices",
+    triggers: pushRequested,
+    retries: 3,
+  },
+  async ({ event, step }) => {
+    const { userId, kind, incidentId, documentKind, exceptToken } = event.data;
+    const result = await step.run("send", () =>
+      notifyUser(deps(), {
+        userId,
+        kind,
+        target: { incidentId, documentKind },
+        exceptToken,
+      }),
+    );
+    if (Object.keys(result.receipts).length === 0) {
+      return { sent: 0, removed: result.removed };
+    }
+    // Receipts are ready after a while (Expo recommends ~15 minutes).
+    await step.sleep("wait-for-receipts", "15m");
+    const rejected = await step.run("check-receipts", () =>
+      checkReceipts(deps(), result.receipts),
+    );
+    return { sent: result.sent, removed: result.removed + rejected };
+  },
+);
+
+export const pushFunctions = [sendPush];
