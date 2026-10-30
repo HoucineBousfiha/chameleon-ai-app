@@ -144,6 +144,19 @@ function RootLayout() {
               <Stack.Screen name="incident/[id]/index" />
               <Stack.Screen name="incident/[id]/evidence" />
               <Stack.Screen name="incident/[id]/report" />
+              {/* Next steps (Steps 6–7): the plan, one action, nearby help, a document. */}
+              <Stack.Screen name="incident/[id]/guidance" />
+              <Stack.Screen name="incident/[id]/action/[type]" />
+              <Stack.Screen name="incident/[id]/nearby" />
+              <Stack.Screen name="incident/[id]/document/[kind]" />
+              {/* Where it happened: the country whose procedures apply. */}
+              <Stack.Screen
+                name="incident/[id]/jurisdiction"
+                options={{
+                  presentation: "modal",
+                  contentStyle: { backgroundColor: palette.sheet },
+                }}
+              />
               {/* Share the report: export as PDF or send by email. */}
               <Stack.Screen
                 name="incident/[id]/share"

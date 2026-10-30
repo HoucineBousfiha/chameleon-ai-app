@@ -67,10 +67,15 @@ function StepMarker({ state }: { state: StepState }) {
 export function AnalyzingView({
   steps,
   note,
+  title,
+  subtitle,
 }: {
   steps: AnalysisStep[];
   /** Under the list, e.g. "You can leave this screen". */
   note?: string;
+  /** Defaults to the analysis wording (the guidance plan has its own). */
+  title?: string;
+  subtitle?: string;
 }) {
   const { t } = useTranslation();
   return (
@@ -80,10 +85,10 @@ export function AnalyzingView({
         accessibilityRole="header"
         className="text-center text-[28px] leading-[34px] text-ink dark:text-ink-dark"
       >
-        {t("report.analyzing.title")}
+        {title ?? t("report.analyzing.title")}
       </AppText>
       <AppText className="mt-2 text-center text-[16px] text-muted dark:text-muted-dark">
-        {t("report.analyzing.subtitle")}
+        {subtitle ?? t("report.analyzing.subtitle")}
       </AppText>
 
       <View className="my-6">
