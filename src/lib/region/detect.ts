@@ -50,6 +50,14 @@ const GPS_TIMEOUT_MS = 4000;
 const PENDING_RETRY_S = [4, 8, 15, 30, 60, 120];
 /** Countries whose numbers are kept for offline use (travel back and forth). */
 const MAX_CACHED_COUNTRIES = 8;
+/**
+ * The loading look never outlasts this: an emergency strip must always have
+ * a number to call, so after it the fallback shows (the asks go on).
+ */
+const LOOKUP_MAX_MS = 60_000;
+
+/** The country whose numbers are being fetched, and since when. */
+let lookup: { country: string; since: number } | null = null;
 
 type Stored = {
   /** The server's answer for `hintsKey`. */
@@ -71,6 +79,11 @@ export type EmergencyInfo = {
   strip: EmergencyEntry[];
   /** True when the person changed this country's numbers. */
   customized: boolean;
+  /**
+   * True while a country with no known numbers yet is being fetched: show
+   * skeletons. `entries` still holds the fallback, so a call always works.
+   */
+  loading: boolean;
 };
 
 function readStored(): Stored | null {
@@ -134,6 +147,8 @@ export function setManualCountry(country: string | null) {
   update();
   // A new country gets the full round of asks while it's researched.
   restartRetries();
+  // Loading at once, even if an earlier request is still out.
+  startLookup();
   void refreshRegion();
 }
 
@@ -141,7 +156,8 @@ export function setManualCountry(country: string | null) {
 export function detectedCountry(): string | null {
   const hints = { ...localHints(), manual: null };
   const stored = readStored();
-  if (stored?.region && stored.region.source !== "manual") return stored.region.country;
+  if (stored?.region && stored.region.source !== "manual")
+    return stored.region.country;
   return resolveRegion(hints)?.country ?? null;
 }
 
@@ -177,10 +193,10 @@ function compute(): EmergencyInfo {
       ? (stored.region ?? resolveRegion(hints))
       : resolveRegion(hints);
   const country = region?.country ?? null;
-  const numbers =
-    (country &&
-      (REVIEWED_EMERGENCY_NUMBERS[country] ?? stored?.numbers[country])) ||
-    FALLBACK_EMERGENCY_NUMBERS;
+  const known =
+    country &&
+    (REVIEWED_EMERGENCY_NUMBERS[country] ?? stored?.numbers[country]);
+  const numbers = known || FALLBACK_EMERGENCY_NUMBERS;
   // The person's own list wins. It's never empty (the last number can't be
   // deleted); if storage held an empty one anyway, the defaults show.
   const own = customEntries(country);
@@ -192,6 +208,12 @@ function compute(): EmergencyInfo {
     entries,
     strip: entries.slice(0, STRIP_SIZE),
     customized: custom !== null,
+    loading:
+      !known &&
+      !custom &&
+      lookup !== null &&
+      lookup.country === country &&
+      Date.now() - lookup.since < LOOKUP_MAX_MS,
   };
 }
 
@@ -285,6 +307,7 @@ export async function refreshRegion() {
     return;
   }
   inFlight = true;
+  startLookup();
   try {
     // A country picked by hand wins over GPS: don't wait on the geocoder.
     if (!manualCountry()) await refreshGpsCountry();
@@ -336,7 +359,25 @@ export async function refreshRegion() {
     const again = askAgain;
     askAgain = false;
     if (again) void refreshRegion();
+    // Nothing more on its way (answered, offline, or out of retries).
+    else if (!retryTimer) endLookup();
   }
+}
+
+/** The current country's numbers are being fetched (no-op if known). */
+function startLookup() {
+  const { country } = snapshot;
+  if (!country || lookup?.country === country) return;
+  lookup = { country, since: Date.now() };
+  // Ends the loading look at the latest after LOOKUP_MAX_MS.
+  setTimeout(update, LOOKUP_MAX_MS);
+  update();
+}
+
+function endLookup() {
+  if (!lookup) return;
+  lookup = null;
+  update();
 }
 
 function isDue() {
@@ -360,6 +401,7 @@ export function startRegionDetection() {
     if (state !== "active") {
       if (retryTimer) clearTimeout(retryTimer);
       retryTimer = null;
+      endLookup();
       return;
     }
     // The time zone may have changed while away (travel): show the right

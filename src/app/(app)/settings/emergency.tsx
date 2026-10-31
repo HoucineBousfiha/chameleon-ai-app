@@ -8,6 +8,7 @@ import { ScreenHeader } from "@/components/navigation/screen-header";
 import { SettingsRow } from "@/components/settings/settings-row";
 import { SettingsSection } from "@/components/settings/settings-section";
 import { AppText } from "@/components/ui/app-text";
+import { Skeleton, SkeletonScreen } from "@/components/ui/skeleton";
 import { SortableList } from "@/components/ui/sortable-list";
 import { useLanguage } from "@/i18n";
 import { MAX_ENTRIES, STRIP_SIZE, type EmergencyEntry } from "@/lib/emergency";
@@ -28,7 +29,7 @@ export default function EmergencyNumbersScreen() {
   const { t } = useTranslation();
   const { language } = useLanguage();
   const { palette } = usePalette();
-  const { country, entries, customized } = useEmergencyInfo();
+  const { country, entries, customized, loading } = useEmergencyInfo();
 
   const place = country
     ? `${flagOf(country)} ${countryName(country, language)}`
@@ -103,57 +104,69 @@ export default function EmergencyNumbersScreen() {
             : t("emergencyNumbers.introUnknown", { count: STRIP_SIZE })}
         </AppText>
 
-        <SortableList
-          items={entries}
-          rowHeight={ROW_HEIGHT}
-          gap={ROW_GAP}
-          rowClassName="overflow-hidden rounded-[18px] border border-line bg-sheet dark:border-line-dark dark:bg-sheet-dark"
-          onReorder={(ids) => reorderEntries(country, entries, ids)}
-          renderHandle={() => (
-            <View
-              className="h-full justify-center pe-4 ps-2"
-              accessibilityElementsHidden
-              importantForAccessibility="no-hide-descendants"
+        {loading ? (
+          <EmergencyNumbersSkeleton />
+        ) : (
+          <>
+            <SortableList
+              items={entries}
+              rowHeight={ROW_HEIGHT}
+              gap={ROW_GAP}
+              rowClassName="overflow-hidden rounded-[18px] border border-line bg-sheet dark:border-line-dark dark:bg-sheet-dark"
+              onReorder={(ids) => reorderEntries(country, entries, ids)}
+              renderHandle={() => (
+                <View
+                  className="h-full justify-center pe-4 ps-2"
+                  accessibilityElementsHidden
+                  importantForAccessibility="no-hide-descendants"
+                >
+                  <SymbolView
+                    name={{
+                      ios: "line.3.horizontal",
+                      android: "drag_indicator",
+                    }}
+                    size={20}
+                    tintColor={palette.muted}
+                  />
+                </View>
+              )}
+              renderRow={(entry, index) => (
+                <EntryRow
+                  entry={entry}
+                  onBar={index < STRIP_SIZE}
+                  first={index === 0}
+                  last={index === entries.length - 1}
+                  onPress={() => edit(entry)}
+                  onMove={(by) => move(entry, by)}
+                />
+              )}
+            />
+
+            <Pressable
+              accessibilityRole="button"
+              onPress={add}
+              className="mb-7 mt-3 h-[54px] flex-row items-center justify-center gap-2 rounded-[18px] border border-dashed border-line active:bg-select dark:border-line-dark dark:active:bg-select-dark"
             >
               <SymbolView
-                name={{ ios: "line.3.horizontal", android: "drag_indicator" }}
+                name={{ ios: "plus.circle.fill", android: "add_circle" }}
                 size={20}
-                tintColor={palette.muted}
+                tintColor={palette.electric}
               />
-            </View>
-          )}
-          renderRow={(entry, index) => (
-            <EntryRow
-              entry={entry}
-              onBar={index < STRIP_SIZE}
-              first={index === 0}
-              last={index === entries.length - 1}
-              onPress={() => edit(entry)}
-              onMove={(by) => move(entry, by)}
-            />
-          )}
-        />
-
-        <Pressable
-          accessibilityRole="button"
-          onPress={add}
-          className="mb-7 mt-3 h-[54px] flex-row items-center justify-center gap-2 rounded-[18px] border border-dashed border-line active:bg-select dark:border-line-dark dark:active:bg-select-dark"
-        >
-          <SymbolView
-            name={{ ios: "plus.circle.fill", android: "add_circle" }}
-            size={20}
-            tintColor={palette.electric}
-          />
-          <AppText
-            weight="semibold"
-            className="text-[16px] text-electric dark:text-electric-dark"
-          >
-            {t("emergencyNumbers.add")}
-          </AppText>
-        </Pressable>
+              <AppText
+                weight="semibold"
+                className="text-[16px] text-electric dark:text-electric-dark"
+              >
+                {t("emergencyNumbers.add")}
+              </AppText>
+            </Pressable>
+          </>
+        )}
 
         {/* A default number that's wrong for this country. */}
-        <ReportLink target="emergency_numbers" refs={{ country: country ?? undefined }} />
+        <ReportLink
+          target="emergency_numbers"
+          refs={{ country: country ?? undefined }}
+        />
 
         {customized ? (
           <SettingsSection footer={t("emergencyNumbers.restoreFooter")}>
@@ -167,6 +180,35 @@ export default function EmergencyNumbersScreen() {
         ) : null}
       </ScrollView>
     </View>
+  );
+}
+
+/**
+ * The list while a new country's numbers are fetched: rows the size of
+ * EntryRow (icon, title, number), then the Add button's place.
+ */
+function EmergencyNumbersSkeleton() {
+  return (
+    <SkeletonScreen>
+      <View style={{ gap: ROW_GAP }}>
+        {Array.from({ length: STRIP_SIZE }, (_, i) => (
+          <View
+            key={i}
+            style={{ height: ROW_HEIGHT }}
+            className="flex-row items-center rounded-[18px] border border-line bg-sheet ps-4 dark:border-line-dark dark:bg-sheet-dark"
+          >
+            <Skeleton width={36} height={36} radius={10} />
+            <View className="ms-3 flex-1 gap-2 pe-4">
+              <Skeleton width="45%" height={14} radius={7} />
+              <Skeleton width={56} height={13} radius={6} />
+            </View>
+          </View>
+        ))}
+      </View>
+      <View className="mb-7 mt-3">
+        <Skeleton height={54} radius={18} />
+      </View>
+    </SkeletonScreen>
   );
 }
 
