@@ -16,7 +16,6 @@ import type { EvidenceKind, IncidentType } from "@/lib/incidents/model";
 import type {
   ActionProgress,
   ActionType,
-  Claim,
   DocumentContent,
   DocumentKind,
   DocumentStatus,
@@ -27,7 +26,6 @@ import type {
   PlanFailure,
   PlanStage,
   PlanStatus,
-  SourceRecord,
 } from "@/lib/guidance/model";
 import type { RegionSource } from "@/lib/region/resolve";
 import type { CustodyDetail, ServerAction } from "@/lib/custody/model";
@@ -398,23 +396,6 @@ export const guidanceProgress = pgTable(
   },
   (table) => [primaryKey({ columns: [table.incidentId, table.actionType] })],
 );
-
-/**
- * Researched and checked official information, per country, topic,
- * incident category and language. Holds nothing about any person: shared
- * by every incident with the same key, refreshed after 30 days.
- */
-export const guidanceSources = pgTable("guidance_sources", {
-  /** `<country>:<topic>:<category>:<language>`. */
-  key: text("key").primaryKey(),
-  status: text("status", { enum: ["ready", "failed"] }).notNull(),
-  sources: jsonb("sources").$type<SourceRecord[]>().notNull().default([]),
-  claims: jsonb("claims").$type<Claim[]>().notNull().default([]),
-  model: text("model"),
-  researchedAt: timestamp("researched_at", { withTimezone: true }),
-  attemptedAt: timestamp("attempted_at", { withTimezone: true }).notNull(),
-  ...timestamps,
-});
 
 /**
  * Documents prepared in the guided actions (Step 7): one per incident and

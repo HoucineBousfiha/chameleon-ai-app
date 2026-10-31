@@ -60,13 +60,13 @@ describe("official PDFs", () => {
       statement: "Declare the accident to your insurer within 5 working days.",
       quote: "declarer le sinistre a son assureur dans un delai de 5 jours ouvrables",
     };
-    assert.equal(claimStatus(found, page, true), "verified");
+    assert.equal(claimStatus(found, page, true).status, "verified");
     const missing = {
       statement: "File a police report within 3 days.",
       quote: "deposer une plainte dans un delai de 3 jours",
     };
-    assert.equal(claimStatus(missing, page, true), "requires_confirmation");
+    assert.equal(claimStatus(missing, page, true).status, "requires_confirmation");
     // The same miss on a web page means the page doesn't say it.
-    assert.equal(claimStatus(missing, { ...page, pdf: false }, true), "could_not_verify");
+    assert.equal(claimStatus(missing, { ...page, pdf: false }, true).status, "could_not_verify");
   });
 });

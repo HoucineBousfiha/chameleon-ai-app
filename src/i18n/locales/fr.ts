@@ -675,6 +675,13 @@ export const fr: Translation = {
       could_not_verify: "Non vérifiable",
       source_unavailable: "Source indisponible",
     },
+    claimNotes: {
+      pdf: "Ce document n’a pas pu être lu de façon fiable. Vérifiez-le sur la page officielle.",
+      conflict: "Les sources ne concordent pas sur ce point. Confirmez auprès de l’autorité.",
+      proposed: "Il semble s’agir d’un projet de règle, pas encore en vigueur.",
+      outdated: "Cette règle a peut-être été remplacée. Vérifiez qu’elle s’applique toujours.",
+      unclear: "Nous n’avons pas pu savoir si c’est toujours en vigueur.",
+    },
     action: {
       why: "Pourquoi c’est important",
       how: "Comment faire",
@@ -683,6 +690,7 @@ export const fr: Translation = {
       sources: "Ce que disent les sources officielles",
       sourcesNote: "Chaque ligne a été vérifiée sur la page dont elle provient.",
       quote: "La page indique",
+      callContact: "Appeler le {{number}}",
       openSource: "Ouvrir la page source",
       checked: "Vérifié le {{date}}",
       dependsOn: "À faire avant : {{actions}}",

@@ -659,6 +659,13 @@ export const ary: Translation = {
       could_not_verify: "ما قدرناش نتأكدو",
       source_unavailable: "المصدر ما متاحش",
     },
+    claimNotes: {
+      pdf: "ما قدرناش نقراو هاد الوثيقة مزيان. شوفها فالصفحة الرسمية.",
+      conflict: "المصادر ما متافقينش على هادي. تأكد عند الجهة المسؤولة.",
+      proposed: "باينة بحال قاعدة مقترحة، مازال ما دخلاتش للتطبيق.",
+      outdated: "يمكن هاد القاعدة تبدّلات. تأكد واش مازال خدامة.",
+      unclear: "ما قدرناش نعرفو واش هادشي مازال خدام بيه.",
+    },
     action: {
       why: "علاش مهمة",
       how: "كيفاش تديرها",
@@ -667,6 +674,7 @@ export const ary: Translation = {
       sources: "شنو كيقولو المصادر الرسمية",
       sourcesNote: "كل سطر تأكدنا منو فالصفحة اللي جا منها.",
       quote: "الصفحة كتقول",
+      callContact: "عيّط لـ {{number}}",
       openSource: "حلّ صفحة المصدر",
       checked: "تأكدنا منو نهار {{date}}",
       dependsOn: "دير لول: {{actions}}",

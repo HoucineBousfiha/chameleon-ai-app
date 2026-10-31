@@ -5,7 +5,6 @@ import type {
   PlanStatus,
 } from "@/lib/guidance/model";
 import type {
-  CachedResearch,
   GuidanceStore,
   StoredDocument,
   StoredPlan,
@@ -27,7 +26,6 @@ export type MemoryGuidanceStore = GuidanceStore & {
   >;
   plans: Map<string, StoredPlan & { incidentId: string }>;
   progress: Map<string, ActionProgress>;
-  research: Map<string, CachedResearch>;
   documents: Map<string, StoredDocument>;
 };
 
@@ -38,7 +36,6 @@ export function memoryGuidanceStore(): MemoryGuidanceStore {
   const states: MemoryGuidanceStore["states"] = new Map();
   const plans: MemoryGuidanceStore["plans"] = new Map();
   const progress: MemoryGuidanceStore["progress"] = new Map();
-  const research: MemoryGuidanceStore["research"] = new Map();
   const documents: MemoryGuidanceStore["documents"] = new Map();
   const state = (id: string) =>
     states.get(id) ?? {
@@ -53,7 +50,6 @@ export function memoryGuidanceStore(): MemoryGuidanceStore {
     states,
     plans,
     progress,
-    research,
     documents,
 
     async planState(incidentId) {
@@ -128,13 +124,6 @@ export function memoryGuidanceStore(): MemoryGuidanceStore {
     },
     async removeProgress(incidentId, actionType) {
       progress.delete(`${incidentId}:${actionType}`);
-    },
-    async getResearch(key) {
-      const entry = research.get(key);
-      return entry ? clone(entry) : null;
-    },
-    async saveResearch(entry) {
-      research.set(entry.key, clone(entry));
     },
     async listDocuments(incidentId) {
       return [...documents.entries()]

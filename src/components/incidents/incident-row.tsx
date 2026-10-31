@@ -5,6 +5,7 @@ import { Pressable, View } from "react-native";
 
 import { AppText } from "@/components/ui/app-text";
 import { Skeleton } from "@/components/ui/skeleton";
+import { StatusChange } from "@/components/ui/status-change";
 import { ChevronForwardIcon } from "@/components/ui/icons";
 import { useLanguage } from "@/i18n";
 import {
@@ -83,6 +84,7 @@ export function IncidentRow({
         </AppText>
       </View>
 
+      <StatusChange value={state ?? null}>
       <View
         className={`rounded-full px-2.5 py-1 ${
           state === "ready"
@@ -103,6 +105,7 @@ export function IncidentRow({
           {status}
         </AppText>
       </View>
+      </StatusChange>
       <ChevronForwardIcon size={16} color={palette.muted} rtl={rtl} />
     </Pressable>
   );

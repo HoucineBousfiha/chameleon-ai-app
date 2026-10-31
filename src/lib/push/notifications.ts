@@ -281,3 +281,15 @@ export function handleNotificationTaps(): () => void {
   const subscription = N.addNotificationResponseReceivedListener(openFrom);
   return () => subscription.remove();
 }
+
+/**
+ * A notification arrived while the app is open (report or plan ready…):
+ * screens showing that data refresh at once instead of at their next poll.
+ * Returns a cleanup.
+ */
+export function onPushReceived(listener: () => void): () => void {
+  const N = load();
+  if (!N) return () => {};
+  const subscription = N.addNotificationReceivedListener(() => listener());
+  return () => subscription.remove();
+}

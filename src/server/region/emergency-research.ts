@@ -144,6 +144,9 @@ export async function searchEmergencyNumbers(
           Authorization: `Bearer ${apiKey}`,
           "Content-Type": "application/json",
         },
+        // Expo's dev fetch shim gives up after 30 s without a response
+        // unless told otherwise (see waitFor in gemini.ts).
+        ...({ connectTimeout: TIMEOUT_MS } as RequestInit),
         signal: AbortSignal.timeout(TIMEOUT_MS),
         body: JSON.stringify({
           model,

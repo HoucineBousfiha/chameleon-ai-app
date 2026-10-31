@@ -78,6 +78,13 @@
       "when": 1793344504214,
       "tag": "0010_rate_limits",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1793418065819,
+      "tag": "0011_drop_guidance_sources",
+      "breakpoints": true
     }
   ]
 }

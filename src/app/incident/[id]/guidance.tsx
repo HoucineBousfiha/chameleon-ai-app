@@ -43,6 +43,7 @@ import { useReadyNotice } from "@/lib/push/use-ready-notice";
 import { useIncidentAnalysis } from "@/lib/reports/api";
 import { offerNotifications, registerForPush } from "@/lib/push/notifications";
 import { showToast } from "@/lib/toast";
+import { StatusChange } from "@/components/ui/status-change";
 import { usePalette } from "@/theme/use-palette";
 
 function Banner({
@@ -145,6 +146,20 @@ export default function GuidanceScreen() {
   const failed = !!view && (view.status === "failed" || view.stalled);
   const plan = view?.plan ?? null;
 
+  // What the screen shows, for its transition (null: still loading).
+  const phase: string | null =
+    state.kind === "loading"
+      ? null
+      : state.kind !== "loaded"
+        ? state.kind
+        : plan
+          ? `plan:${plan.version}`
+          : view?.reportVersion === null
+            ? "no-report"
+            : running || requesting || view?.status === null
+              ? "preparing"
+              : "failed";
+
   let body: ReactNode = null;
   if (state.kind === "loading") {
     body = <GuidanceSkeleton />;
@@ -238,6 +253,10 @@ export default function GuidanceScreen() {
     // Everything else (where it applies, sources, limits) is in "About this plan".
     body = (
       <ReportLanguageProvider value={plan.language}>
+        <StatusChange
+          value={running ? "running" : failed ? "failed" : reportChanged ? "report-changed" : "none"}
+          radius={16}
+        >
         {running ? (
           <StatusPanel
             icon={{ ios: "sparkles", android: "auto_awesome" }}
@@ -260,14 +279,21 @@ export default function GuidanceScreen() {
             action={{ label: t("guidance.refresh.button"), onPress: () => void start(), busy: requesting }}
           />
         ) : null}
+        </StatusChange>
 
         {/* The country decides the procedures: asked for here when unknown. */}
         {!plan.jurisdiction.country ? <JurisdictionRow view={view} onChange={changeCountry} /> : null}
 
         {counts.total > 0 ? (
-          <StepProgress done={counts.done} total={counts.total} />
+          <StatusChange value={`${counts.done}/${counts.total}`} radius={8}>
+            <StepProgress done={counts.done} total={counts.total} />
+          </StatusChange>
         ) : null}
 
+        <StatusChange
+          value={next ? `${next.type}:${statuses.get(next.type) ?? "not_started"}` : "all-done"}
+          radius={20}
+        >
         {next ? (
           <NextActionCard
             action={next}
@@ -285,6 +311,7 @@ export default function GuidanceScreen() {
             </AppText>
           </View>
         )}
+        </StatusChange>
 
         {openQuestions > 0 ? (
           <LinkCard
@@ -341,7 +368,12 @@ export default function GuidanceScreen() {
       >
         {/* Outside the evidence lock: help never waits for Face ID. */}
         {safety ? <SafetyBlock safety={safety} /> : null}
-        <EvidenceGate incidentId={id}>{body}</EvidenceGate>
+        <EvidenceGate incidentId={id}>
+          {/* Preparing → plan, or a refreshed plan: a moment shaped like it. */}
+          <StatusChange value={phase} placeholder={<GuidanceSkeleton />} radius={16}>
+            {body}
+          </StatusChange>
+        </EvidenceGate>
         {plan ? (
           <ReportLink target="ai_plan" refs={{ incidentId: id, version: String(plan.version) }} />
         ) : null}

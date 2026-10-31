@@ -18,6 +18,8 @@ import { BrandLockup } from "@/components/brand/brand-lockup";
 import { EmergencyStrip } from "@/components/emergency/emergency-strip";
 import { RecordButton } from "@/components/home/record-button";
 import { IncidentRow } from "@/components/incidents/incident-row";
+import { incidentState } from "@/lib/incidents/filter";
+import { useIncidentStatuses, useWaitingIds } from "@/lib/incidents/statuses";
 import { OrganicBackground } from "@/components/splash/organic-background";
 import { Reveal } from "@/components/splash/reveal";
 import { AppText } from "@/components/ui/app-text";
@@ -108,6 +110,9 @@ export default function HomeScreen() {
 /** The latest incidents, to pick one up again, and the way to all of them. */
 function RecentIncidents({ incidents }: { incidents: IncidentSummary[] }) {
   const { t } = useTranslation();
+  // The same live statuses as the Incidents tab (one shared store).
+  const server = useIncidentStatuses();
+  const waiting = useWaitingIds();
 
   return (
     <View className="mt-4">
@@ -134,7 +139,11 @@ function RecentIncidents({ incidents }: { incidents: IncidentSummary[] }) {
       </View>
       <View style={{ gap: ROW_GAP }}>
         {incidents.map((incident) => (
-          <IncidentRow key={incident.id} incident={incident} />
+          <IncidentRow
+            key={incident.id}
+            incident={incident}
+            state={incidentState(incident, server, waiting)}
+          />
         ))}
       </View>
     </View>

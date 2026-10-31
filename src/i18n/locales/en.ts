@@ -668,6 +668,13 @@ export const en = {
       could_not_verify: "Could not verify",
       source_unavailable: "Source unavailable",
     },
+    claimNotes: {
+      pdf: "This document couldn’t be read reliably. Check it on the official page.",
+      conflict: "Sources disagree on this. Confirm with the authority.",
+      proposed: "This looks like a proposed rule, not yet in force.",
+      outdated: "This rule may have been replaced. Check that it still applies.",
+      unclear: "We couldn’t tell whether this is still in force.",
+    },
     action: {
       why: "Why it matters",
       how: "How to do it",
@@ -676,6 +683,7 @@ export const en = {
       sources: "What official sources say",
       sourcesNote: "Each line was checked against the page it comes from.",
       quote: "The page says",
+      callContact: "Call {{number}}",
       openSource: "Open source page",
       checked: "Checked {{date}}",
       dependsOn: "Do first: {{actions}}",

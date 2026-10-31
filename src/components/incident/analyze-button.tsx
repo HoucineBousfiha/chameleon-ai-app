@@ -1,12 +1,13 @@
 import { useAuth } from "@clerk/expo";
 import { router } from "expo-router";
 import { SymbolView } from "expo-symbols";
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, type ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable } from "react-native";
 
 import { AppText } from "@/components/ui/app-text";
 import { ChevronForwardIcon } from "@/components/ui/icons";
+import { StatusChange } from "@/components/ui/status-change";
 import { useLanguage } from "@/i18n";
 import {
   setPendingAnalysis,
@@ -80,10 +81,18 @@ export function AnalyzeButton({ incident }: { incident: IncidentDetail }) {
     start();
   };
 
+  // Analyze → waiting → View report: each switch eases in (StatusChange).
+  const phase = pending ? `pending:${pending.reason}` : requested ? "requested" : "analyze";
+  const wrap = (button: ReactElement) => (
+    <StatusChange value={phase} radius={27}>
+      {button}
+    </StatusChange>
+  );
+
   // Queued: waiting for a connection or for Wi-Fi; opens the report
   // screen, which says so and lets the person send now or cancel.
   if (pending) {
-    return (
+    return wrap(
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={
@@ -109,7 +118,7 @@ export function AnalyzeButton({ incident }: { incident: IncidentDetail }) {
   }
 
   if (requested) {
-    return (
+    return wrap(
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={t("analysis.viewReport")}
@@ -132,7 +141,7 @@ export function AnalyzeButton({ incident }: { incident: IncidentDetail }) {
     );
   }
 
-  return (
+  return wrap(
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={t("analysis.analyze")}

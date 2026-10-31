@@ -4,7 +4,6 @@ import { db } from "@/server/db/client";
 import {
   guidancePlans,
   guidanceProgress,
-  guidanceSources,
   incidentDocuments,
   incidents,
   type GuidancePlanRow,
@@ -271,42 +270,6 @@ export const drizzleGuidanceStore: GuidanceStore = {
           eq(guidanceProgress.actionType, actionType),
         ),
       );
-  },
-
-  async getResearch(key) {
-    const [row] = await db()
-      .select()
-      .from(guidanceSources)
-      .where(eq(guidanceSources.key, key));
-    if (!row) return null;
-    return {
-      key: row.key,
-      status: row.status,
-      sources: row.sources,
-      claims: row.claims,
-      model: row.model,
-      researchedAt: row.researchedAt?.toISOString() ?? null,
-      attemptedAt: row.attemptedAt.toISOString(),
-    };
-  },
-
-  async saveResearch(entry) {
-    const values = {
-      key: entry.key,
-      status: entry.status,
-      sources: entry.sources,
-      claims: entry.claims,
-      model: entry.model,
-      researchedAt: entry.researchedAt ? date(entry.researchedAt) : null,
-      attemptedAt: date(entry.attemptedAt),
-    };
-    await db()
-      .insert(guidanceSources)
-      .values(values)
-      .onConflictDoUpdate({
-        target: guidanceSources.key,
-        set: { ...values, updatedAt: new Date() },
-      });
   },
 
   async listDocuments(incidentId) {

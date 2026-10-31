@@ -8,7 +8,7 @@
 >
 > **No demo content. A screen, row or button ships only when its frontend and backend both work. No placeholder data, previews, fake states or "coming soon" entries: a feature that depends on something unbuilt waits for that dependency.
 
-**Stack:** Expo SDK 58 (RN 0.88, React 19.3, Expo Router) · npm · Clerk · Neon (Postgres) · Sentry · Inngest · ImageKit · Gemini (paid tier) · OpenAI (web search: emergency numbers + official sources for guidance) · OpenStreetMap / Google Places (nearby help) · RevenueCat (Test Store) · Resend · CodeRabbit
+**Stack:** Expo SDK 58 (RN 0.88, React 19.3, Expo Router) · npm · Clerk · Neon (Postgres) · Sentry · Inngest · ImageKit · Gemini (paid tier) · OpenAI (web search: emergency numbers) · Gemini Google Search grounding (live official sources for guidance) · OpenStreetMap / Google Places (nearby help) · RevenueCat (Test Store) · Resend · CodeRabbit
 
 **Where we are (2026-10-31):** Phases 0–10, 13 and 14 (with 14b in-app reporting and 14c professional touches) are built and merged into `main`. Latest: simpler Next steps (one next step, one checklist, questions and "About this plan" on their own screens, one main button per step), "Update report" only when something changed, a sticky report bar (What to do next + update strip), bottom bars and the field being typed in kept above the keyboard, and the new animated "How it works" explainer. Notifications are confirmed on iPhone. Database migrations up to `0010`, applied to the dev database. A new iOS/Android build is needed for the rating prompt (`expo-store-review`). Not started: monetization (Phase 11–12, last by decision), Siri shortcut, Locked Camera Capture, Universal Links (need a real domain). Most features are 🔎: built and tested in code, waiting for a check on a device (iPhone and Android).
 
@@ -39,7 +39,7 @@
 ### Phase 2 — Database (Neon)
 - [x] Drizzle ORM + Neon serverless driver setup, migrations in repo (`drizzle/`, `npm run db:generate` / `db:migrate` / `db:studio`)
 - [ ] Schema: `users`, `emergency_numbers`, `install_regions` ✅ (applied to Neon) · 🔎 `incidents`, `evidence_items`, `analyses`, `reports` (`0002`), `report_emails` (`0003`), guidance tables (`0004`), encrypted evidence (`0005`) — all applied to the dev database; follow-up questions live in the report, answers beside it (`reports.answers`), so no `follow_up_questions` table
-- [ ] Schema: `usage_periods`, `entitlements`, `evidence_access_log` · ✅ `push_tokens` (`0007`, applied to the dev database). (`procedures` is replaced by `guidance_sources`: official information researched and checked per country, Phase 9b)
+- [ ] Schema: `usage_periods`, `entitlements`, `evidence_access_log` · ✅ `push_tokens` (`0007`, applied to the dev database). (no `procedures` or legal-source tables: official information is researched live for every plan, Phase 9b; `guidance_sources` dropped in `0011`)
 - [x] Run migrations on Neon (`0000` users, `0001` emergency numbers + install regions); run `npm run db:migrate` on any new database/branch
 - [ ] ~~Seed script for KB procedures~~ — dropped: guidance uses official sources checked against their pages (Phase 9b), never seeded or unverified content
 
@@ -165,7 +165,7 @@
 > Branch `guidance-and-guided-actions`, merged into `main`. Report → "What to do next" → plan. Migration `drizzle/0004_guidance_and_documents.sql` (applied to the dev database). Walked through on the iOS simulator (Darija, light + dark): safety check, plan, questions → refreshed plan, evidence checklist, factual statement (edit, regenerate with added details, review, PDF), nearby police (typed place + near me) with Apple Maps directions, country picker.
 - [ ] 🔎 Safety first, on the device, no AI: rules read the report in EN/FR/MSA/Darija (injury, weapon, fire, threat, assault; negations ignored) → calm "is anyone hurt?" check or urgent emergency numbers, outside the evidence lock. The AI can add a signal, never remove one
 - [ ] 🔎 Jurisdiction = the incident's frozen region (never the language or current position); flagged when only a guess; unknown → no procedures and a "Where did it happen?" country picker; a confirmed country is remembered. No Morocco fallback
-- [ ] 🔎 Official sources: generic question per topic and country (no personal data) → OpenAI web search (strict schema) → each claim checked in code: exact passage on the page, official domain of that country (Morocco list + government patterns), numbers present in the passage. Statuses: verified / general / requires confirmation (PDF, conflicting deadlines) / could not verify (folded away) / source unavailable. Pages never reach the AI. Cached 30 days per country, topic, category and language
+- [ ] 🔎 Official sources, live for every plan (no RAG, no knowledge base, no cache): per topic, Gemini with its built-in Google Search + URL context tools (`GEMINI_RESEARCH_MODEL`, default the guidance model) gets a case brief (jurisdiction incl. city, category, date, summary, the person's answers; never recordings or current position; queries must carry no names or numbers) and searches in the jurisdiction's own languages. A round without real search queries (grounding metadata) is thrown away; claims citing a site the search didn't return or read are dropped. Each claim checked in code: exact passage on the page, numbers and phone numbers in the passage, official site by generic rules only (government domain patterns, or a public body identified by the search on the country's own domain; no per-country list), law or procedure in force (proposed / outdated / unclear / disputed → requires confirmation, with a note). Nothing official verified → one more round with what went wrong (links and our findings only, never page text); two rounds at most. A missing state or province becomes one question. Verified official numbers get a Call button. Only the plan keeps its claims (statement, passage, link); fetched pages and search results are discarded. Statuses: verified / general / requires confirmation / could not verify (folded away) / source unavailable. `drizzle/0011` drops the old `guidance_sources` cache (not applied yet)
 - [ ] 🔎 Plan: one text-only Gemini call from the report; fixed action catalog (12 types), priorities, dependencies (cycles removed), alternatives, questions; no digits, links or phone numbers in the AI's own words; Inngest job (idempotent per version, one at a time, stall → retry), previous plan kept on failure
 - [ ] 🔎 Progress per action type with history (survives refreshed plans): done only by a reviewed document, answered questions, or the person's word ("I've done this", labelled as not checked). Answers carry over to the next plan (ids scoped per plan version, so they never prefill a different question) and feed the documents, so nothing is asked twice
 - [ ] 🔎 Nearby help: OpenStreetMap (Overpass → Nominatim fallback) or Google Places when `GOOGLE_PLACES_API_KEY` is set; categories limited per action; point rounded to ~100 m, not stored or logged; near me (asked on tap only) / near the incident (on-device location) / somewhere else (geocoded, incident's country first). Straight-line distance only, provider hours never turned into "open now", validated E.164 phones only; Directions/Details open Apple or Google Maps; Call opens the dialer
@@ -292,7 +292,7 @@
 - Delete incident / account → cascading hard delete.
 
 ### Out of scope (v1)
-Ongoing chat per incident (v2-ready data model), web app, public share links, data auto-expiry, staging env, E2E suite, lawyer marketplace, authority integrations (nothing is ever submitted for the person). Guidance works in other countries where official sources are found, but only Morocco has a reviewed list of official sites.
+Ongoing chat per incident (v2-ready data model), web app, public share links, data auto-expiry, staging env, E2E suite, lawyer marketplace, authority integrations (nothing is ever submitted for the person). Guidance researches official sources live for any country; where few are online, the plan says so instead of guessing.
 
 ### Core flows
 1. **First launch:** language → intro + disclaimer → Home. No sign-in wall.
@@ -311,7 +311,6 @@ Ongoing chat per incident (v2-ready data model), web app, public share links, da
 - `report_emails` (built): reports emailed per person (daily limit; recipient domain only)
 - `guidance_plans` (built): incident_id + version, report_version, language, jurisdiction, status, content JSON (actions, questions, claims, sources), answers, models, tokens
 - `guidance_progress` (built): incident_id + action_type, status, marked_by (app / person), history
-- `guidance_sources` (built): country + topic + category + language → checked claims and sources (no personal data), 30-day cache
 - `incident_documents` (built): incident_id + kind, status, generation, content JSON (blocks with their basis, missing fields, checklist items), reviewed_at
 - `evidence_key_grants` (built): data keys released for one analysis run, sealed with `EVIDENCE_GRANT_KEY`, expire after 2 h, deleted when the run ends
 - `key_backups` (built): user_id → keyring sealed with the person's passphrase (opaque to the server)
@@ -368,7 +367,7 @@ Ongoing chat per incident (v2-ready data model), web app, public share links, da
 12. **Official sources:** many Moroccan official documents are PDFs, which can't be checked yet (shown as "requires confirmation"); public OpenStreetMap servers are often busy (set `OVERPASS_URL` or Google Places in production).
 
 ## Setup needed from you
-- [x] OpenAI: `OPENAI_API_KEY` (emergency-numbers research and official sources for guidance)
+- [x] OpenAI: `OPENAI_API_KEY` (emergency-numbers research). Official sources for guidance use Gemini Google Search grounding (`GEMINI_API_KEY`; billed per search query on Gemini 3+)
 - [x] Gemini: `GEMINI_API_KEY` set and billing enabled (analyses run)
 - [x] Evidence encryption: `EVIDENCE_GRANT_KEY` (32 random bytes, base64; command in `.env.example`) set in the local `.env`. Each production server needs its own
 - [ ] Optional: `GOOGLE_PLACES_API_KEY` for nearby help (OpenStreetMap is used without it); `OVERPASS_URL` / `NOMINATIM_URL` for a paid or self-hosted OpenStreetMap instance in production

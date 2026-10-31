@@ -6,6 +6,7 @@ import { Pressable, View } from "react-native";
 import { AppText } from "@/components/ui/app-text";
 import { PageSection } from "@/components/ui/page-section";
 import { Pulse, Skeleton, SkeletonScreen, SkeletonText } from "@/components/ui/skeleton";
+import { StatusChange } from "@/components/ui/status-change";
 import type { IncidentDetail } from "@/lib/incidents/repository";
 import { useIncidentAnalysis } from "@/lib/reports/api";
 import { usePalette } from "@/theme/use-palette";
@@ -37,9 +38,16 @@ export function ReportSection({ incident }: { incident: IncidentDetail }) {
   const report = view.report;
   const open = (pathname: "/incident/[id]/report" | "/incident/[id]/guidance" | "/incident/[id]/share") =>
     router.push({ pathname, params: { id: incident.id } });
+  const phase = running ? "running" : view.status === "failed" || view.stalled ? "failed" : "idle";
 
   return (
     <PageSection title={t("report.title")}>
+      {/* Preparing → report ready (or failed): a moment shaped like what's coming. */}
+      <StatusChange
+        value={`${phase}:${report?.version ?? "none"}`}
+        radius={16}
+        placeholder={report ? <ReportSectionSkeleton /> : undefined}
+      >
       <View className="mt-3 gap-3">
         {running || view.status === "failed" || view.stalled ? (
           <StatusRow
@@ -85,6 +93,7 @@ export function ReportSection({ incident }: { incident: IncidentDetail }) {
           </>
         ) : null}
       </View>
+      </StatusChange>
     </PageSection>
   );
 }

@@ -1,4 +1,5 @@
 import { SymbolView } from "expo-symbols";
+import { parsePhoneNumberFromString } from "libphonenumber-js/min";
 import { useTranslation } from "react-i18next";
 import { Pressable, TextInput, View } from "react-native";
 
@@ -12,6 +13,7 @@ import { ChevronForwardIcon } from "@/components/ui/icons";
 import { useRevealInput } from "@/components/ui/keyboard-aware";
 import { PrimaryButton } from "@/components/ui/primary-button";
 import { Skeleton, SkeletonScreen, SkeletonText } from "@/components/ui/skeleton";
+import { StatusChange } from "@/components/ui/status-change";
 import { useLanguage } from "@/i18n";
 import type {
   ActionStatus,
@@ -22,14 +24,17 @@ import type {
   GuidanceView,
   SourceRecord,
 } from "@/lib/guidance/model";
+import { callableNumber } from "@/lib/guidance/links";
 import {
   ACTION_ICONS,
+  callPlace,
   claimTone,
   openExternal,
   statusTone,
 } from "@/lib/guidance/presentation";
 import { countryName, flagOf } from "@/lib/region/country-names";
 import { formatDate } from "@/lib/reports/presentation";
+import { showToast } from "@/lib/toast";
 import { fontFamily } from "@/theme/typography";
 import { usePalette } from "@/theme/use-palette";
 
@@ -48,11 +53,13 @@ export function StatusPill({ status }: { status: ActionStatus }) {
   const { t } = useTranslation();
   const classes = STATUS_CLASSES[statusTone(status)];
   return (
-    <View className={`self-start rounded-full px-2.5 py-0.5 ${classes.box}`}>
-      <AppText weight="semibold" className={`text-[12px] ${classes.text}`}>
-        {t(`guidance.statuses.${status}`)}
-      </AppText>
-    </View>
+    <StatusChange value={status} className="self-start">
+      <View className={`self-start rounded-full px-2.5 py-0.5 ${classes.box}`}>
+        <AppText weight="semibold" className={`text-[12px] ${classes.text}`}>
+          {t(`guidance.statuses.${status}`)}
+        </AppText>
+      </View>
+    </StatusChange>
   );
 }
 
@@ -87,10 +94,20 @@ export function VerificationBadge({ status }: { status: ClaimStatus }) {
   );
 }
 
+/** "+212 522-203861", kept left-to-right inside Arabic text. */
+function displayNumber(phone: string) {
+  const formatted = phone.startsWith("+")
+    ? (parsePhoneNumberFromString(phone)?.formatInternational() ?? phone)
+    : phone;
+  return `\u2066${formatted}\u2069`;
+}
+
 /**
  * Official information behind an action: what it says, how far it was
  * checked, the page's own words and a link to it. Claims that couldn't be
  * checked stay visible, labelled, so nothing is silently presented as fact.
+ * A verified official number gets a Call button (the dialer opens; the
+ * person places the call).
  */
 export function ClaimList({
   claims,
@@ -101,6 +118,7 @@ export function ClaimList({
 }) {
   const { t } = useTranslation();
   const { locale } = useLanguage();
+  const { palette } = usePalette();
   const byId = new Map(sources.map((s) => [s.id, s]));
   // Verified first, then the rest in their order. A statement its own page
   // doesn't support stays folded away: listed, never shown as guidance.
@@ -132,6 +150,28 @@ export function ClaimList({
                   {`“${claim.quote}”`}
                 </SourceText>
               </View>
+            ) : null}
+            {claim.status === "requires_confirmation" && claim.note ? (
+              <AppText className="text-[13px] leading-[19px] text-muted dark:text-muted-dark">
+                {t(`guidance.claimNotes.${claim.note}`)}
+              </AppText>
+            ) : null}
+            {claim.status === "verified" && callableNumber(claim.phone) ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t("guidance.action.callContact", { number: claim.phone })}
+                onPress={async () => {
+                  if (!(await callPlace(claim.phone!))) {
+                    showToast(t("guidance.places.callFailed"), "error");
+                  }
+                }}
+                className="h-10 flex-row items-center justify-center gap-1.5 self-start rounded-full bg-electric px-4 active:opacity-80 dark:bg-electric-dark"
+              >
+                <SymbolView name={{ ios: "phone.fill", android: "call" }} size={15} tintColor={palette.onElectric} />
+                <AppText weight="semibold" className="text-[14px] text-on-electric dark:text-on-electric-dark">
+                  {t("guidance.action.callContact", { number: displayNumber(claim.phone!) })}
+                </AppText>
+              </Pressable>
             ) : null}
             {source ? (
               <Pressable
@@ -453,6 +493,7 @@ export function StepRow({
         last ? "" : "border-b border-line dark:border-line-dark"
       }`}
     >
+      <StatusChange value={done ? "done" : isNext ? "next" : "todo"}>
       <View
         className={`h-7 w-7 items-center justify-center rounded-full ${
           done
@@ -475,6 +516,7 @@ export function StepRow({
           </AppText>
         )}
       </View>
+      </StatusChange>
       <ContentText
         weight={isNext ? "semibold" : "regular"}
         numberOfLines={2}

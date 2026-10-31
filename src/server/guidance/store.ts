@@ -2,7 +2,6 @@ import type { AppLanguage } from "@/i18n/languages";
 import type {
   ActionProgress,
   ActionType,
-  Claim,
   DocumentContent,
   DocumentKind,
   GuidanceAnswer,
@@ -12,12 +11,12 @@ import type {
   PlanFailure,
   PlanStage,
   PlanStatus,
-  SourceRecord,
 } from "@/lib/guidance/model";
 
 // What guidance needs from storage. drizzle-store.ts implements it on Neon;
 // tests use an in-memory one. Dates are ISO strings (Inngest steps
-// serialise their results).
+// serialise their results). Researched sources have no storage of their
+// own: they live only inside the plan that cites them.
 
 export type PlanState = {
   version: number;
@@ -35,16 +34,6 @@ export type StoredPlan = {
   status: PlanStatus;
   content: GuidanceContent | null;
   answers: GuidanceAnswer[];
-};
-
-export type CachedResearch = {
-  key: string;
-  status: "ready" | "failed";
-  sources: SourceRecord[];
-  claims: Claim[];
-  model: string | null;
-  researchedAt: string | null;
-  attemptedAt: string;
 };
 
 export type StoredDocument = IncidentDocument & { generation: number };
@@ -108,9 +97,6 @@ export interface GuidanceStore {
   saveProgress(incidentId: string, progress: ActionProgress): Promise<void>;
   removeProgress(incidentId: string, actionType: ActionType): Promise<void>;
 
-  getResearch(key: string): Promise<CachedResearch | null>;
-  saveResearch(entry: CachedResearch): Promise<void>;
-
   listDocuments(incidentId: string): Promise<StoredDocument[]>;
   getDocument(
     incidentId: string,
@@ -139,10 +125,3 @@ export interface GuidanceStore {
     now: string,
   ): Promise<void>;
 }
-
-export const researchKey = (
-  country: string,
-  topic: ActionType,
-  category: string,
-  language: AppLanguage,
-) => `${country}:${topic}:${category}:${language}`;

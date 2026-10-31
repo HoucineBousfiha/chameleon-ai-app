@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import type { AppLanguage } from "@/i18n/languages";
 import { apiFetch } from "@/lib/api";
+import { useServerChanges } from "@/lib/live-updates";
 import {
   parseGuidanceView,
   parseIncidentDocument,
@@ -19,10 +20,11 @@ import {
 } from "@/lib/guidance/model";
 
 // The guidance plan, its progress and documents, from the server. Polls
-// about every 3 s while a plan or a document is being prepared (no
-// websockets), like the report.
+// about every 2 s while a plan or a document is being prepared (no
+// websockets), like the report, and refreshes at once when a notification
+// arrives or the app comes back (live-updates.ts).
 
-const POLL_MS = 3000;
+const POLL_MS = 2000;
 
 type GetToken = () => Promise<string | null>;
 
@@ -101,6 +103,7 @@ export function useGuidance(incidentId: string) {
   }, [incidentId, isLoaded, isSignedIn, nonce]);
 
   const refresh = useCallback(() => setNonce((n) => n + 1), []);
+  useServerChanges(refresh);
   /** Applies a change the server confirmed, without a round trip. */
   const update = useCallback(
     (change: (view: GuidanceView) => GuidanceView) =>
@@ -225,6 +228,7 @@ export function useIncidentDocument(incidentId: string, kind: DocumentKind) {
   }, [incidentId, kind, nonce]);
 
   const refresh = useCallback(() => setNonce((n) => n + 1), []);
+  useServerChanges(refresh);
   const replace = useCallback(
     (document: IncidentDocument) => setState({ kind: "loaded", document }),
     [],
