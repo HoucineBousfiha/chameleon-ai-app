@@ -23,15 +23,7 @@ import { useTranslation } from "react-i18next";
 import { Linking, Pressable, ScrollView, useWindowDimensions, View } from "react-native";
 import type { PurchasesPackage } from "react-native-purchases";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import {
-  BlurMask,
-  Canvas,
-  Group,
-  LinearGradient as SkiaLinearGradient,
-  Path as SkiaPath,
-  Skia,
-  vec,
-} from "@shopify/react-native-skia";
+import { BlurMask, Canvas, Group, Path as SkiaPath, Skia } from "@shopify/react-native-skia";
 import Svg, { Defs, LinearGradient, Path, Stop } from "react-native-svg";
 
 import { StatusPanel } from "@/components/report/report-parts";
@@ -75,22 +67,25 @@ const close = () => (router.canGoBack() ? router.back() : router.replace("/"));
  * and the shield, traced, plus their soft dark shadow on the surface, drawn
  * in front: the elbow rests on the curve, the shield floats over the page.
  */
-const ILLUSTRATION = "/app-assets/paywall/chameleon-elbows-base-v2.png";
-const ILLUSTRATION_FRONT = "/app-assets/paywall/chameleon-elbows-front-v3.png";
+const ILLUSTRATION = "/app-assets/paywall/chameleon-elbows-base-v3.png";
+const ILLUSTRATION_FRONT = "/app-assets/paywall/chameleon-elbows-front-v7.png";
+/** Dark mode: the same layer with a softer edge and a deeper shadow. */
+const ILLUSTRATION_FRONT_DARK = "/app-assets/paywall/chameleon-elbows-front-dark.png";
 const ILLUSTRATION_W = 1672;
 const ILLUSTRATION_H = 941;
 /**
  * The surface's edge, in the picture's pixels (design): rounding down
- * steeply toward the bottom-left, flat through the chameleon's arms (its
- * lower body hidden, the elbow in front), then rising through the globe.
- * Two cubic segments joined smoothly.
+ * steeply toward the bottom-left and meeting the arm's outer edge (so the
+ * elbow rests on the surface, the body beside it hidden), behind the arm,
+ * paws and shield, then rising through the globe. Two cubic segments,
+ * joined behind the arm where the join can't be seen.
  */
 const CURVE = [
-  [-60, 1000],
-  [-10, 740],
-  [300, 645],
-  [700, 645],
-  [1160, 645],
+  [-60, 980],
+  [-10, 700],
+  [280, 590],
+  [640, 605],
+  [1100, 650],
   [1460, 580],
   [1800, 350],
 ] as const;
@@ -303,7 +298,7 @@ function Hero() {
   const height = top + 900 * s;
   const overlap = 100 * s;
 
-  const { surface, lifted, edge, ribbon } = useMemo(() => {
+  const { surfaceD, surface, lifted, edge, ribbon } = useMemo(() => {
     const px = (x: number) => left + x * s;
     const py = (y: number) => top + y * s;
     const pt = ([x, y]: readonly [number, number]) => `${px(x)} ${py(y)}`;
@@ -315,10 +310,10 @@ function Hero() {
       `C${pt2(b1, dy)} ${pt2(b2, dy)} ${pt2(p2, dy)} L${width + 20} ${py(p2[1]) + dy}`;
     const line = lineAt(0);
     const [r0, r1, r2, r3] = RIBBON;
+    const surfaceD = `${line} L${width + 20} ${height + 40} L-20 ${height + 40} Z`;
     return {
-      surface: Skia.Path.MakeFromSVGString(
-        `${line} L${width + 20} ${height + 40} L-20 ${height + 40} Z`,
-      ),
+      surfaceD,
+      surface: Skia.Path.MakeFromSVGString(surfaceD),
       // The surface lifted a little: its blurred copy is the shadow it
       // casts on the picture just above the edge.
       lifted: Skia.Path.MakeFromSVGString(
@@ -329,15 +324,19 @@ function Hero() {
     };
   }, [width, height, left, top, s]);
 
-  const glow = dark ? palette.select : "#D6E3FF";
+  // A solid colour with its own opacity: an rgba stop colour is drawn at
+  // full strength by the SVG renderer (a bright band in dark mode).
+  const glow = dark ? palette.electric : "#D6E3FF";
+  const glowTop = dark ? 0.22 : 1;
+  const glowBottom = dark ? 0 : 0.08;
   const box = { position: "absolute" as const, left, top, width: artWidth, height: artHeight };
   return (
     <View style={{ height, overflow: "hidden", marginBottom: -overlap }}>
       <Svg width={width} height={height} style={{ position: "absolute" }}>
         <Defs>
           <LinearGradient id="sweep" x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor={glow} stopOpacity={1} />
-            <Stop offset="1" stopColor={glow} stopOpacity={0.08} />
+            <Stop offset="0" stopColor={glow} stopOpacity={glowTop} />
+            <Stop offset="1" stopColor={glow} stopOpacity={glowBottom} />
           </LinearGradient>
         </Defs>
         <Path d={`M0 0 H${width} V${height} H0 Z`} fill="url(#sweep)" />
@@ -355,7 +354,8 @@ function Hero() {
         style={box}
       />
       <Canvas style={{ position: "absolute", left: 0, top: 0, width, height }} pointerEvents="none">
-        {/* The glowing line behind, right of the shield. */}
+        {/* Behind the surface: the glowing line right of the shield, and the
+            soft shadow the surface casts on the picture above its edge. */}
         {ribbon ? (
           <SkiaPath
             path={ribbon}
@@ -367,21 +367,35 @@ function Hero() {
             <BlurMask blur={0.8} style="normal" />
           </SkiaPath>
         ) : null}
+        {lifted ? (
+          <SkiaPath path={lifted} color={dark ? "rgba(0,0,0,0.7)" : "rgba(11,26,58,0.28)"}>
+            <BlurMask blur={dark ? 11 : 7} style="normal" />
+          </SkiaPath>
+        ) : null}
+      </Canvas>
+      {/* The surface itself, in SVG: always drawn, in both themes. Exactly
+          the page colour where the content starts (the title overlaps the
+          hero's bottom), so there's no seam; it starts a little lighter
+          (white in light mode) toward the curve. */}
+      <Svg width={width} height={height} style={{ position: "absolute" }} pointerEvents="none">
+        <Defs>
+          <LinearGradient
+            id="surface"
+            gradientUnits="userSpaceOnUse"
+            x1="0"
+            y1={top + 600 * s}
+            x2="0"
+            y2={height - overlap}
+          >
+            <Stop offset="0" stopColor={dark ? "#1B2A52" : "#FFFFFF"} stopOpacity={1} />
+            <Stop offset="1" stopColor={palette.canvas} stopOpacity={1} />
+          </LinearGradient>
+        </Defs>
+        <Path d={surfaceD} fill="url(#surface)" />
+      </Svg>
+      <Canvas style={{ position: "absolute", left: 0, top: 0, width, height }} pointerEvents="none">
         {surface && edge ? (
           <>
-            {lifted ? (
-              <SkiaPath path={lifted} color={dark ? "rgba(0,0,0,0.45)" : "rgba(11,26,58,0.28)"}>
-                <BlurMask blur={7} style="normal" />
-              </SkiaPath>
-            ) : null}
-            <SkiaPath path={surface}>
-              {/* Exactly the page colour at the hero's bottom: no seam. */}
-              <SkiaLinearGradient
-                start={vec(0, top + 645 * s)}
-                end={vec(0, height)}
-                colors={[dark ? palette.sheet : "#FFFFFF", palette.canvas]}
-              />
-            </SkiaPath>
             {/* The lit lip: the surface is brightest along the curve, a band
                 fading into the page, kept on the surface side only (clipped),
                 so it never washes over the picture. */}
@@ -390,7 +404,7 @@ function Hero() {
                 path={edge}
                 style="stroke"
                 strokeWidth={22}
-                color={dark ? "rgba(120,160,255,0.10)" : "#FFFFFF"}
+                color={dark ? "rgba(150,180,255,0.14)" : "#FFFFFF"}
               >
                 <BlurMask blur={7} style="normal" />
               </SkiaPath>
@@ -398,7 +412,7 @@ function Hero() {
                 path={edge}
                 style="stroke"
                 strokeWidth={6}
-                color={dark ? "rgba(255,255,255,0.08)" : "#FFFFFF"}
+                color={dark ? "rgba(170,195,255,0.16)" : "#FFFFFF"}
               >
                 <BlurMask blur={2} style="normal" />
               </SkiaPath>
@@ -407,13 +421,16 @@ function Hero() {
               path={edge}
               style="stroke"
               strokeWidth={1.5}
-              color={dark ? "rgba(255,255,255,0.16)" : "#FFFFFF"}
+              color={dark ? "rgba(170,200,255,0.45)" : "#FFFFFF"}
             />
           </>
         ) : null}
       </Canvas>
       <Image
-        source={appAssetUrl(ILLUSTRATION_FRONT, { width: artWidth, format: "png" })}
+        source={appAssetUrl(dark ? ILLUSTRATION_FRONT_DARK : ILLUSTRATION_FRONT, {
+          width: artWidth,
+          format: "png",
+        })}
         accessible={false}
         contentFit="contain"
         transition={200}

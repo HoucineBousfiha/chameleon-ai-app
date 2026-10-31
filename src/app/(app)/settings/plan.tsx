@@ -177,7 +177,10 @@ export default function PlanScreen() {
 
   return (
     <View className="flex-1 bg-canvas dark:bg-canvas-dark">
-      <ScreenHeader title={t("billing.title")} onBack={() => router.back()} />
+      <ScreenHeader
+        title={t("billing.title")}
+        onBack={() => (router.canGoBack() ? router.back() : router.navigate("/settings"))}
+      />
       <ScrollView
         showsVerticalScrollIndicator={false}
         showsHorizontalScrollIndicator={false}

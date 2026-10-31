@@ -220,7 +220,7 @@
 - [ ] App Store / Google Play: real products, In-App Purchase key, Play service account, platform SDK keys, store server notifications (docs/monetization.md checklist)
 - [ ] Android `launchMode` `singleTask` vs RevenueCat's `singleTop` recommendation (decide before release)
 - [ ] Terms and Privacy pages: describe subscriptions, AI credits, refunds and the email fingerprint
-- [ ] Resend: subscription notices
+- [ ] 🔎 Purchase emails (Resend, `src/server/email/billing-email.ts` + `src/server/billing/receipts.ts`): receipts for a new subscription, a renewal and a credit pack (item, amount in the person's currency, billing, AI credits included, date, next renewal, store, order ID, account; "the store also sends its official receipt"), and notices for a refund, auto-renewal turned off (access until …) and a payment problem. Sent only from verified RevenueCat events, once per event (idempotency key = event id), in the app's language (`billing_accounts.language`, `drizzle/0016`, sent with GET /api/billing) with RTL; test purchases marked; "Open Plan & credits" button (`/settings/plan` added to the link allowlist)
 
 ### Phase 12 — Pro features
 - [ ] 🔎 Statement / complaint draft generation — built in Phase 9b (factual statement, timeline, draft complaint; from the report, never from a KB). Decided in Phase 11: included in the analysis charge for that incident, not a separate paid feature

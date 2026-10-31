@@ -568,6 +568,8 @@ export const billingAccounts = pgTable("billing_accounts", {
   refundedAt: timestamp("refunded_at", { withTimezone: true }),
   isSandbox: boolean("is_sandbox").notNull().default(false),
   managementUrl: text("management_url"),
+  /** The app's language, for billing emails (sent with GET /api/billing). */
+  language: text("language").$type<AppLanguage>(),
   syncedAt: timestamp("synced_at", { withTimezone: true }),
   ...timestamps,
 });

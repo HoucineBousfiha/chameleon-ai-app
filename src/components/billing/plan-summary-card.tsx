@@ -98,7 +98,7 @@ function Summary({ status }: { status: BillingStatus }) {
         ]
           .filter(Boolean)
           .join(", ")}
-        onPress={() => router.push("/settings/plan")}
+        onPress={() => router.push("/plan")}
         className="px-5 py-4 active:bg-select dark:active:bg-select-dark"
       >
         <View className="flex-row items-center gap-3">

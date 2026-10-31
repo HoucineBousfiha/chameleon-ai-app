@@ -6,7 +6,12 @@
 
 import { analysisRunStatus, billingDeps } from "@/server/billing/live";
 import { sweepBilling } from "@/server/billing/service";
-import { parseEvent, processEvent, type RcEvent } from "@/server/billing/webhook";
+import { receiptKind, sendBillingEmail } from "@/server/billing/receipts";
+import { eventFromRecord, processEvent, type RcEvent } from "@/server/billing/webhook";
+import { accountEmail } from "@/server/account";
+import { openLink } from "@/server/app-links";
+import { sendEmail } from "@/server/email/resend";
+import { serverEnv } from "@/server/env";
 import { revenueCatEventReceived } from "@/server/inngest/billing-events";
 import { inngest } from "@/server/inngest/client";
 
@@ -33,35 +38,34 @@ export const revenueCatEvent = inngest.createFunction(
     }
     const result = await step.run("apply", async () => {
       const row = await deps.store.getEvent(eventId);
-      const p = (row?.payload ?? {}) as Record<string, unknown>;
       // Rebuilt from the verified, stored delivery.
-      const parsed: RcEvent | null = row
-        ? parseEvent({
-            event: {
-              id: row.id,
-              type: row.type,
-              app_user_id: p.appUserId,
-              original_app_user_id: p.originalAppUserId,
-              aliases: p.aliases,
-              product_id: row.productId,
-              transaction_id: row.transactionId,
-              environment: row.environment,
-              store: p.store,
-              cancel_reason: p.cancelReason,
-              purchased_at_ms: typeof p.purchasedAt === "string" ? Date.parse(p.purchasedAt) : null,
-              event_timestamp_ms: row.eventAt?.getTime() ?? null,
-              transferred_from: p.transferredFrom,
-              transferred_to: p.transferredTo,
-            },
-          })
-        : null;
+      const parsed: RcEvent | null = row ? eventFromRecord(row) : null;
       if (!parsed) return { status: "ignored" as const, outcome: "unreadable" };
       const outcome = await processEvent(deps, parsed);
       await deps.store.markEvent(eventId, outcome.status, outcome.outcome, new Date());
       return outcome;
     });
-    logger.info("RevenueCat event", { type: stored.type, ...result });
-    return result;
+    // A receipt or notice by email, once per event (Resend idempotency key
+    // and this step's own memo). A failure to email never undoes the event.
+    const email = await step.run("email", async () => {
+      const row = await deps.store.getEvent(eventId);
+      const parsed = row ? eventFromRecord(row) : null;
+      const kind = parsed ? receiptKind(parsed, result) : null;
+      if (!parsed || !kind) return "none";
+      return sendBillingEmail(
+        {
+          accountEmail,
+          language: (userId) => deps.store.language(userId),
+          mailer: { send: sendEmail },
+          assetsEndpoint: serverEnv("IMAGEKIT_URL_ENDPOINT"),
+          openLink,
+        },
+        parsed,
+        kind,
+      );
+    });
+    logger.info("RevenueCat event", { type: stored.type, ...result, email });
+    return { ...result, email };
   },
 );
 

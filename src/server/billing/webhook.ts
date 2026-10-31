@@ -82,7 +82,14 @@ export type RcEvent = {
   store: string | null;
   cancelReason: string | null;
   purchasedAt: string | null;
+  /** End of the paid period (subscriptions), or of access after a cancel. */
+  expirationAt: string | null;
+  /** BILLING_ISSUE: until when the store keeps access. */
+  graceUntil: string | null;
   eventAt: string | null;
+  /** What the person paid, in their currency (negative for a refund). */
+  price: number | null;
+  currency: string | null;
   transferredFrom: string[];
   transferredTo: string[];
 };
@@ -113,7 +120,15 @@ export function parseEvent(body: unknown): RcEvent | null {
     store: str(e.store),
     cancelReason: str(e.cancel_reason),
     purchasedAt: ms(e.purchased_at_ms),
+    expirationAt: ms(e.expiration_at_ms),
+    graceUntil: ms(e.grace_period_expiration_at_ms),
     eventAt: ms(e.event_timestamp_ms),
+    price:
+      typeof e.price_in_purchased_currency === "number" &&
+      Number.isFinite(e.price_in_purchased_currency)
+        ? e.price_in_purchased_currency
+        : null,
+    currency: str(e.currency),
     transferredFrom: strings(e.transferred_from),
     transferredTo: strings(e.transferred_to),
   };
@@ -133,7 +148,10 @@ export function accountOf(event: RcEvent): string | null {
   );
 }
 
-/** What's stored about a delivery: identifiers and timings, no prices. */
+/**
+ * What's stored about a delivery: identifiers, timings, and what was paid
+ * (for the receipt email). Never subscriber attributes.
+ */
 export function recordOf(event: RcEvent): NewBillingEvent {
   return {
     id: event.id,
@@ -150,10 +168,50 @@ export function recordOf(event: RcEvent): NewBillingEvent {
       store: event.store,
       cancelReason: event.cancelReason,
       purchasedAt: event.purchasedAt,
+      expirationAt: event.expirationAt,
+      graceUntil: event.graceUntil,
+      price: event.price,
+      currency: event.currency,
       transferredFrom: event.transferredFrom,
       transferredTo: event.transferredTo,
     },
   };
+}
+
+/** The verified event again, from its stored record (in the Inngest job). */
+export function eventFromRecord(row: {
+  id: string;
+  type: string;
+  productId: string | null;
+  transactionId: string | null;
+  environment: string | null;
+  eventAt: Date | null;
+  payload: Record<string, unknown>;
+}): RcEvent | null {
+  const p = row.payload;
+  const at = (v: unknown) => (typeof v === "string" ? Date.parse(v) : null);
+  return parseEvent({
+    event: {
+      id: row.id,
+      type: row.type,
+      app_user_id: p.appUserId,
+      original_app_user_id: p.originalAppUserId,
+      aliases: p.aliases,
+      product_id: row.productId,
+      transaction_id: row.transactionId,
+      environment: row.environment,
+      store: p.store,
+      cancel_reason: p.cancelReason,
+      purchased_at_ms: at(p.purchasedAt),
+      expiration_at_ms: at(p.expirationAt),
+      grace_period_expiration_at_ms: at(p.graceUntil),
+      price_in_purchased_currency: p.price,
+      currency: p.currency,
+      event_timestamp_ms: row.eventAt?.getTime() ?? null,
+      transferred_from: p.transferredFrom,
+      transferred_to: p.transferredTo,
+    },
+  });
 }
 
 export type ProcessOutcome =

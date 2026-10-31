@@ -168,6 +168,8 @@ function RootLayout() {
                 options={{ presentation: "modal", gestureEnabled: true }}
               />
               <Stack.Screen name="profile" />
+              {/* Plan & credits over Profile (same screen as in Settings). */}
+              <Stack.Screen name="plan" />
               {/* Plans (RevenueCat paywall) and AI credit packs: opened by a
                   paid action or from Plan & credits, never on launch. */}
               <Stack.Screen

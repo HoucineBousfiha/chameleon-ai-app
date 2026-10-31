@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 
+import { i18n } from "@/i18n";
 import { apiFetch } from "@/lib/api";
 import type { BillingStatus } from "@/lib/billing/model";
 
@@ -58,7 +59,8 @@ export function refreshBilling(getToken: GetToken): Promise<BillingStatus | null
   inflight ??= (async () => {
     const forAccount = owner;
     try {
-      const next = await call(getToken, "/api/billing", "GET");
+      // With the app's language: billing emails are sent in it.
+      const next = await call(getToken, `/api/billing?lang=${i18n.language}`, "GET");
       // Signed out or switched meanwhile: this answer is someone else's.
       if (forAccount !== owner) return null;
       // A failed refresh keeps what's on screen.

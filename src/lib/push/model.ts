@@ -75,7 +75,7 @@ export function pushUrl(kind: PushKind, target: PushTarget): string {
  */
 export function isAllowedPushUrl(url: unknown): url is string {
   if (typeof url !== "string" || url.length > 200) return false;
-  if (url === "/settings/protection") return true;
+  if (url === "/settings/protection" || url === "/settings/plan") return true;
   const m = /^\/incident\/([^/]+)\/(report|guidance|document\/([a-z_]+))$/.exec(url);
   if (!m || !UUID.test(m[1])) return false;
   return m[3] === undefined || DOCUMENT_KINDS.includes(m[3]);

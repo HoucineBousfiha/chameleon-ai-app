@@ -24,6 +24,7 @@ import {
   type BillingAccountRow,
   type CreditLedgerRow,
 } from "@/server/db/schema";
+import type { AppLanguage } from "@/i18n/languages";
 import { NO_SUBSCRIPTION, type SubscriptionState } from "@/server/billing/state";
 
 // Billing storage on Postgres. Everything that changes a balance calls the
@@ -129,6 +130,26 @@ export function billingStore(database: () => Database) {
         .insert(billingAccounts)
         .values({ userId, ...values, createdAt: at })
         .onConflictDoUpdate({ target: billingAccounts.userId, set: values });
+    },
+
+    /** The app's language, for billing emails. */
+    async saveLanguage(userId: string, language: AppLanguage, at: Date) {
+      await database()
+        .insert(billingAccounts)
+        .values({ userId, language, createdAt: at, updatedAt: at })
+        .onConflictDoUpdate({
+          target: billingAccounts.userId,
+          set: { language },
+          setWhere: sql`${billingAccounts.language} is distinct from ${language}`,
+        });
+    },
+
+    async language(userId: string): Promise<AppLanguage | null> {
+      const [row] = await database()
+        .select({ language: billingAccounts.language })
+        .from(billingAccounts)
+        .where(eq(billingAccounts.userId, userId));
+      return row?.language ?? null;
     },
 
     /** Adds credits once per id; false if that id was already granted. */

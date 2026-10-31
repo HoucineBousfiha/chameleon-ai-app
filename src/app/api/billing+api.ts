@@ -1,7 +1,8 @@
+import { isAppLanguage } from "@/i18n/languages";
 import { authenticate } from "@/server/auth";
 import { billingDeps } from "@/server/billing/live";
 import { getBillingStatus } from "@/server/billing/service";
-import { withSentry } from "@/server/sentry";
+import { Sentry, withSentry } from "@/server/sentry";
 
 // The signed-in person's plan, credits, next reset and free analysis, as
 // the server's ledger has them (src/lib/billing/model.ts). Read-only: the
@@ -10,6 +11,15 @@ import { withSentry } from "@/server/sentry";
 export const GET = withSentry("/api/billing", async (request: Request) => {
   const auth = await authenticate(request);
   if (!auth.ok) return auth.response;
-  const status = await getBillingStatus(billingDeps(), auth.userId);
+  const deps = billingDeps();
+  // The app's language, so billing emails arrive in it.
+  const lang = new URL(request.url).searchParams.get("lang");
+  // Never blocks the status: a failure only means emails use the last language.
+  if (isAppLanguage(lang)) {
+    await deps.store.saveLanguage(auth.userId, lang, deps.now()).catch((error: unknown) =>
+      Sentry.captureException(error, { tags: { feature: "billing" } }),
+    );
+  }
+  const status = await getBillingStatus(deps, auth.userId);
   return Response.json(status, { headers: { "Cache-Control": "no-store" } });
 });
