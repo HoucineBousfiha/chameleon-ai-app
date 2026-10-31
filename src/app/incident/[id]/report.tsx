@@ -19,6 +19,7 @@ import { useTranslation } from "react-i18next";
 import { Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { ReportLink } from "@/components/feedback/report-link";
 import { ScreenHeader } from "@/components/navigation/screen-header";
 import {
   AnalyzingView,
@@ -42,6 +43,7 @@ import {
 } from "@/lib/incidents/analysis-queue";
 import { useSendAnalysis } from "@/lib/incidents/use-send-analysis";
 import { goBack } from "@/lib/navigation";
+import { useReadyNotice } from "@/lib/push/use-ready-notice";
 import { saveAnswers, useIncidentAnalysis } from "@/lib/reports/api";
 import type { FollowUpAnswer } from "@/lib/reports/model";
 import { offerNotifications, registerForPush } from "@/lib/push/notifications";
@@ -67,6 +69,8 @@ function stageOf(progress: AnalysisProgress | null): Stage {
 export default function IncidentReportScreen() {
   const { t } = useTranslation();
   const { locale, language } = useLanguage();
+  // "You can leave: we'll notify you" (or how to turn notifications on).
+  const readyNotice = useReadyNotice("report");
   const { id, send: sendParam } = useLocalSearchParams<{
     id: string;
     send?: string;
@@ -271,7 +275,8 @@ export default function IncidentReportScreen() {
             "analyze",
             view.status === "queued" ? t("report.analyzing.queued") : null,
           )}
-          note={t("report.analyzing.leave")}
+          note={readyNotice.text}
+          noteAction={readyNotice.action}
         />
       );
     } else {
@@ -282,7 +287,8 @@ export default function IncidentReportScreen() {
             icon={{ ios: "sparkles", android: "auto_awesome" }}
             busy
             title={t("report.status.updating")}
-            body={t("report.analyzing.leave")}
+            body={readyNotice.text}
+            action={readyNotice.action}
           />
         );
       } else if (failed) {
@@ -373,6 +379,10 @@ export default function IncidentReportScreen() {
               <AppText className="mt-8 text-center text-[12px] leading-[18px] text-muted dark:text-muted-dark">
                 {t("report.disclaimer")}
               </AppText>
+              <ReportLink
+                target="ai_report"
+                refs={{ incidentId: id, version: String(report.version) }}
+              />
               {footer ? (
                 <AppText className="mt-2 text-center text-[12px] leading-[18px] text-muted dark:text-muted-dark">
                   {t("report.updateHint")}

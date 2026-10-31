@@ -115,6 +115,13 @@ export default function SettingsScreen() {
             label={t("settings.demo")}
             onPress={() => router.push("/demo")}
           />
+          <SettingsRow
+            icon={{ ios: "exclamationmark.bubble", android: "feedback" }}
+            label={t("reportProblem.settingsRow")}
+            onPress={() =>
+              router.push({ pathname: "/report-problem", params: { target: "app" } })
+            }
+          />
         </SettingsSection>
 
         <AccountSection />

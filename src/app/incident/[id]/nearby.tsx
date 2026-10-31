@@ -12,6 +12,7 @@ import { useTranslation } from "react-i18next";
 import { Linking, Pressable, ScrollView, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { ReportLink } from "@/components/feedback/report-link";
 import { CAN_SHOW_MAP } from "@/components/incident/location-map";
 import { ScreenHeader } from "@/components/navigation/screen-header";
 import { SourceText } from "@/components/report/report-parts";
@@ -153,6 +154,7 @@ function PlaceCard({
           </AppText>
         </Pressable>
       ) : null}
+      <ReportLink target="place" refs={{ placeId: place.id, provider: place.provider }} align="start" />
     </View>
   );
 }

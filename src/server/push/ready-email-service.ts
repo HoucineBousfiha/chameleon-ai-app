@@ -1,4 +1,5 @@
-import type { PushKind } from "@/lib/push/model";
+import type { AppLanguage } from "@/i18n/languages";
+import { pushUrl, type PushKind } from "@/lib/push/model";
 import { READY_EMAIL_KINDS, readyEmail, type ReadyEmailKind } from "@/server/email/ready-email";
 import type { OutgoingEmail } from "@/server/email/resend";
 import type { IncidentStore } from "@/server/incidents/store";
@@ -15,6 +16,8 @@ export type ReadyEmailDeps = {
   accountEmail(userId: string): Promise<string | null>;
   mailer: { send(email: OutgoingEmail): Promise<{ id: string }> };
   assetsEndpoint: string;
+  /** An https link that opens the app on a screen, or null (no button). */
+  openLink(path: string, language: AppLanguage): string | null;
 };
 
 export type ReadyEmailOutcome =
@@ -53,6 +56,8 @@ export async function emailIfUnreached(
     kind: request.kind,
     language: incident.language,
     assetsEndpoint: deps.assetsEndpoint,
+    // "Open my report": the same screen the notification would open.
+    link: deps.openLink(pushUrl(request.kind, { incidentId: incident.id }), incident.language),
   });
   await deps.mailer.send({ to, ...email, idempotencyKey: request.idempotencyKey });
   return "sent";

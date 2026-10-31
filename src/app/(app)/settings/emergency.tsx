@@ -3,6 +3,7 @@ import { router } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { Alert, Pressable, ScrollView, View } from "react-native";
 
+import { ReportLink } from "@/components/feedback/report-link";
 import { ScreenHeader } from "@/components/navigation/screen-header";
 import { SettingsRow } from "@/components/settings/settings-row";
 import { SettingsSection } from "@/components/settings/settings-section";
@@ -150,6 +151,9 @@ export default function EmergencyNumbersScreen() {
             {t("emergencyNumbers.add")}
           </AppText>
         </Pressable>
+
+        {/* A default number that's wrong for this country. */}
+        <ReportLink target="emergency_numbers" refs={{ country: country ?? undefined }} />
 
         {customized ? (
           <SettingsSection footer={t("emergencyNumbers.restoreFooter")}>

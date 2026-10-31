@@ -5,6 +5,7 @@
 // person with no registered device costs one database read.
 
 import { accountEmail, readyEmailsEnabled } from "@/server/account";
+import { openLink } from "@/server/app-links";
 import { sendEmail } from "@/server/email/resend";
 import { serverEnv } from "@/server/env";
 import { drizzleStore } from "@/server/incidents/drizzle-store";
@@ -46,6 +47,7 @@ export const sendPush = inngest.createFunction(
             accountEmail,
             mailer: { send: sendEmail },
             assetsEndpoint: serverEnv("IMAGEKIT_URL_ENDPOINT"),
+            openLink,
           },
           { userId, kind, incidentId, sent: 0, idempotencyKey: `ready-email-${event.id}` },
         ),

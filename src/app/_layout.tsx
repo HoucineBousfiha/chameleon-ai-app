@@ -174,6 +174,17 @@ function RootLayout() {
                   contentStyle: { backgroundColor: palette.sheet },
                 }}
               />
+              {/* Report a problem with something in the app (Sentry feedback). */}
+              <Stack.Screen
+                name="report-problem"
+                options={{
+                  presentation: "formSheet",
+                  sheetAllowedDetents: "fitToContents",
+                  sheetGrabberVisible: true,
+                  sheetCornerRadius: 28,
+                  contentStyle: { backgroundColor: palette.sheet },
+                }}
+              />
               {/* Add or edit one emergency number (Settings → Emergency numbers). */}
               <Stack.Screen
                 name="emergency-number"
