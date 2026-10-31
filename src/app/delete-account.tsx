@@ -148,6 +148,7 @@ export default function DeleteAccountSheet() {
             </AppText>
           </View>
           <Switch
+            style={{ alignSelf: "center" }}
             accessibilityLabel={t("profile.delete.eraseToggle")}
             value={eraseLocal}
             onValueChange={setEraseLocal}

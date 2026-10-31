@@ -132,6 +132,8 @@ export function setManualCountry(country: string | null) {
   if (code) preferences.set(KEYS.manual, code);
   else preferences.remove(KEYS.manual);
   update();
+  // A new country gets the full round of asks while it's researched.
+  restartRetries();
   void refreshRegion();
 }
 
@@ -256,9 +258,17 @@ async function refreshGpsCountry() {
 }
 
 let inFlight = false;
+/** Asked again while a request was out: the hints may have changed since. */
+let askAgain = false;
 let retryIndex = 0;
 let retryTimer: ReturnType<typeof setTimeout> | null = null;
 let waitingForResearch = false;
+
+function restartRetries() {
+  if (retryTimer) clearTimeout(retryTimer);
+  retryTimer = null;
+  retryIndex = 0;
+}
 
 function scheduleRetry() {
   if (retryTimer || retryIndex >= PENDING_RETRY_S.length) return;
@@ -270,17 +280,25 @@ function scheduleRetry() {
 
 /** Asks the server where we are and which numbers apply. Never throws. */
 export async function refreshRegion() {
-  if (inFlight) return;
+  if (inFlight) {
+    askAgain = true;
+    return;
+  }
   inFlight = true;
   try {
-    await refreshGpsCountry();
+    // A country picked by hand wins over GPS: don't wait on the geocoder.
+    if (!manualCountry()) await refreshGpsCountry();
     const hints = localHints();
     const response = await apiFetch(ENDPOINT, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ installId: installId(), hints }),
     });
-    if (!response.ok) return;
+    if (!response.ok) {
+      // Rate limited or server error: try again shortly.
+      scheduleRetry();
+      return;
+    }
     const answer = (await response.json()) as RegionResponse;
 
     const region =
@@ -313,6 +331,11 @@ export async function refreshRegion() {
     // Offline or server unreachable: keep what we have, try next time.
   } finally {
     inFlight = false;
+    // The answer may be for hints that no longer hold (a country picked
+    // while it was out): ask once more with the current ones.
+    const again = askAgain;
+    askAgain = false;
+    if (again) void refreshRegion();
   }
 }
 

@@ -271,6 +271,7 @@ function NotificationsSection() {
               </SkeletonScreen>
             ) : (
               <Switch
+                style={{ alignSelf: "center" }}
                 accessibilityLabel={t("notifications.emails")}
                 value={emails.state.on}
                 onValueChange={toggleEmails}
@@ -342,6 +343,7 @@ function UploadsSection() {
         label={t("settings.uploads.wifiOnly")}
         trailing={
           <Switch
+            style={{ alignSelf: "center" }}
             accessibilityLabel={t("settings.uploads.wifiOnly")}
             value={wifiOnly}
             onValueChange={setWifiOnlyVideo}

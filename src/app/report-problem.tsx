@@ -164,6 +164,7 @@ export default function ReportProblemSheet() {
               </AppText>
             </View>
             <Switch
+              style={{ alignSelf: "center" }}
               accessibilityLabel={t("reportProblem.reply")}
               value={reply}
               onValueChange={setReply}
