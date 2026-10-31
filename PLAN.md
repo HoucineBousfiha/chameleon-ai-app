@@ -10,7 +10,7 @@
 
 **Stack:** Expo SDK 58 (RN 0.88, React 19.3, Expo Router) · npm · Clerk · Neon (Postgres) · Sentry · Inngest · ImageKit · Gemini (paid tier) · OpenAI (web search: emergency numbers + official sources for guidance) · OpenStreetMap / Google Places (nearby help) · RevenueCat (Test Store) · Resend · CodeRabbit
 
-**Where we are (2026-10-31):** Phases 0–10, 13–14 and 14b are built and merged into `main` (latest: in-app reporting to Sentry, "we'll notify you" while a report or plan is prepared, email buttons that open the app, onboarding emergency button removed by decision). Notifications are confirmed on iPhone. Database migrations up to `0010`, applied to the dev database. Not started: monetization (Phase 11–12, last by decision), Siri shortcut, Locked Camera Capture, Universal Links (need a real domain). Most features are 🔎: built and tested in code, waiting for a check on a device (iPhone and Android).
+**Where we are (2026-10-31):** Phases 0–10, 13 and 14 (with 14b in-app reporting and 14c professional touches) are built and merged into `main`. Latest: search and filters in Incidents, "Download my data", the rating prompt and "Rate Chameleon AI" (shown once the app is in the stores), Help & FAQ. Notifications are confirmed on iPhone. Database migrations up to `0010`, applied to the dev database. A new iOS/Android build is needed for the rating prompt (`expo-store-review`). Not started: monetization (Phase 11–12, last by decision), Siri shortcut, Locked Camera Capture, Universal Links (need a real domain). Most features are 🔎: built and tested in code, waiting for a check on a device (iPhone and Android).
 
 ---
 
@@ -239,10 +239,18 @@
 - [ ] 🔎 One sheet for all of them: reason chips (offensive or harmful, wrong or made up, missing something important, other…), optional details ("Other" needs a few words), privacy line, success toast / error toast; all four languages, RTL, light and dark
 - [ ] Sentry: turn on email alerts for new user feedback (Sentry → Alerts), and review reports of offensive AI output promptly (Google expects action on them)
 
+### Phase 14c — Professional touches
+> Branch `professional-touches`.
+- [ ] 🔎 Incidents: search (description, city, type name; case, accents and punctuation ignored, on the device), status chips All / Drafts / Waiting / Report ready / Couldn't finish (only when there are some), a filter panel (type, last 7 / 30 days, newest or oldest first), "No incidents match" + Clear filters. Rows show the real status (Report ready in blue, Couldn't finish in red) from `/api/incidents/statuses` (ids and statuses only) and the device's offline queue
+- [ ] 🔎 Download my data (Settings → Privacy & security): one JSON file to the share sheet with the device's incidents (place, evidence details and fingerprints, device chain of custody, own emergency numbers) and, when signed in, the account's (`/api/account/export`: profile, preferences, incidents, reports, next steps, progress, documents, server chain of custody, emails sent, notification devices). Columns chosen one by one: never keys, storage paths, provider ids or token counts; photos, videos and voice notes not included (encrypted; "Save a copy"). 10 per hour
+- [ ] 🔎 Rating prompt (`expo-store-review`, needs a new native build; skipped in older builds): only after marking a next step done or reviewing a document, never on an incident with safety warnings, not in the first 3 days, at most 3 times, 120 days apart (the system limits it further)
+- [ ] 🔎 "Rate Chameleon AI" (Settings → Help): opens the app's store page on writing a review (iOS: `?action=write-review`; Android: the Play Store app, else the web page). Hidden until the app is listed: set `APP_STORE_ID` (iOS, digits) and `PLAY_STORE_LISTED=1` (Android) at release, then make the store build
+- [ ] 🔎 Help & FAQ (Settings → Help): 9 questions (who sees my evidence, a lost device, what the AI does and doesn't, source statuses, offline, who sees my report, emergency calls, what notifications say, deleting data), one open at a time, four languages, RTL
+
 ### Phase 15 — QA & v1 "done"
 - [ ] Manual QA script: capture, offline drafts, upload, RTL in all 4 languages, push, purchases, quick actions/widgets, next steps + documents + nearby help, encryption (relock wipe, save a copy, passphrase restore on a second device)
 - [ ] Full end-to-end run locally (dev server + Inngest Dev Server + tunnel), with logs confirming no media passes through API routes
-- [x] Lint + typecheck clean (kept clean at every change; 143 unit tests passing)
+- [x] Lint + typecheck clean (kept clean at every change; 155 unit tests passing)
 - [ ] Legal disclaimer + privacy/consent copy reviewed
 
 ---

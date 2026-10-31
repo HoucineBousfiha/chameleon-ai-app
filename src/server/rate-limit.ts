@@ -20,6 +20,8 @@ export const LIMITS = {
   places: { name: "places", max: 40, windowS: 10 * 60 },
   /** Starting an analysis (uploads + AI), per account. */
   analysis: { name: "analysis", max: 20, windowS: 60 * 60 },
+  /** "Download my data", per account. */
+  export: { name: "export", max: 10, windowS: 60 * 60 },
 } as const satisfies Record<string, LimitPolicy>;
 
 export interface LimitCounter {

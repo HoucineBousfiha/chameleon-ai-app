@@ -1,6 +1,7 @@
 // Must stay the first import so Sentry is initialized before anything else runs.
 import { syncDisclaimerAcceptance } from "@/lib/account/disclaimer-sync";
 import { useGetToken } from "@/lib/auth/use-get-token";
+import { noteAppUse } from "@/lib/review/ask-for-review";
 import { Sentry, setSentryUser } from "@/lib/sentry";
 
 import "../global.css";
@@ -66,6 +67,8 @@ else startBackgroundWork();
 // A few seconds after launch, off the critical path: remove evidence files a
 // crash may have left without a database row.
 const ORPHAN_SWEEP_DELAY_MS = 5000;
+// Remembers the first day the app was used (the rating prompt waits a few days).
+noteAppUse();
 
 function RootLayout() {
   const flow = useLaunchFlow();

@@ -75,6 +75,9 @@ export const fr: Translation = {
     untitled: "Incident sans titre",
     statusDraft: "Brouillon",
     statusRequested: "Demandée",
+    statusWaiting: "En attente",
+    statusReady: "Rapport prêt",
+    statusFailed: "Non terminé",
     videos: "Vidéos : {{count}}",
     photos: "Photos : {{count}}",
   },
@@ -992,6 +995,59 @@ export const fr: Translation = {
     failed: "Impossible d’envoyer votre signalement. Réessayez.",
     settingsRow: "Signaler un problème",
   },
+  dataExport: {
+    title: "Télécharger mes données",
+    footer: "« Télécharger mes données » crée un fichier avec tout ce que l’app conserve sur vous : vos incidents, rapports, prochaines étapes et documents. Les photos, vidéos et notes vocales n’y sont pas ; enregistrez-les depuis chaque incident avec « Enregistrer une copie ».",
+    failed: "Impossible de préparer vos données. Vérifiez votre connexion et réessayez.",
+    needsUpdate: "Mettez l’app à jour pour télécharger vos données.",
+  },
+  help: {
+    title: "Aide et FAQ",
+    row: "Aide et FAQ",
+    intro: "Les réponses aux questions fréquentes. Toujours bloqué ? Utilisez « Signaler un problème » dans les Réglages.",
+    items: {
+      q1: {
+        q: "Qui peut voir mes preuves ?",
+        a: "Vous seul. Les photos, vidéos et notes vocales sont chiffrées sur votre appareil avant d’être enregistrées, et restent chiffrées sur nos serveurs. Les clés restent sur vos appareils : nous ne pouvons pas ouvrir vos fichiers. Quand vous demandez une analyse, les clés de cet incident sont partagées pour cette seule analyse, puis supprimées.",
+      },
+      q2: {
+        q: "Et si je perds mon appareil ?",
+        a: "Créez une phrase de récupération dans Réglages → Protection des preuves. Sur un nouvel appareil, connectez-vous et saisissez-la pour rouvrir vos incidents. Sans elle, personne ne peut ouvrir vos preuves chiffrées, pas même nous.",
+      },
+      q3: {
+        q: "Que fait l’IA, et que ne fait-elle pas ?",
+        a: "Elle décrit ce que montrent vos preuves : ce qui s’est passé, les moments clés, ce qui est confirmé et ce qui est incertain. Elle ne désigne pas de responsable, ce n’est pas un conseil juridique, et elle peut se tromper. Si quelque chose semble faux ou choquant, utilisez « Signaler un problème » sous le rapport.",
+      },
+      q4: {
+        q: "Pourquoi une source indique « À confirmer » ?",
+        a: "Les prochaines étapes n’affichent que des informations officielles vérifiées sur la page officielle d’où elles viennent. « Information officielle vérifiée » signifie que nous y avons trouvé le passage exact. « À confirmer » signifie que nous n’avons pas pu tout vérifier (par exemple un document scanné ou des délais contradictoires) : confirmez auprès du service concerné. « Information générale » vient d’une source non officielle.",
+      },
+      q5: {
+        q: "L’enregistrement fonctionne-t-il sans internet ?",
+        a: "Oui. L’enregistrement, vos incidents et les numéros d’urgence fonctionnent hors ligne. Si vous demandez une analyse hors ligne, elle attend sur votre appareil et part dès que vous êtes de nouveau connecté. Vous pouvez aussi réserver les vidéos au Wi-Fi dans les Réglages.",
+      },
+      q6: {
+        q: "Qui voit mon rapport ?",
+        a: "Vous seul. Il n’est partagé que si vous le choisissez : exporté en PDF ou envoyé par e-mail avec le bouton Partager du rapport.",
+      },
+      q7: {
+        q: "Comment joindre vite les secours ?",
+        a: "Les numéros d’urgence sont toujours en haut de l’accueil et sur la caméra. Vous pouvez aussi appeler depuis les widgets de l’écran d’accueil et les raccourcis de l’icône de l’app. Modifiez les numéros ou ajoutez vos propres contacts dans Réglages → Numéros d’urgence.",
+      },
+      q8: {
+        q: "Que disent les notifications ?",
+        a: "Seulement qu’une chose est prête, par exemple « Votre rapport IA est prêt ». Elles n’indiquent jamais ce qui s’est passé, où, ni qui était impliqué.",
+      },
+      q9: {
+        q: "Comment supprimer mes données ?",
+        a: "Supprimez un incident depuis sa page, ou tout votre compte dans Réglages → Compte. Vous pouvez d’abord obtenir une copie de tout avec « Télécharger mes données » dans les Réglages.",
+      },
+    },
+  },
+  rateApp: {
+    row: "Noter Chameleon AI",
+    failed: "Impossible d’ouvrir la boutique. Réessayez.",
+  },
   toast: {
     saveFailed: "Enregistrement impossible. Vérifiez votre connexion et réessayez.",
     notificationsOn: "Notifications activées",
@@ -1018,6 +1074,32 @@ export const fr: Translation = {
     settings: "Réglages",
   },
   incidents: {
+    search: "Rechercher un incident",
+    filters: "Filtres",
+    state: {
+      all: "Tous",
+      draft: "Brouillons",
+      waiting: "En attente",
+      ready: "Rapport prêt",
+      failed: "Non terminé",
+    },
+    type: "Type",
+    anyType: "Tous les types",
+    period: {
+      title: "Quand",
+      any: "N’importe quand",
+      week: "7 derniers jours",
+      month: "30 derniers jours",
+    },
+    order: {
+      title: "Ordre",
+      newest: "Plus récents d’abord",
+      oldest: "Plus anciens d’abord",
+    },
+    noMatchTitle: "Aucun incident ne correspond",
+    noMatchBody: "Essayez d’autres mots ou moins de filtres.",
+    clear: "Effacer les filtres",
+    count: "{{count}} incidents",
     title: "Incidents",
     emptyTitle: "Aucun incident pour l’instant",
     emptyBody:
