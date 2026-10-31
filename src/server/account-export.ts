@@ -9,6 +9,7 @@ import {
   incidentDocuments,
   incidents,
   keyBackups,
+  notifications,
   pushTokens,
   reportEmails,
   reports,
@@ -138,7 +139,7 @@ export async function exportAccount(userId: string) {
       ])
     : [[], [], [], [], [], []];
 
-  const [emails, devices, backup] = await Promise.all([
+  const [emails, devices, backup, inbox] = await Promise.all([
     db()
       .select({
         incidentId: reportEmails.incidentId,
@@ -157,6 +158,17 @@ export async function exportAccount(userId: string) {
       .select({ userId: keyBackups.userId })
       .from(keyBackups)
       .where(eq(keyBackups.userId, userId)),
+    db()
+      .select({
+        kind: notifications.kind,
+        incidentId: notifications.incidentId,
+        documentKind: notifications.documentKind,
+        sentAt: notifications.createdAt,
+        readAt: notifications.readAt,
+      })
+      .from(notifications)
+      .where(eq(notifications.userId, userId))
+      .orderBy(asc(notifications.createdAt)),
   ]);
 
   const e = byIncident(evidence);
@@ -170,6 +182,7 @@ export async function exportAccount(userId: string) {
     account: account ?? null,
     recoveryPassphraseSet: backup.length > 0,
     notificationDevices: devices,
+    notifications: inbox,
     reportsEmailed: emails,
     incidents: incidentRows.map((incident) => ({
       ...incident,

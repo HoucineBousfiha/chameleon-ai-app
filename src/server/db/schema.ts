@@ -28,6 +28,7 @@ import type {
   PlanStage,
   PlanStatus,
 } from "@/lib/guidance/model";
+import type { PushKind } from "@/lib/push/model";
 import type { RegionSource } from "@/lib/region/resolve";
 import type { CustodyDetail, ServerAction } from "@/lib/custody/model";
 import type { KeyBackup } from "@/lib/vault/keyring";
@@ -511,6 +512,27 @@ export const pushTokens = pgTable(
     ...timestamps,
   },
   (table) => [index("push_tokens_user_idx").on(table.userId)],
+);
+
+/**
+ * The in-app notification inbox (Settings → Notifications): one row per
+ * notification sent, whether or not a device received it. The id is the
+ * push event's, so a retried job records it once. Like the push itself it
+ * holds no incident content: the kind and where it leads; the app writes
+ * the text in its own language.
+ */
+export const notifications = pgTable(
+  "notifications",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id").notNull(),
+    kind: text("kind").$type<PushKind>().notNull(),
+    incidentId: text("incident_id"),
+    documentKind: text("document_kind").$type<DocumentKind>(),
+    readAt: timestamp("read_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("notifications_user_idx").on(table.userId, table.createdAt)],
 );
 
 /**

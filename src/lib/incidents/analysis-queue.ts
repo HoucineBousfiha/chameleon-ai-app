@@ -25,6 +25,8 @@ export type PendingAnalysis = {
   requestedAt: string;
   attempts: number;
   nextAttemptAt: string | null;
+  /** AI credits shown when it was asked for; null if the balance wasn't known. */
+  expectedCost: number | null;
 };
 
 /** Waits after a failed send with a connection: 1, 5, 15, 30 min. */
@@ -41,6 +43,7 @@ type Row = {
   requested_at: string;
   attempts: number;
   next_attempt_at: string | null;
+  expected_cost: number | null;
 };
 
 const toPending = (r: Row): PendingAnalysis => ({
@@ -50,11 +53,12 @@ const toPending = (r: Row): PendingAnalysis => ({
   requestedAt: r.requested_at,
   attempts: r.attempts,
   nextAttemptAt: r.next_attempt_at,
+  expectedCost: r.expected_cost,
 });
 
 export async function listPending(): Promise<PendingAnalysis[]> {
   const rows = await db.getAllAsync<Row>(
-    `SELECT incident_id, language, reason, requested_at, attempts, next_attempt_at
+    `SELECT incident_id, language, reason, requested_at, attempts, next_attempt_at, expected_cost
        FROM pending_analyses ORDER BY requested_at ASC`,
   );
   return rows.map(toPending);
@@ -62,7 +66,7 @@ export async function listPending(): Promise<PendingAnalysis[]> {
 
 export async function getPending(incidentId: string): Promise<PendingAnalysis | null> {
   const row = await db.getFirstAsync<Row>(
-    `SELECT incident_id, language, reason, requested_at, attempts, next_attempt_at
+    `SELECT incident_id, language, reason, requested_at, attempts, next_attempt_at, expected_cost
        FROM pending_analyses WHERE incident_id = ?`,
     incidentId,
   );
@@ -74,17 +78,21 @@ export async function queueAnalysis(
   incidentId: string,
   language: AppLanguage,
   reason: QueueReason,
+  /** Credits shown when the person asked; undefined keeps what was saved. */
+  expectedCost?: number | null,
 ) {
   const existing = await getPending(incidentId);
+  const cost = expectedCost === undefined ? (existing?.expectedCost ?? null) : expectedCost;
   await db.runAsync(
-    `INSERT INTO pending_analyses (incident_id, language, reason, requested_at)
-     VALUES (?, ?, ?, ?)
+    `INSERT INTO pending_analyses (incident_id, language, reason, requested_at, expected_cost)
+     VALUES (?, ?, ?, ?, ?)
      ON CONFLICT (incident_id) DO UPDATE SET language = excluded.language,
-       reason = excluded.reason`,
+       reason = excluded.reason, expected_cost = excluded.expected_cost`,
     incidentId,
     language,
     reason,
     new Date().toISOString(),
+    cost,
   );
   if (!existing || existing.reason !== reason) {
     await recordCustody(incidentId, null, "analysis_queued", { reason });
@@ -158,7 +166,15 @@ export function processQueue(getToken: () => Promise<string | null>): Promise<Qu
           }
           continue;
         }
-        const { result } = await requestAnalysis(incident, getToken, pending.language);
+        // Never more than the cost shown when it was asked for: a higher
+        // one (more evidence added since) stops it, and the person is told.
+        const { result } = await requestAnalysis(
+          incident,
+          getToken,
+          pending.language,
+          undefined,
+          pending.expectedCost,
+        );
         if (result === "requested") {
           await cancelPending(incident.id);
           outcomes.push({ kind: "sent", incidentId: incident.id });

@@ -6,6 +6,7 @@ import {
   saveDocumentEdits,
 } from "@/server/guidance/service";
 import { respond } from "@/server/incidents/live";
+import { LIMITS, rateLimited } from "@/server/rate-limit";
 import { withSentry } from "@/server/sentry";
 
 // One prepared document (Step 7) for its owner: GET reads it, POST
@@ -30,6 +31,8 @@ export const POST = withSentry(
   async (request: Request, { id, kind }: Record<string, string>) => {
     const auth = await authenticate(request);
     if (!auth.ok) return auth.response;
+    const limited = await rateLimited(LIMITS.documents, auth.userId);
+    if (limited) return limited;
     const body = await request.json().catch(() => null);
     return respond(
       await requestDocument(guidanceServiceDeps(), auth.userId, id, kind, body),

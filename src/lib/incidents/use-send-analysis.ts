@@ -3,7 +3,7 @@ import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useLanguage } from "@/i18n";
-import { refreshBilling } from "@/lib/billing/api";
+import { cachedBilling, refreshBilling } from "@/lib/billing/api";
 import { reportEstimate } from "@/lib/billing/estimate";
 import { confirmCost, openPayment } from "@/lib/billing/payment";
 import {
@@ -52,8 +52,19 @@ export function useSendAnalysis() {
       setBusy(true);
       setProgress(null);
       try {
+        const evidence = [...incident.media, ...(incident.voiceNote ? [incident.voiceNote] : [])];
         const queue = async (reason: QueueReason): Promise<AnalysisRequestOutcome> => {
-          await queueAnalysis(incident.id, language, reason);
+          // Sent later without asking again: the cost shown now (from the
+          // balance in memory) goes with it as the most it may cost.
+          const known = cachedBilling();
+          const estimate = known
+            ? reportEstimate(known, evidence, options.kind ?? "analysis")
+            : null;
+          if (estimate && !estimate.affordable) {
+            openPayment(known!.subscription?.active ? "insufficient_credits" : "subscription_required");
+            return { result: "payment-required", version: null };
+          }
+          await queueAnalysis(incident.id, language, reason, estimate?.cost ?? null);
           showToast(
             reason === "offline" ? t("analysis.queuedOffline") : t("analysis.queuedWifi"),
             "info",
@@ -66,7 +77,6 @@ export function useSendAnalysis() {
         const status = await refreshBilling(() => getToken());
         let expectedCost: number | null = null;
         if (status) {
-          const evidence = [...incident.media, ...(incident.voiceNote ? [incident.voiceNote] : [])];
           const estimate = reportEstimate(status, evidence, options.kind ?? "analysis");
           if (!estimate.affordable) {
             openPayment(status.subscription?.active ? "insufficient_credits" : "subscription_required");

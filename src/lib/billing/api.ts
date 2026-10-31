@@ -46,6 +46,11 @@ async function call(
   }
 }
 
+/** The status already in memory (no request), or null. Works offline. */
+export function cachedBilling(): BillingStatus | null {
+  return current.kind === "loaded" ? current.status : null;
+}
+
 let inflight: Promise<BillingStatus | null> | null = null;
 /** The last token getter a screen used, to reload after an account switch. */
 let lastGetToken: GetToken | null = null;

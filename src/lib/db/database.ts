@@ -119,6 +119,11 @@ const MIGRATIONS: string[] = [
     last_error TEXT
   );
   `,
+  // The AI credits shown when a queued analysis was asked for: sent with it
+  // later, so the server never charges more than the person saw.
+  `
+  ALTER TABLE pending_analyses ADD COLUMN expected_cost INTEGER;
+  `,
 ];
 
 function migrate() {

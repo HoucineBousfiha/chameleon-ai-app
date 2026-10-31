@@ -1,5 +1,5 @@
-// Push notifications (PLAN.md Phase 10): sends one notification to the
-// person's devices, then checks the delivery receipts 15 minutes later and
+// Push notifications (PLAN.md Phase 10): records it in the person's inbox
+// (Settings → Notifications), sends it to their devices, then checks the delivery receipts 15 minutes later and
 // deletes tokens Apple or Google rejected. When no device was reached, a
 // ready (or failed) report is emailed instead. Retries go step by step; a
 // person with no registered device costs one database read.
@@ -12,6 +12,7 @@ import { Sentry } from "@/server/sentry";
 import { drizzleStore } from "@/server/incidents/drizzle-store";
 import { inngest } from "@/server/inngest/client";
 import { pushRequested } from "@/server/inngest/push-events";
+import { liveNotificationStore } from "@/server/notifications/live";
 import { expoTransport } from "@/server/push/expo";
 import { emailIfUnreached } from "@/server/push/ready-email-service";
 import { checkReceipts, notifyUser, type PushDeps } from "@/server/push/service";
@@ -29,8 +30,19 @@ export const sendPush = inngest.createFunction(
     triggers: pushRequested,
     retries: 3,
   },
-  async ({ event, step }) => {
+  async ({ event, step, runId }) => {
     const { userId, kind, incidentId, documentKind, exceptToken } = event.data;
+    // In the inbox even when no device gets it. The event id keeps a
+    // retried step from adding it twice.
+    await step.run("record", () =>
+      liveNotificationStore.record({
+        id: event.id ?? runId,
+        userId,
+        kind,
+        incidentId,
+        documentKind,
+      }),
+    );
     const result = await step.run("send", () =>
       notifyUser(deps(), {
         userId,

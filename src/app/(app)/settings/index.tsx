@@ -11,6 +11,8 @@ import { RegionSection } from "@/components/settings/region-section";
 import { SettingsRow } from "@/components/settings/settings-row";
 import { SettingsSection } from "@/components/settings/settings-section";
 import { AppText } from "@/components/ui/app-text";
+import { CountBadge } from "@/components/ui/count-badge";
+import { ChevronForwardIcon } from "@/components/ui/icons";
 import { Skeleton, SkeletonScreen } from "@/components/ui/skeleton";
 import { useLanguage } from "@/i18n";
 import { exportMyData, shareExport } from "@/lib/account/export-data";
@@ -19,6 +21,7 @@ import { useGetToken } from "@/lib/auth/use-get-token";
 import { trackAppearanceChanged } from "@/lib/events/settings";
 import { resetOnboarding } from "@/lib/launch/launch-flow";
 import { canDetectConnectionType } from "@/lib/network";
+import { useUnreadCount } from "@/lib/notifications/inbox";
 import {
   changeNotifications,
   pushPermission,
@@ -191,13 +194,15 @@ const NOTIFICATION_STATUS = {
 } as const satisfies Record<PushPermission, string>;
 
 /**
- * Whether this device gets "your report is ready" and security alerts.
- * Tapping asks (if it still can) or opens the system settings; the value is
- * read again when the person comes back from them.
+ * The inbox of notifications sent (signed in), with the unread count, and
+ * whether this device gets "your report is ready" and security alerts.
+ * Tapping the latter asks (if it still can) or opens the system settings;
+ * the value is read again when the person comes back from them.
  */
 function NotificationsSection() {
   const { t } = useTranslation();
-  const { language } = useLanguage();
+  const { language, rtl } = useLanguage();
+  const unread = useUnreadCount();
   const { isSignedIn } = useAuth();
   const getToken = useGetToken();
   const { palette } = usePalette();
@@ -236,6 +241,19 @@ function NotificationsSection() {
       title={t("notifications.title")}
       footer={isSignedIn ? `${footer}\n\n${t("notifications.emailsFooter")}` : footer}
     >
+      {isSignedIn ? (
+        <SettingsRow
+          icon={{ ios: "tray.full.fill", android: "inbox" }}
+          label={t("notifications.inbox.row")}
+          onPress={() => router.push("/settings/notifications")}
+          trailing={
+            <View className="flex-row items-center gap-1.5">
+              <CountBadge count={unread} />
+              <ChevronForwardIcon size={16} color={palette.muted} rtl={rtl} />
+            </View>
+          }
+        />
+      ) : null}
       <SettingsRow
         icon={{ ios: "bell.badge.fill", android: "notifications" }}
         label={t("notifications.row")}

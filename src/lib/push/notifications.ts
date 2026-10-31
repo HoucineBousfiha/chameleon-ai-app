@@ -257,19 +257,19 @@ export async function changeNotifications(t: TFunction, onGranted: () => void) {
   void Linking.openSettings();
 }
 
-/** Opens the screen a tapped notification is about. */
-function openFrom(response: ExpoNotifications.NotificationResponse | null) {
-  const url = response?.notification.request.content.data?.url;
-  if (isAllowedPushUrl(url)) router.push(url as never);
-}
-
 /**
  * Taps: the one that launched the app (once), then any while it runs.
- * Returns a cleanup.
+ * Each opens the screen it's about; `onOpen` hears which. Returns a cleanup.
  */
-export function handleNotificationTaps(): () => void {
+export function handleNotificationTaps(onOpen: (url: string) => void): () => void {
   const N = load();
   if (!N) return () => {};
+  const openFrom = (response: ExpoNotifications.NotificationResponse | null) => {
+    const url = response?.notification.request.content.data?.url;
+    if (!isAllowedPushUrl(url)) return;
+    router.push(url as never);
+    onOpen(url);
+  };
   const launched = N.getLastNotificationResponse();
   if (launched) {
     // After the first screen is in place.

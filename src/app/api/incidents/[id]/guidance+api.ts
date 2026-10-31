@@ -2,6 +2,7 @@ import { authenticate } from "@/server/auth";
 import { guidanceServiceDeps } from "@/server/guidance/live";
 import { getGuidanceView, requestGuidance } from "@/server/guidance/service";
 import { respond } from "@/server/incidents/live";
+import { LIMITS, rateLimited } from "@/server/rate-limit";
 import { withSentry } from "@/server/sentry";
 
 // An incident's guidance plan (Step 6), for its owner only.
@@ -27,6 +28,8 @@ export const POST = withSentry(
   async (request: Request, { id }: Record<string, string>) => {
     const auth = await authenticate(request);
     if (!auth.ok) return auth.response;
+    const limited = await rateLimited(LIMITS.guidance, auth.userId);
+    if (limited) return limited;
     const body = await request.json().catch(() => null);
     return respond(
       await requestGuidance(guidanceServiceDeps(), auth.userId, id, body),

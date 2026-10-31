@@ -19,6 +19,7 @@ import { deleteGeminiFile } from "@/server/gemini";
 import { deleteFolder } from "@/server/imagekit";
 import { drizzleStore } from "@/server/incidents/drizzle-store";
 import { evidenceFolder } from "@/server/incidents/service";
+import { liveNotificationStore } from "@/server/notifications/live";
 
 export const deleteAccount = inngest.createFunction(
   {
@@ -49,6 +50,7 @@ export const deleteAccount = inngest.createFunction(
       const tokens = await drizzleStore.listPushTokens(userId);
       await drizzleStore.deletePushTokens(tokens.map((t) => t.token));
     });
+    await step.run("delete-notifications", () => liveNotificationStore.remove(userId));
     const incidentsDeleted = await step.run("delete-incidents", () =>
       drizzleStore.deleteIncidents({ userId }),
     );

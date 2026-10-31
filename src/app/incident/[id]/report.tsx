@@ -157,6 +157,27 @@ export default function IncidentReportScreen() {
     incident
       ? { label, onPress: () => void resend(), disabled: busy }
       : undefined;
+  // A retry is charged again (a failed run gave its credits back): its
+  // cost is said under the button, like "Analyze with AI".
+  const retryEstimate =
+    billingStatus && incident
+      ? reportEstimate(
+          billingStatus,
+          [...incident.media, ...(incident.voiceNote ? [incident.voiceNote] : [])],
+          state.kind === "loaded" && state.view.report ? "update" : "analysis",
+        )
+      : null;
+  const retryNote = retryEstimate
+    ? {
+        text: retryEstimate.free
+          ? t("billing.cost.free")
+          : t("billing.cost.uses", {
+              cost: format.count(retryEstimate.cost),
+              available: format.count(billingStatus!.credits.available),
+            }),
+        onPress: () => router.push("/credits-info"),
+      }
+    : null;
 
   // Queued (no connection, or waiting for Wi-Fi): said plainly, with a way
   // to send it on mobile data now, or to cancel.
@@ -283,6 +304,7 @@ export default function IncidentReportScreen() {
         title={t("report.status.notSentTitle")}
         body={t("report.status.notSentBody")}
         action={retry(t("report.status.send"))}
+        note={retryNote}
       />
     );
   } else {
@@ -327,6 +349,7 @@ export default function IncidentReportScreen() {
             detail={t(`report.status.failure.${view.failure ?? "unknown"}`)}
             body={t("report.status.failedBody")}
             action={retry(t("report.status.retry"))}
+            note={retryNote}
           />
         );
       } else if (!view.report) {
@@ -337,6 +360,7 @@ export default function IncidentReportScreen() {
             title={t("report.status.notSentTitle")}
             body={t("report.status.notSentBody")}
             action={retry(t("report.status.send"))}
+            note={retryNote}
           />
         );
       }

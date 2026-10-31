@@ -4,17 +4,23 @@ import { useTranslation } from "react-i18next";
 import { DynamicColorIOS, Platform } from "react-native";
 
 import { useIntro } from "@/components/splash/intro";
+import { formatCount } from "@/components/ui/count-badge";
+import { useLanguage } from "@/i18n";
 import { dark, light } from "@/theme/brand-palette";
 import { useFastAccessRouting } from "@/lib/fast-access/launch";
 import { askForDisclaimer } from "@/lib/launch/disclaimer-gate";
 import { needsDisclaimerUpdate } from "@/lib/launch/launch-flow";
+import { useUnreadCount } from "@/lib/notifications/inbox";
 import { usePalette } from "@/theme/use-palette";
 
 // The system tab bar (Liquid Glass on iOS 26+, Material on Android):
-// Home · Incidents · Settings. In RTL the order mirrors with the layout.
+// Home · Incidents · Settings (with the unread notifications count). In RTL
+// the order mirrors with the layout.
 export default function AppTabsLayout() {
   const { t } = useTranslation();
   const { palette } = usePalette();
+  const { locale } = useLanguage();
+  const unread = useUnreadCount();
   // App icon quick actions and iOS controls: open what was picked.
   useFastAccessRouting();
   // Hidden while the splash plays (its first frame must match the native
@@ -71,6 +77,11 @@ export default function AppTabsLayout() {
         <NativeTabs.Trigger.Label>
           {t("tabs.settings")}
         </NativeTabs.Trigger.Label>
+        {/* Unread notifications (Settings → Notifications), only when there
+            are some: a badge with text ignores `hidden`, so none at zero. */}
+        <NativeTabs.Trigger.Badge hidden={unread === 0}>
+          {unread > 0 ? formatCount(unread, locale) : undefined}
+        </NativeTabs.Trigger.Badge>
       </NativeTabs.Trigger>
     </NativeTabs>
   );
