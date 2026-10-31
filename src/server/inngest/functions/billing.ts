@@ -12,6 +12,7 @@ import { accountEmail } from "@/server/account";
 import { openLink } from "@/server/app-links";
 import { sendEmail } from "@/server/email/resend";
 import { serverEnv } from "@/server/env";
+import { Sentry } from "@/server/sentry";
 import { revenueCatEventReceived } from "@/server/inngest/billing-events";
 import { inngest } from "@/server/inngest/client";
 
@@ -59,11 +60,19 @@ export const revenueCatEvent = inngest.createFunction(
           mailer: { send: sendEmail },
           assetsEndpoint: serverEnv("IMAGEKIT_URL_ENDPOINT"),
           openLink,
+          // Development only (unset in production): all billing emails go here.
+          testRecipient: process.env.EMAIL_TEST_RECIPIENT?.trim() || null,
         },
         parsed,
         kind,
       );
     });
+    if (email.startsWith("rejected_")) {
+      Sentry.captureMessage(`Billing email refused by Resend (${email})`, {
+        level: "warning",
+        tags: { feature: "billing-email" },
+      });
+    }
     logger.info("RevenueCat event", { type: stored.type, ...result, email });
     return { ...result, email };
   },

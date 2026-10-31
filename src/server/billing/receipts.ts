@@ -2,7 +2,7 @@ import type { AppLanguage } from "@/i18n/languages";
 import { packOf, planInfo, planOf } from "@/server/billing/config";
 import { accountOf, type ProcessOutcome, type RcEvent } from "@/server/billing/webhook";
 import { billingEmail, type BillingEmailKind } from "@/server/email/billing-email";
-import type { OutgoingEmail } from "@/server/email/resend";
+import { EmailError, type OutgoingEmail } from "@/server/email/resend";
 
 // Which RevenueCat events get an email, and sending it. Only verified,
 // processed events (src/server/billing/webhook.ts): never what the app says.
@@ -14,6 +14,12 @@ export type ReceiptDeps = {
   mailer: { send(email: OutgoingEmail): Promise<{ id: string }> };
   assetsEndpoint: string;
   openLink(path: string, language: AppLanguage): string | null;
+  /**
+   * Development: every billing email goes to this address instead
+   * (EMAIL_TEST_RECIPIENT), e.g. the Resend account's own address while no
+   * sending domain is verified. Never set in production.
+   */
+  testRecipient?: string | null;
 };
 
 /** The email an event calls for, or null. */
@@ -40,7 +46,13 @@ export function receiptKind(event: RcEvent, outcome: ProcessOutcome): BillingEma
   }
 }
 
-export type SendOutcome = "sent" | "no_account" | "no_verified_email";
+export type SendOutcome =
+  | "sent"
+  | "sent_to_test_inbox"
+  | "no_account"
+  | "no_verified_email"
+  /** Resend refused it (e.g. 403: sender domain not verified). Not retried. */
+  | `rejected_${number}`;
 
 export async function sendBillingEmail(
   deps: ReceiptDeps,
@@ -54,6 +66,8 @@ export async function sendBillingEmail(
   const language = (await deps.language(userId).catch(() => null)) ?? "en";
   const plan = planOf(event.productId);
   const pack = packOf(event.productId);
+  const test = event.environment === "SANDBOX" || event.store === "TEST_STORE";
+  const recipient = deps.testRecipient || to;
   const email = billingEmail({
     kind,
     language,
@@ -68,10 +82,23 @@ export async function sendBillingEmail(
     store: event.store,
     orderId: event.transactionId,
     account: to,
-    test: event.environment === "SANDBOX" || event.store === "TEST_STORE",
+    test,
     assetsEndpoint: deps.assetsEndpoint,
     link: deps.openLink("/settings/plan", language),
   });
-  await deps.mailer.send({ to, ...email, idempotencyKey: `billing-email-${event.id}` });
-  return "sent";
+  try {
+    await deps.mailer.send({
+      to: recipient,
+      ...email,
+      idempotencyKey: `billing-email-${event.id}`,
+    });
+  } catch (error) {
+    // A refusal won't change on retry (unverified sender, bad address):
+    // reported, not retried. Rate limits and outages are retried.
+    if (error instanceof EmailError && error.status >= 400 && error.status < 500 && error.status !== 429) {
+      return `rejected_${error.status}`;
+    }
+    throw error;
+  }
+  return recipient === to ? "sent" : "sent_to_test_inbox";
 }

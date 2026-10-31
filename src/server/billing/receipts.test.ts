@@ -148,6 +148,26 @@ describe("purchase emails", () => {
     );
   });
 
+  it("doesn't retry an email Resend refuses, and can route to a test inbox", async () => {
+    const { EmailError } = await import("@/server/email/resend");
+    const refused = deps({
+      mailer: {
+        async send() {
+          throw new EmailError("Resend 403 validation_error", 403);
+        },
+      },
+    });
+    assert.equal(await sendBillingEmail(refused.d, event("INITIAL_PURCHASE"), "subscribed"), "rejected_403");
+    // Development: everything goes to the test inbox.
+    const test = deps({ testRecipient: "me@resend-account.dev" });
+    assert.equal(
+      await sendBillingEmail(test.d, event("INITIAL_PURCHASE", { store: "TEST_STORE" }), "subscribed"),
+      "sent_to_test_inbox",
+    );
+    await sendBillingEmail(test.d, event("RENEWAL"), "renewed");
+    assert.deepEqual(test.sent.map((e) => e.to), ["me@resend-account.dev", "me@resend-account.dev"]);
+  });
+
   it("tells when access ends after turning auto-renewal off", async () => {
     const { d, sent } = deps();
     await sendBillingEmail(d, event("CANCELLATION", { cancel_reason: "UNSUBSCRIBE" }), "cancelled");
