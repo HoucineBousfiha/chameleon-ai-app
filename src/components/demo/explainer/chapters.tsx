@@ -23,8 +23,6 @@ import {
 } from "@/components/demo/explainer/kit";
 import { AppText } from "@/components/ui/app-text";
 import { useLanguage } from "@/i18n";
-import { entryTitle } from "@/lib/emergency-presentation";
-import { useEmergencyInfo } from "@/lib/region/detect";
 import { usePalette } from "@/theme/use-palette";
 
 // "How it works", told as eight short chapters. Each one shows what happens
@@ -81,7 +79,14 @@ const icons = {
   controls: { ios: "switch.2", android: "tune" },
   widget: { ios: "square.grid.2x2.fill", android: "widgets" },
   sparkle: { ios: "sparkles", android: "auto_awesome" },
+  sos: { ios: "shield.fill", android: "local_police" },
+  ambulance: { ios: "cross.case.fill", android: "medical_services" },
+  fire: { ios: "flame.fill", android: "local_fire_department" },
 } as const;
+
+// The emergency widget, kept general: services as icons, never one
+// country's numbers.
+const SERVICES = [icons.sos, icons.ambulance, icons.fire, icons.phone];
 
 const NUM = (locale: string, n: number, digits = 1) =>
   new Intl.NumberFormat(locale, { minimumIntegerDigits: digits }).format(n);
@@ -1354,13 +1359,10 @@ function AccessChapter() {
   const { t } = useTranslation();
   const { palette } = usePalette();
   const { locale } = useLanguage();
-  const { strip } = useEmergencyInfo();
-  const numbers = strip.slice(0, 4);
   const clock = new Intl.DateTimeFormat(locale, {
     hour: "numeric",
     minute: "2-digit",
   }).format(new Date(2026, 0, 1, 9, 41));
-  const first = numbers[0];
   const controlLabel =
     Platform.OS === "ios"
       ? t("demo.explainer.mock.controlCenter")
@@ -1394,21 +1396,14 @@ function AccessChapter() {
                   {t("demo.explainer.mock.record")}
                 </AppText>
               </View>
-              {/* Emergency numbers widget: the person's own numbers. */}
+              {/* Emergency widget: one tap per service. */}
               <View className="h-[66px] w-[66px] flex-row flex-wrap content-center justify-center gap-1 rounded-[16px] bg-sheet p-1 dark:bg-sheet-dark">
-                {numbers.map((entry) => (
+                {SERVICES.map((icon) => (
                   <View
-                    key={entry.id}
+                    key={icon.ios}
                     className="h-[26px] w-[26px] items-center justify-center rounded-[8px] bg-danger dark:bg-danger-dark"
                   >
-                    <AppText
-                      weight="bold"
-                      numberOfLines={1}
-                      adjustsFontSizeToFit
-                      className="px-0.5 text-[10px] text-on-electric dark:text-on-electric-dark"
-                    >
-                      {entry.number}
-                    </AppText>
+                    <Icon name={icon} size={13} color={palette.onElectric} />
                   </View>
                 ))}
               </View>
@@ -1519,18 +1514,13 @@ function AccessChapter() {
           style={{ opacity: 0.55 }}
         />
       </Move>
-      {first ? (
-        <Move w={300} h={36} keys={popKeys(180, 394, 6600)}>
-          <Chip
-            icon={icons.phone}
-            label={t("demo.explainer.mock.calling", {
-              number: first.number,
-              service: entryTitle(t, first),
-            })}
-            tone="danger"
-          />
-        </Move>
-      ) : null}
+      <Move w={300} h={36} keys={popKeys(180, 394, 6600)}>
+        <Chip
+          icon={icons.phone}
+          label={t("demo.explainer.mock.calling")}
+          tone="danger"
+        />
+      </Move>
     </>
   );
 }

@@ -1282,7 +1282,7 @@ export const ar: Translation = {
         widgets: "الأدوات",
         record: "تسجيل",
         instant: "يُفتح فورًا",
-        calling: "جارٍ الاتصال بـ {{number}} · {{service}}",
+        calling: "جارٍ الاتصال بخدمات الطوارئ",
       },
     },
   },
