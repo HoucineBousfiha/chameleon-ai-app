@@ -1297,7 +1297,7 @@ export const en = {
         widgets: "Widgets",
         record: "Record",
         instant: "Opens in an instant",
-        calling: "Calling {{number}} · {{service}}",
+        calling: "Calling emergency services",
       },
     },
   },

@@ -1284,7 +1284,7 @@ export const ary: Translation = {
         widgets: "الويدجيتات",
         record: "سجّل",
         instant: "كيتحلّ فرمشة عين",
-        calling: "كنعيّط لـ {{number}} · {{service}}",
+        calling: "كنعيّط للإغاثة",
       },
     },
   },

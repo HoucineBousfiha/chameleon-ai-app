@@ -1304,7 +1304,7 @@ export const fr: Translation = {
         widgets: "Widgets",
         record: "Filmer",
         instant: "S’ouvre en un instant",
-        calling: "Appel du {{number}} · {{service}}",
+        calling: "Appel des secours",
       },
     },
   },
