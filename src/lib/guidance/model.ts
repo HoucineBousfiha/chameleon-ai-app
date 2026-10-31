@@ -157,8 +157,8 @@ export const ACTION_SPECS: Record<ActionType, ActionSpec> = {
 
 /**
  * Actions worth considering per category, before the AI narrows them to
- * this incident. Also decides which official topics are researched, so the
- * search never needs the person's details.
+ * this incident. Also decides which official topics are researched live
+ * for each plan.
  */
 export const CANDIDATE_ACTIONS: Record<IncidentType | "unknown", ActionType[]> =
   {
@@ -280,11 +280,15 @@ export type Jurisdiction = {
 // --- sources ----------------------------------------------------------------
 
 /**
- * verified: the passage is on the page, and the page is an official site of
- * the jurisdiction. general: the passage is on the page, but the site isn't
- * official. requires_confirmation: the page couldn't be read as text (PDF…)
- * or official sources disagree. could_not_verify: the passage isn't on the
- * page. source_unavailable: the page couldn't be fetched.
+ * Researched live for each plan (Google Search through Gemini), checked in
+ * code, never kept anywhere but the plan that cites them.
+ *
+ * verified: the passage is on the page, the page is an official site of the
+ * jurisdiction, and it describes rules or procedures in force. general: the
+ * passage is on the page, but the site isn't official (or it's general
+ * advice). requires_confirmation: see ClaimNote. could_not_verify: the
+ * passage isn't on the page. source_unavailable: the page couldn't be
+ * fetched.
  */
 export const CLAIM_STATUSES = [
   "verified",
@@ -301,9 +305,25 @@ export const CLAIM_KINDS = [
   "deadline",
   "procedure",
   "cost",
+  "contact",
   "other",
 ] as const;
 export type ClaimKind = (typeof CLAIM_KINDS)[number];
+
+/**
+ * Why a claim needs confirming: pdf (the PDF's text couldn't be searched
+ * reliably), conflict (sources disagree), proposed (a bill or draft, not
+ * law yet), outdated (replaced or no longer in force), unclear (whether it
+ * is still in force couldn't be told).
+ */
+export const CLAIM_NOTES = [
+  "pdf",
+  "conflict",
+  "proposed",
+  "outdated",
+  "unclear",
+] as const;
+export type ClaimNote = (typeof CLAIM_NOTES)[number];
 
 export type SourceRecord = {
   id: string;
@@ -328,6 +348,10 @@ export type Claim = {
   /** Verbatim from the page, in the page's language. */
   quote: string;
   status: ClaimStatus;
+  /** Set when status is requires_confirmation (older plans: absent). */
+  note?: ClaimNote | null;
+  /** contact claims: an official number, in E.164, found in the quote. */
+  phone?: string | null;
 };
 
 // --- the plan ---------------------------------------------------------------
@@ -647,7 +671,9 @@ function isClaim(v: unknown): v is Claim {
     oneOf(CLAIM_KINDS)(v.kind) &&
     isString(v.statement) &&
     isString(v.quote) &&
-    isClaimStatus(v.status)
+    isClaimStatus(v.status) &&
+    (v.note === undefined || v.note === null || oneOf(CLAIM_NOTES)(v.note)) &&
+    (v.phone === undefined || v.phone === null || isString(v.phone))
   );
 }
 

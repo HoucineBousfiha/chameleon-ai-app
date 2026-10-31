@@ -11,6 +11,15 @@ const UPLOAD_TIMEOUT_MS = 300_000;
 const ACTIVE_WAIT_MS = 120_000;
 const ACTIVE_POLL_MS = 2_000;
 
+/**
+ * How long a request may wait for the first byte. Expo's dev server swaps
+ * `fetch` for a shim (fetch-nodeshim) that gives up after 30 s without a
+ * response, ignoring the abort signal; a grounded call (search, then read
+ * pages, then answer) often takes longer. Standard fetch ignores this
+ * option: the abort signals set the real limits.
+ */
+const waitFor = (ms: number) => ({ connectTimeout: ms }) as RequestInit;
+
 /** Multimodal analysis (video, photos, audio, text). */
 export function analysisModel() {
   return process.env.GEMINI_ANALYSIS_MODEL?.trim() || "gemini-3.8-flash";
@@ -87,6 +96,7 @@ export async function uploadFile(
       "Content-Type": "application/json",
     }),
     body: JSON.stringify({ file: { display_name: displayName } }),
+    ...waitFor(TIMEOUT_MS),
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
   const uploadUrl = start.headers.get("x-goog-upload-url");
@@ -99,6 +109,7 @@ export async function uploadFile(
       "X-Goog-Upload-Command": "upload, finalize",
     },
     body: bytes,
+    ...waitFor(UPLOAD_TIMEOUT_MS),
     signal: AbortSignal.timeout(UPLOAD_TIMEOUT_MS),
   });
   if (!upload.ok) throw await failure(upload, "Upload");
@@ -111,7 +122,8 @@ export async function uploadFile(
     await new Promise((resolve) => setTimeout(resolve, ACTIVE_POLL_MS));
     const poll = await fetch(`${BASE}/v1beta/${file.name}`, {
       headers: headers(),
-      signal: AbortSignal.timeout(TIMEOUT_MS),
+      ...waitFor(TIMEOUT_MS),
+    signal: AbortSignal.timeout(TIMEOUT_MS),
     });
     if (!poll.ok) throw await failure(poll, "File status");
     file = (await poll.json()) as FileResource;
@@ -129,6 +141,7 @@ export async function uploadFile(
 export async function geminiFileUsable(name: string): Promise<boolean> {
   const response = await fetch(`${BASE}/v1beta/${name}`, {
     headers: headers(),
+    ...waitFor(TIMEOUT_MS),
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
   // Gone (deleted or expired early) or not ours: upload again.
@@ -141,6 +154,7 @@ export async function deleteGeminiFile(name: string) {
   const response = await fetch(`${BASE}/v1beta/${name}`, {
     method: "DELETE",
     headers: headers(),
+    ...waitFor(TIMEOUT_MS),
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
   // Files expire after 48 h anyway: gone counts as done.
@@ -154,6 +168,20 @@ export type Part =
 
 export type Usage = { inputTokens: number; outputTokens: number };
 
+/**
+ * What Google Search grounding and URL context did during the call (live
+ * spike: only present without a JSON response mode). `results` are the
+ * search results (their links are Google redirects, `title` usually the
+ * site); `domains` the sites among them; `retrieved` the real pages URL
+ * context read.
+ */
+export type Grounding = {
+  queries: string[];
+  results: { redirect: string; title: string | null }[];
+  domains: string[];
+  retrieved: { url: string; ok: boolean }[];
+};
+
 export type GenerateResult = {
   /** Concatenated text parts (thought parts excluded). */
   text: string;
@@ -161,7 +189,57 @@ export type GenerateResult = {
   parts: Record<string, unknown>[];
   finishReason: string | null;
   usage: Usage;
+  grounding: Grounding;
 };
+
+/** Live Google Search and page reading, Gemini's built-in tools. */
+export const SEARCH_TOOLS = [{ googleSearch: {} }, { urlContext: {} }];
+
+const REDIRECT_HOST = "vertexaisearch.cloud.google.com";
+
+function readGrounding(candidate: {
+  groundingMetadata?: {
+    webSearchQueries?: string[];
+    groundingChunks?: { web?: { uri?: string; title?: string } }[];
+  };
+  urlContextMetadata?: {
+    urlMetadata?: { retrievedUrl?: string; urlRetrievalStatus?: string }[];
+  };
+} | undefined): Grounding {
+  const meta = candidate?.groundingMetadata;
+  const queries = (meta?.webSearchQueries ?? []).filter(
+    (q) => typeof q === "string" && q.trim(),
+  );
+  const domains = new Set<string>();
+  const results: Grounding["results"] = [];
+  for (const chunk of meta?.groundingChunks ?? []) {
+    // The title is usually the result's domain; the uri a redirect to it.
+    const raw = chunk.web?.title?.trim() || null;
+    const title = raw?.toLowerCase();
+    if (title && /^[a-z0-9.-]+\.[a-z]{2,}$/.test(title)) domains.add(title);
+    const uri = chunk.web?.uri;
+    if (uri && !results.some((r) => r.redirect === uri)) {
+      results.push({ redirect: uri, title: raw });
+    }
+  }
+  const retrieved: Grounding["retrieved"] = [];
+  for (const item of candidate?.urlContextMetadata?.urlMetadata ?? []) {
+    const url = item.retrievedUrl;
+    if (!url) continue;
+    let host: string;
+    try {
+      host = new URL(url).hostname.toLowerCase();
+    } catch {
+      continue;
+    }
+    if (host === REDIRECT_HOST) continue;
+    retrieved.push({
+      url,
+      ok: item.urlRetrievalStatus === "URL_RETRIEVAL_STATUS_SUCCESS",
+    });
+  }
+  return { queries, results, domains: [...domains], retrieved };
+}
 
 export async function generateContent(
   model: string,
@@ -169,6 +247,7 @@ export async function generateContent(
     systemInstruction?: { parts: { text: string }[] };
     contents: { role?: "user"; parts: Part[] }[];
     generationConfig?: Record<string, unknown>;
+    tools?: Record<string, unknown>[];
   },
 ): Promise<GenerateResult> {
   const response = await fetch(
@@ -177,19 +256,22 @@ export async function generateContent(
       method: "POST",
       headers: headers({ "Content-Type": "application/json" }),
       body: JSON.stringify(body),
-      signal: AbortSignal.timeout(TIMEOUT_MS),
+      ...waitFor(TIMEOUT_MS),
+    signal: AbortSignal.timeout(TIMEOUT_MS),
     },
   );
   if (!response.ok) throw await failure(response, `${model} call`);
   const json = (await response.json()) as {
-    candidates?: {
+    candidates?: (Parameters<typeof readGrounding>[0] & {
       content?: { parts?: Record<string, unknown>[] };
       finishReason?: string;
-    }[];
+    })[];
     usageMetadata?: {
       promptTokenCount?: number;
       candidatesTokenCount?: number;
       thoughtsTokenCount?: number;
+      /** Search results and pages read by the built-in tools. */
+      toolUsePromptTokenCount?: number;
     };
   };
   const candidate = json.candidates?.[0];
@@ -204,10 +286,12 @@ export async function generateContent(
     parts,
     finishReason: candidate?.finishReason ?? null,
     usage: {
-      inputTokens: usage.promptTokenCount ?? 0,
+      inputTokens:
+        (usage.promptTokenCount ?? 0) + (usage.toolUsePromptTokenCount ?? 0),
       outputTokens:
         (usage.candidatesTokenCount ?? 0) + (usage.thoughtsTokenCount ?? 0),
     },
+    grounding: readGrounding(candidate),
   };
 }
 

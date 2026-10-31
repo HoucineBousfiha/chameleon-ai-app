@@ -65,13 +65,13 @@ Rules:
 3. Never invent procedural details: no deadlines, durations, fees, article numbers, phone numbers, addresses, office names, website addresses or "mandatory" documents. Do not write any number or digit in any text field. Official requirements are given to you as CHECKED CLAIMS: refer to them only by putting their ids in claimIds, and do not restate them in your text.
 4. "needs" lists things generally useful to have ready (an ID card, the recordings, names of witnesses if known). Never say they are required.
 5. Never decide guilt, fault or who is responsible. Never encourage confronting anyone, following someone, going back to an unsafe place, or collecting more evidence at personal risk.
-6. If a missing fact changes what to do (for example whether someone was injured, whether a vehicle was insured, or where it happened), ask it in "questions" (at most three, short, answerable in one line) and put the question id in questionIds of the actions it affects. Don't ask what the report already answers or what the person already answered.
+6. If a missing fact changes what to do (for example whether someone was injured, whether a vehicle was insured, or where it happened), ask it in "questions". When MISSING JURISDICTION is given, one of the questions must ask exactly that (for example the state or province where it happened), unless the person already answered it (at most three, short, answerable in one line) and put the question id in questionIds of the actions it affects. Don't ask what the report already answers or what the person already answered.
 7. dependsOn: only when an action truly needs another finished first. alternativeTo: when either of two actions is enough.
 8. placeCategories: kinds of places that could help with that action, chosen from the categories allowed for it. Empty when no place is needed.
 9. Actions the person already finished stay in the plan only if something about them still matters.
 10. safetySignals: physical danger indicated by the report (injury, weapon, fire, threat, assault). Empty if none.
 11. overview: one or two sentences on where things stand and what matters first.
-12. limitations: what this plan cannot know (for example, no official source was found). Keep it short.
+12. limitations: what this plan cannot know (for example, no official source was found, or official sources disagree or need confirming). Keep it short. Never present general suggestions as official requirements.
 13. Call the person's phone or tablet their "device" (never "phone"), except for phone calls and phone numbers.`;
 }
 
@@ -88,6 +88,8 @@ export function buildPrompt(input: {
   candidates: ActionType[];
   claims: Claim[];
   researchFailed: boolean;
+  /** Smaller jurisdictions the rules depend on, unknown (research). */
+  jurisdictionGaps?: string[];
 }): string {
   const { report } = input;
   const j = input.jurisdiction;
@@ -120,7 +122,8 @@ export function buildPrompt(input: {
   );
   const claims = input.claims
     .filter((c) => c.status !== "could_not_verify")
-    .map((c) => `- [${c.id}] topic ${c.topic}, ${c.kind}, ${c.status}: ${c.statement}`);
+    .map((c) => `- [${c.id}] topic ${c.topic}, ${c.kind}, ${c.status}${c.note ? ` (${c.note})` : ""}: ${c.statement}`);
+  const gaps = input.jurisdictionGaps ?? [];
 
   return [
     "INCIDENT REPORT (validated)",
@@ -163,14 +166,17 @@ export function buildPrompt(input: {
     "ACTION CATALOG",
     ...catalog,
     "",
-    "CHECKED CLAIMS (official information found and checked against its source)",
+    "CHECKED CLAIMS (researched live on the web now and checked against their pages; verified = official and in force, general = not an official source, requires_confirmation = see the note)",
     claims.length
       ? claims.join("\n")
       : input.researchFailed
-        ? "- none: the search for official sources failed this time."
+        ? "- none: the live search for official sources failed this time."
         : j.country
-          ? "- none found."
+          ? "- none: no reliable official source was found. Say so in limitations."
           : "- none: the country is unknown.",
+    gaps.length
+      ? `\nMISSING JURISDICTION (the rules depend on it): ${gaps.join("; ")}`
+      : null,
   ]
     .filter((x) => x !== null)
     .join("\n");

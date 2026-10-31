@@ -41,6 +41,9 @@ export function placeUrlFor(
     : `https://www.google.com/maps/search/?api=1&query=${pointOf(place)}`;
 }
 
-/** Only an E.164 number the provider gave (validated on the server). */
-export const callableNumber = (phone: string | null) =>
-  !!phone && /^\+[1-9]\d{6,14}$/.test(phone);
+/**
+ * Only a number the server validated: E.164 from a places provider or an
+ * official page, or a short service number found on an official page.
+ */
+export const callableNumber = (phone: string | null | undefined) =>
+  !!phone && (/^\+[1-9]\d{6,14}$/.test(phone) || /^\d{2,6}$/.test(phone));

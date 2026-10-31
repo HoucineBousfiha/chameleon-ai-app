@@ -42,6 +42,7 @@ import { evidenceName, formatClock, formatDate } from "@/lib/reports/presentatio
 import { maybeAskForReview } from "@/lib/review/ask-for-review";
 import { Sentry } from "@/lib/sentry";
 import { showToast } from "@/lib/toast";
+import { StatusChange } from "@/components/ui/status-change";
 import { fontFamily } from "@/theme/typography";
 import { usePalette } from "@/theme/use-palette";
 
@@ -176,6 +177,15 @@ export default function DocumentScreen() {
     }
   };
 
+  const phase: string | null =
+    state.kind === "loading" || state.kind === "missing" || doc?.status === "generating"
+      ? null
+      : state.kind === "unavailable"
+        ? "unavailable"
+        : doc?.status === "failed" && !content
+          ? "failed"
+          : "document";
+
   let body;
   if (state.kind === "loading" || state.kind === "missing" || doc?.status === "generating") {
     body = (
@@ -247,6 +257,7 @@ export default function DocumentScreen() {
           </AppText>
         </View>
 
+        <StatusChange value={doc.reviewedAt ? "reviewed" : "draft"} radius={8}>
         {doc.reviewedAt ? (
           <AppText className="mt-2 text-[13px] text-success dark:text-success-dark" style={{ textAlign: "left" }}>
             {checklist
@@ -254,6 +265,7 @@ export default function DocumentScreen() {
               : t("guidance.documents.reviewed", { date: formatDate(doc.reviewedAt, locale) })}
           </AppText>
         ) : null}
+        </StatusChange>
 
         {!checklist && content.sections.length > 0 ? (
           <AppText className="mt-3 text-[12px] text-muted dark:text-muted-dark" style={{ textAlign: "left" }}>
@@ -455,7 +467,11 @@ export default function DocumentScreen() {
           keyboardDismissMode="interactive"
           contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 110 + insets.bottom }}
         >
-          {body}
+          {/* Writing → the document (or failed). Already a skeleton while it's
+              written, so the document only fades in. */}
+          <StatusChange value={phase} placeholder={<DocumentSkeleton />} radius={16}>
+            {body}
+          </StatusChange>
           {doc?.content ? (
             <ReportLink
               target="ai_document"

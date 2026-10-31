@@ -1,22 +1,34 @@
+import { parsePhoneNumberFromString, type CountryCode } from "libphonenumber-js";
+
 import type {
   Claim,
   ClaimKind,
+  ClaimNote,
   ClaimStatus,
   SourceRecord,
 } from "@/lib/guidance/model";
 import { normalizeText } from "@/lib/guidance/safety";
-import { isOfficialDomain } from "@/server/guidance/official-domains";
+import {
+  isOfficialDomain,
+  type PublisherType,
+} from "@/server/guidance/official-domains";
 import { MAX_PDF_BYTES, pdfText } from "@/server/guidance/pdf-text";
+import type { LegalStatus } from "@/server/guidance/research";
 
 // Checks a researched claim against the page it cites, in code, never with
 // a model. Pages are untrusted input: they are only fetched and searched
 // for the claimed passage. Their text never reaches the AI, so nothing
 // written on a page can change what the app does.
 //
-// A claim is "verified" only if its exact passage (after normalising
-// spaces, case and accents) is on the page, the page is an official site
-// of the jurisdiction, and every number in the claim is in the passage
-// (a deadline must come from the source, not the model).
+// A claim is kept only if its site came up in the live search (or was read
+// by it) for that very request: a link from the model's memory is dropped.
+// It is "verified" only if its exact passage (after normalising spaces,
+// case and accents) is on the page, the page is an official site of the
+// jurisdiction, it describes law or a procedure in force, no other source
+// disputes it, and every number in the claim is in the passage (a deadline
+// or phone number must come from the source, not the model).
+//
+// Fetched pages are used for this check only, never stored.
 
 const FETCH_TIMEOUT_MS = 15_000;
 const MAX_BYTES = 3_000_000;
@@ -30,6 +42,10 @@ export type RawClaim = {
   url: string;
   title: string | null;
   publisher: string | null;
+  publisherType: PublisherType;
+  legalStatus: LegalStatus;
+  disputed: boolean;
+  phone: string | null;
 };
 
 /** https only, a real host name, no credentials, no local addresses. */
@@ -195,14 +211,15 @@ export function quoteOnPage(quote: string, pageText: string) {
 }
 
 export function claimStatus(
-  claim: Pick<RawClaim, "statement" | "quote">,
+  claim: Pick<RawClaim, "statement" | "quote"> &
+    Partial<Pick<RawClaim, "legalStatus" | "disputed">>,
   page: FetchedPage,
   official: boolean,
-): ClaimStatus {
+): { status: ClaimStatus; note: ClaimNote | null } {
   if (!page.ok) {
     return page.issue === "unreadable"
-      ? "requires_confirmation"
-      : "source_unavailable";
+      ? { status: "requires_confirmation", note: "pdf" }
+      : { status: "source_unavailable", note: null };
   }
   if (
     !quoteOnPage(claim.quote, page.text) ||
@@ -210,9 +227,50 @@ export function claimStatus(
   ) {
     // A PDF's extracted text can break a passage (columns, right-to-left
     // scripts): not finding it there isn't evidence against the claim.
-    return page.pdf ? "requires_confirmation" : "could_not_verify";
+    return page.pdf
+      ? { status: "requires_confirmation", note: "pdf" }
+      : { status: "could_not_verify", note: null };
   }
-  return official ? "verified" : "general";
+  // The passage is there; is it the rule that applies now?
+  const legal = claim.legalStatus ?? "current_procedure";
+  if (legal === "proposed" || legal === "outdated") {
+    return { status: "requires_confirmation", note: legal };
+  }
+  if (claim.disputed) return { status: "requires_confirmation", note: "conflict" };
+  if (!official || legal === "general_advice") {
+    return { status: "general", note: null };
+  }
+  if (legal === "unclear") {
+    return { status: "requires_confirmation", note: "unclear" };
+  }
+  return { status: "verified", note: null };
+}
+
+/** True when the claim's site is one the live search returned or read. */
+export function grounded(host: string, groundedHosts: string[]) {
+  const h = host.toLowerCase().replace(/^www\./, "");
+  return groundedHosts.some((raw) => {
+    const g = raw.toLowerCase().replace(/^www\./, "");
+    return h === g || h.endsWith(`.${g}`) || g.endsWith(`.${h}`);
+  });
+}
+
+/**
+ * An official number from a contact claim, only if its digits are in the
+ * quote: E.164, or a short service number (digits only, like "19").
+ */
+export function checkedPhone(
+  phone: string | null,
+  quote: string,
+  country: string,
+): string | null {
+  if (!phone) return null;
+  const digits = (s: string) => matchable(s).replace(/\D+/g, "");
+  const own = digits(phone);
+  if (!own || !digits(quote).includes(own)) return null;
+  if (/^\d{2,6}$/.test(own) && !/^\+/.test(phone.trim())) return own;
+  const parsed = parsePhoneNumberFromString(phone, country as CountryCode);
+  return parsed?.isValid() ? parsed.number : null;
 }
 
 /**
@@ -222,21 +280,32 @@ export function claimStatus(
  */
 export async function verifyClaims(
   raw: RawClaim[],
-  context: { country: string; topic: Claim["topic"]; now: Date },
+  context: {
+    country: string;
+    topic: Claim["topic"];
+    now: Date;
+    /** Sites from this request's live search; others are dropped. */
+    groundedHosts: string[];
+  },
   fetcher: PageFetcher = fetchPage,
-): Promise<{ sources: SourceRecord[]; claims: Claim[] }> {
+): Promise<{ sources: SourceRecord[]; claims: Claim[]; ungrounded: number }> {
   const pages = new Map<string, FetchedPage>();
   const sources = new Map<string, SourceRecord>();
   const claims: Claim[] = [];
+  let ungrounded = 0;
 
   for (const item of raw) {
     const url = safeUrl(item.url);
     if (!url) continue;
+    const host = url.hostname.toLowerCase();
+    if (!grounded(host, context.groundedHosts)) {
+      ungrounded++;
+      continue;
+    }
     const key = url.toString();
     if (!pages.has(key)) pages.set(key, await fetcher(url));
     const page = pages.get(key)!;
-    const host = url.hostname.toLowerCase();
-    const official = isOfficialDomain(host, context.country);
+    const official = isOfficialDomain(host, context.country, item.publisherType);
     let source = sources.get(key);
     if (!source) {
       source = {
@@ -258,11 +327,24 @@ export async function verifyClaims(
       kind: item.kind,
       statement: item.statement.slice(0, 400),
       quote: item.quote.slice(0, 600),
-      status: claimStatus(item, page, official),
+      ...claimStatus(item, page, official),
+      phone:
+        item.kind === "contact"
+          ? checkedPhone(item.phone, item.quote, context.country)
+          : null,
     });
   }
 
-  // Conflicting official deadlines: neither is presented as verified.
+  flagConflictingDeadlines(claims);
+
+  return { sources: [...sources.values()], claims, ungrounded };
+}
+
+/**
+ * Official deadlines that disagree are both downgraded: the person is told
+ * to confirm instead of being given one at random.
+ */
+export function flagConflictingDeadlines(claims: Claim[]) {
   const deadlines = claims.filter(
     (c) => c.kind === "deadline" && c.status === "verified",
   );
@@ -270,8 +352,9 @@ export async function verifyClaims(
     deadlines.map((c) => (matchable(c.statement).match(/\d+/g) ?? []).join(",")),
   );
   if (numbers.size > 1) {
-    for (const c of deadlines) c.status = "requires_confirmation";
+    for (const c of deadlines) {
+      c.status = "requires_confirmation";
+      c.note = "conflict";
+    }
   }
-
-  return { sources: [...sources.values()], claims };
 }

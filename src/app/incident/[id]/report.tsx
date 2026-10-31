@@ -29,6 +29,7 @@ import { SafetyBlock } from "@/components/guidance/safety-block";
 import { ReportActionBar } from "@/components/report/report-action-bar";
 import { ReportBody } from "@/components/report/report-body";
 import { ReportSkeleton } from "@/components/report/report-skeleton";
+import { StatusChange } from "@/components/ui/status-change";
 import { StatusPanel } from "@/components/report/report-parts";
 import { EvidenceGate } from "@/components/security/evidence-gate";
 import { AppText } from "@/components/ui/app-text";
@@ -198,6 +199,8 @@ export default function IncidentReportScreen() {
   const shareable =
     !busy && !!incident && state.kind === "loaded" && !!state.view.report;
   let analyzing = false;
+  // The banner above the report (updating, failed…), for its transition.
+  let bannerKey = "none";
   // Just queued, and the screen hasn't heard back about that run yet.
   const awaiting =
     awaitingVersion !== null &&
@@ -286,6 +289,7 @@ export default function IncidentReportScreen() {
       );
     } else {
       let banner: ReactNode = null;
+      bannerKey = running ? "updating" : failed ? "failed" : !view.report ? "not-sent" : "none";
       if (running) {
         banner = (
           <StatusPanel
@@ -396,7 +400,9 @@ export default function IncidentReportScreen() {
           {safety && safety.level !== "none" ? (
             <SafetyBlock safety={safety} screen="report" />
           ) : null}
-          {queuedPanel ?? banner}
+          <StatusChange value={queuedPanel ? "queued" : bannerKey} radius={16}>
+            {queuedPanel ?? banner}
+          </StatusChange>
           {report ? (
             <>
               <ReportBody
@@ -430,6 +436,18 @@ export default function IncidentReportScreen() {
     }
   }
 
+  const phase: string | null = analyzing
+    ? "analyzing"
+    : state.kind === "loaded"
+      ? state.view.report
+        ? `report:${state.view.report.version}`
+        : `status:${state.view.status}`
+      : state.kind === "loading"
+        ? content === queuedPanel && queuedPanel
+          ? "queued"
+          : null
+        : state.kind;
+
   return (
     <View className="flex-1 bg-canvas dark:bg-canvas-dark">
       <ScreenHeader
@@ -462,7 +480,10 @@ export default function IncidentReportScreen() {
             paddingBottom: footer ? (updateAction ? 170 : 110) + insets.bottom : 48,
           }}
         >
-          {content}
+          {/* Preparing → report (or a status): a moment shaped like the report. */}
+          <StatusChange value={phase} placeholder={<ReportSkeleton />} radius={16}>
+            {content}
+          </StatusChange>
         </KeyboardAwareScrollView>
         {footer ? <KeyboardStickyFooter>{footer}</KeyboardStickyFooter> : null}
       </EvidenceGate>

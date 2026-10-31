@@ -4,7 +4,7 @@ import { DOCUMENT_RESPONSE_SCHEMA, type DocumentDeps } from "@/server/guidance/d
 import { drizzleGuidanceStore } from "@/server/guidance/drizzle-store";
 import type { GuidanceDeps } from "@/server/guidance/pipeline";
 import { GUIDANCE_RESPONSE_SCHEMA } from "@/server/guidance/prompt";
-import { researchModel, researchTopic } from "@/server/guidance/research";
+import { researchTopic } from "@/server/guidance/research";
 import type { GuidanceServiceDeps } from "@/server/guidance/service";
 import { fetchPage } from "@/server/guidance/verify";
 import { drizzleStore } from "@/server/incidents/drizzle-store";
@@ -15,11 +15,16 @@ import type { PlacesProvider } from "@/server/places/provider";
 import { routingProvider } from "@/server/places/routing";
 
 // Guidance's real dependencies: Neon, Gemini (plan and documents, text
-// only), OpenAI web search (official sources) and a places provider.
+// only; live research with Google Search grounding) and a places provider.
 
 /** Plans and documents are text-only: the analysis model, thinking low. */
 export function guidanceModel() {
   return process.env.GEMINI_GUIDANCE_MODEL?.trim() || analysisModel();
+}
+
+/** Live legal research: Gemini with Google Search and URL context. */
+export function researchModel() {
+  return process.env.GEMINI_RESEARCH_MODEL?.trim() || guidanceModel();
 }
 
 export function placesProvider(): PlacesProvider {
@@ -54,11 +59,12 @@ async function generateJson(
 
 export function guidanceDeps(): GuidanceDeps {
   const plan = guidanceModel();
+  const research = researchModel();
   return {
     store: drizzleGuidanceStore,
     incidents: drizzleStore,
-    models: { plan, research: researchModel() },
-    research: researchTopic,
+    models: { plan, research },
+    research: (request) => researchTopic(research, request),
     fetchPage,
     compose: (request) =>
       generateJson("guidance-plan", plan, GUIDANCE_RESPONSE_SCHEMA, request),

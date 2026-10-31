@@ -2,6 +2,8 @@ import { useAuth } from "@clerk/expo";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { apiFetch } from "@/lib/api";
+import { setIncidentStatus } from "@/lib/incidents/statuses";
+import { useServerChanges } from "@/lib/live-updates";
 import {
   parseAnalysisView,
   type FollowUpAnswer,
@@ -9,9 +11,10 @@ import {
 } from "@/lib/reports/model";
 
 // The report and its processing status, from the server (PLAN.md: polling
-// about every 3 s while it's being prepared, no websockets).
+// about every 2 s while it's being prepared, no websockets), and at once
+// when a notification arrives or the app comes back (live-updates.ts).
 
-const POLL_MS = 3000;
+const POLL_MS = 2000;
 
 export type AnalysisState =
   | { kind: "loading" }
@@ -76,6 +79,8 @@ export function useIncidentAnalysis(incidentId: string) {
     const load = async () => {
       const next = await fetchAnalysis(() => tokenRef.current(), incidentId);
       if (!alive) return;
+      // Home and the Incidents list show the change at once.
+      if (next.kind === "loaded") setIncidentStatus(incidentId, next.view.status);
       setState((previous) =>
         // A failed poll keeps what's on screen instead of flashing an error.
         next.kind === "unavailable" && previous.kind === "loaded"
@@ -98,6 +103,7 @@ export function useIncidentAnalysis(incidentId: string) {
   }, [incidentId, isLoaded, isSignedIn, nonce]);
 
   const refresh = useCallback(() => setNonce((n) => n + 1), []);
+  useServerChanges(refresh);
   const current: AnalysisState =
     isLoaded && !isSignedIn ? { kind: "signed-out" } : state;
   return { state: current, refresh };
