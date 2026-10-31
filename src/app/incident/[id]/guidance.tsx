@@ -9,37 +9,28 @@ import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, ScrollView, View } from "react-native";
+import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import {
-  ActionRow,
   GuidanceSkeleton,
+  JurisdictionRow,
+  LinkCard,
   NextActionCard,
-  ProgressOverview,
-  QuestionsCard,
+  StepProgress,
+  StepRow,
 } from "@/components/guidance/guidance-parts";
 import { ReportLink } from "@/components/feedback/report-link";
 import { QuietEmergency, SafetyBlock } from "@/components/guidance/safety-block";
 import { ScreenHeader } from "@/components/navigation/screen-header";
 import { AnalyzingView, type AnalysisStep } from "@/components/report/analyzing-view";
-import {
-  ContentText,
-  ReportLanguageProvider,
-  StatusPanel,
-} from "@/components/report/report-parts";
+import { ReportLanguageProvider, StatusPanel } from "@/components/report/report-parts";
 import { EvidenceGate } from "@/components/security/evidence-gate";
 import { AppText } from "@/components/ui/app-text";
-import { PageSection } from "@/components/ui/page-section";
 import { PrimaryButton } from "@/components/ui/primary-button";
 import { useLanguage } from "@/i18n";
-import { requestPlan, saveGuidanceAnswers, useGuidance } from "@/lib/guidance/api";
-import {
-  PRIORITIES,
-  type GuidanceView,
-  type Priority,
-  type Safety,
-} from "@/lib/guidance/model";
+import { requestPlan, useGuidance } from "@/lib/guidance/api";
+import type { Safety } from "@/lib/guidance/model";
 import {
   actionStatuses,
   nextAction,
@@ -50,72 +41,9 @@ import { assessSafety, mergeSafety } from "@/lib/guidance/safety";
 import { goBack } from "@/lib/navigation";
 import { useReadyNotice } from "@/lib/push/use-ready-notice";
 import { useIncidentAnalysis } from "@/lib/reports/api";
-import { countryName, flagOf } from "@/lib/region/country-names";
 import { offerNotifications, registerForPush } from "@/lib/push/notifications";
 import { showToast } from "@/lib/toast";
 import { usePalette } from "@/theme/use-palette";
-
-function JurisdictionRow({
-  view,
-  onChange,
-}: {
-  view: GuidanceView;
-  onChange: () => void;
-}) {
-  const { t } = useTranslation();
-  const { language } = useLanguage();
-  const { palette } = usePalette();
-  const j = view.plan?.jurisdiction;
-  if (!j) return null;
-
-  if (!j.country) {
-    return (
-      <View className="mt-4 gap-2 rounded-[16px] border border-line bg-sheet px-4 py-3.5 dark:border-line-dark dark:bg-sheet-dark">
-        <View className="flex-row items-center gap-2">
-          <SymbolView name={{ ios: "globe", android: "public" }} size={18} tintColor={palette.electric} />
-          <AppText weight="semibold" className="flex-1 text-[15px] text-ink dark:text-ink-dark" style={{ textAlign: "left" }}>
-            {t("guidance.jurisdiction.unknownTitle")}
-          </AppText>
-        </View>
-        <AppText className="text-[14px] leading-[20px] text-muted dark:text-muted-dark" style={{ textAlign: "left" }}>
-          {t("guidance.jurisdiction.unknownBody")}
-        </AppText>
-        <PrimaryButton label={t("guidance.jurisdiction.choose")} onPress={onChange} />
-      </View>
-    );
-  }
-
-  const basis =
-    j.basis === "person_confirmed"
-      ? t("guidance.jurisdiction.basis.person_confirmed")
-      : j.uncertain
-        ? t("guidance.jurisdiction.basis.uncertain")
-        : t("guidance.jurisdiction.basis.incident_region");
-  return (
-    <View className="mt-3 flex-row items-center gap-3">
-      <AppText className="text-[20px]">{flagOf(j.country)}</AppText>
-      <View className="flex-1">
-        <AppText weight="semibold" className="text-[14px] text-ink dark:text-ink-dark" style={{ textAlign: "left" }}>
-          {t("guidance.jurisdiction.label", { country: countryName(j.country, language) })}
-        </AppText>
-        <AppText className="text-[12px] text-muted dark:text-muted-dark" style={{ textAlign: "left" }}>
-          {basis}
-        </AppText>
-      </View>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`${t("guidance.jurisdiction.change")}, ${t("guidance.jurisdiction.pickerTitle")}`}
-        hitSlop={8}
-        onPress={onChange}
-        className="rounded-full px-3 py-1.5 active:bg-select dark:active:bg-select-dark"
-      >
-        <AppText weight="semibold" className="text-[14px] text-electric dark:text-electric-dark">
-          {t("guidance.jurisdiction.change")}
-        </AppText>
-      </Pressable>
-    </View>
-  );
-}
 
 function Banner({
   tone = "neutral",
@@ -153,11 +81,11 @@ export default function GuidanceScreen() {
   const insets = useSafeAreaInsets();
   const { getToken } = useAuth();
   const { palette } = usePalette();
-  const { state, refresh, update } = useGuidance(id);
+  const { state, refresh } = useGuidance(id);
   const { state: analysis } = useIncidentAnalysis(id);
   const [requesting, setRequesting] = useState(false);
-  const [savingAnswers, setSavingAnswers] = useState(false);
-  const [typed, setTyped] = useState<{ version: number; values: Record<string, string> } | null>(null);
+  const changeCountry = () =>
+    router.push({ pathname: "/incident/[id]/jurisdiction", params: { id } });
 
   // Back from an action, a document or the country picker: fresh state.
   const firstFocus = useRef(true);
@@ -299,47 +227,15 @@ export default function GuidanceScreen() {
     });
     const next = nextAction(plan, statuses);
     const counts = progressCounts(statuses);
-    const saved = Object.fromEntries(view.answers.map((a) => [a.questionId, a.answer]));
-    const drafts = typed?.version === plan.version ? typed.values : saved;
-    const changedAnswers = plan.questions.some(
-      (q) => (drafts[q.id] ?? "").trim() !== (saved[q.id] ?? ""),
-    );
+    const answered = new Set(view.answers.filter((a) => a.answer.trim()).map((a) => a.questionId));
+    const openQuestions = plan.questions.filter((q) => !answered.has(q.id)).length;
     const open = (type: string) =>
       router.push({ pathname: "/incident/[id]/action/[type]", params: { id, type } });
-
-    const saveAnswers = async (thenRefresh: boolean) => {
-      setSavingAnswers(true);
-      const answers = await saveGuidanceAnswers(
-        () => getToken(),
-        id,
-        plan.version,
-        plan.questions.map((q) => ({ questionId: q.id, answer: drafts[q.id] ?? "" })),
-      );
-      setSavingAnswers(false);
-      if (!answers) {
-        showToast(t("guidance.questions.failed"), "error");
-        return;
-      }
-      update((v) => ({ ...v, answers }));
-      setTyped(null);
-      if (thenRefresh) await start();
-      else showToast(t("toast.answersSaved"));
-    };
-
-    const remaining = orderedActions(plan).filter((a) => {
-      const s = statuses.get(a.type);
-      return s !== "completed" && s !== "not_applicable" && a.type !== next?.type;
-    });
-    const finished = orderedActions(plan).filter((a) => {
-      const s = statuses.get(a.type);
-      return s === "completed" || s === "not_applicable";
-    });
-    const groups = PRIORITIES.map((priority: Priority) => ({
-      priority,
-      actions: remaining.filter((a) => a.priority === priority),
-    })).filter((g) => g.actions.length > 0);
     const reportChanged = view.reportVersion !== null && view.reportVersion > plan.reportVersion;
+    const steps = orderedActions(plan).filter((a) => statuses.get(a.type) !== "not_applicable");
 
+    // One thing at a time: where you are, the next step, then the list.
+    // Everything else (where it applies, sources, limits) is in "About this plan".
     body = (
       <ReportLanguageProvider value={plan.language}>
         {running ? (
@@ -365,19 +261,12 @@ export default function GuidanceScreen() {
           />
         ) : null}
 
-        <JurisdictionRow
-          view={view}
-          onChange={() =>
-            router.push({
-              pathname: "/incident/[id]/jurisdiction",
-              params: { id, ...(plan.jurisdiction.country ? { current: plan.jurisdiction.country } : {}) },
-            })
-          }
-        />
+        {/* The country decides the procedures: asked for here when unknown. */}
+        {!plan.jurisdiction.country ? <JurisdictionRow view={view} onChange={changeCountry} /> : null}
 
-        <ContentText className="mt-4 text-[16px] leading-[24px] text-ink dark:text-ink-dark" selectable>
-          {plan.overview}
-        </ContentText>
+        {counts.total > 0 ? (
+          <StepProgress done={counts.done} total={counts.total} />
+        ) : null}
 
         {next ? (
           <NextActionCard
@@ -397,93 +286,44 @@ export default function GuidanceScreen() {
           </View>
         )}
 
-        {counts.total > 0 ? <ProgressOverview done={counts.done} total={counts.total} /> : null}
-
-        {plan.questions.length > 0 ? (
-          <PageSection title={t("guidance.questions.title")} note={t("guidance.questions.note")}>
-            <View className="mt-2 gap-3">
-              <QuestionsCard
-                questions={plan.questions}
-                values={drafts}
-                onChange={(qid, value) =>
-                  setTyped({ version: plan.version, values: { ...drafts, [qid]: value } })
-                }
-              />
-              {changedAnswers ? (
-                <View className="gap-2">
-                  <PrimaryButton
-                    label={t("guidance.questions.saveAndUpdate")}
-                    onPress={() => void saveAnswers(true)}
-                    busy={savingAnswers || requesting}
-                  />
-                  <Pressable
-                    accessibilityRole="button"
-                    disabled={savingAnswers}
-                    onPress={() => void saveAnswers(false)}
-                    className="h-11 items-center justify-center rounded-full active:bg-select dark:active:bg-select-dark"
-                  >
-                    <AppText weight="semibold" className="text-[15px] text-electric dark:text-electric-dark">
-                      {t("guidance.questions.save")}
-                    </AppText>
-                  </Pressable>
-                </View>
-              ) : null}
-            </View>
-          </PageSection>
+        {openQuestions > 0 ? (
+          <LinkCard
+            icon={{ ios: "bubble.left.and.text.bubble.right.fill", android: "quiz" }}
+            title={t("guidance.flow.questionsTitle", { count: openQuestions })}
+            body={t("guidance.flow.questionsBody")}
+            onPress={() => router.push({ pathname: "/incident/[id]/questions", params: { id } })}
+          />
         ) : null}
 
-        {groups.map((group) => (
-          <PageSection key={group.priority} title={t(`guidance.groups.${group.priority}`)}>
-            <View className="mt-2 gap-2">
-              {group.actions.map((action) => (
-                <ActionRow
-                  key={action.type}
-                  action={action}
-                  status={statuses.get(action.type) ?? "not_started"}
-                  onPress={() => open(action.type)}
-                />
-              ))}
-            </View>
-          </PageSection>
-        ))}
-
-        {finished.length > 0 ? (
-          <PageSection title={t("guidance.groups.done")}>
-            <View className="mt-2 gap-2">
-              {finished.map((action) => (
-                <ActionRow
-                  key={action.type}
-                  action={action}
-                  status={statuses.get(action.type) ?? "completed"}
-                  onPress={() => open(action.type)}
-                />
-              ))}
-            </View>
-          </PageSection>
-        ) : null}
-
-        {plan.coverage === "general" || plan.limitations.length > 0 ? (
-          <PageSection title={t("guidance.limitations")}>
-            <View className="mt-2 gap-2">
-              {plan.coverage === "general" ? (
-                <AppText className="text-[14px] leading-[20px] text-ink dark:text-ink-dark" style={{ textAlign: "left" }}>
-                  {plan.jurisdiction.country
-                    ? t("guidance.coverage.general")
-                    : t("guidance.coverage.unknownCountry")}
-                </AppText>
-              ) : null}
-              {plan.limitations.map((l, i) => (
-                <ContentText key={i} className="text-[14px] leading-[20px] text-muted dark:text-muted-dark">
-                  {`• ${l}`}
-                </ContentText>
-              ))}
-            </View>
-          </PageSection>
-        ) : null}
-
-        <AppText className="mt-8 text-center text-[12px] leading-[18px] text-muted dark:text-muted-dark">
-          {t("guidance.disclaimer")}
+        <AppText
+          weight="bold"
+          accessibilityRole="header"
+          className="mt-7 text-[17px] text-ink dark:text-ink-dark"
+          style={{ textAlign: "left" }}
+        >
+          {t("guidance.flow.allSteps")}
         </AppText>
+        <View className="mt-2 overflow-hidden rounded-[16px] border border-line bg-sheet dark:border-line-dark dark:bg-sheet-dark">
+          {steps.map((action, i) => (
+            <StepRow
+              key={action.type}
+              index={i + 1}
+              action={action}
+              status={statuses.get(action.type) ?? "not_started"}
+              isNext={action.type === next?.type}
+              last={i === steps.length - 1}
+              onPress={() => open(action.type)}
+            />
+          ))}
+        </View>
+
+        <LinkCard
+          icon={{ ios: "info.circle", android: "info" }}
+          title={t("guidance.flow.about")}
+          body={t("guidance.flow.aboutHint")}
+          onPress={() => router.push({ pathname: "/incident/[id]/plan-info", params: { id } })}
+          quiet
+        />
       </ReportLanguageProvider>
     );
   }

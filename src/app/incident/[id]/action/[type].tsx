@@ -7,7 +7,7 @@
 import { useAuth } from "@clerk/expo";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { SymbolView } from "expo-symbols";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -18,6 +18,7 @@ import {
   StatusPill,
 } from "@/components/guidance/guidance-parts";
 import { ScreenHeader } from "@/components/navigation/screen-header";
+import { Disclosure } from "@/components/report/disclosure";
 import {
   ContentText,
   ReportLanguageProvider,
@@ -165,13 +166,56 @@ export default function ActionScreen() {
     const openDocument = (kind: DocumentKind) =>
       router.push({ pathname: "/incident/[id]/document/[kind]", params: { id, kind, action: action.type } });
 
+    // The step's own tool is the one main button: the document it needs,
+    // help nearby, or its questions. "I've done this" otherwise.
+    const mainDocument =
+      spec.completion.kind === "document" ? spec.completion.document : spec.documents[0];
+    const mainPlace = mainDocument ? undefined : action.placeCategories[0];
+    const needsAnswers =
+      spec.completion.kind === "answers" && action.questionIds.length > 0 && status !== "completed";
+    const documentLabel = (kind: DocumentKind) => {
+      const doc = documents.get(kind);
+      const name = t(`guidance.documents.names.${kind}`);
+      return doc?.reviewedAt
+        ? t("guidance.flow.ctaView", { name })
+        : doc
+          ? t("guidance.flow.ctaOpen", { name })
+          : t("guidance.flow.ctaPrepare", { name });
+    };
+    const openPlaces = (category: (typeof action.placeCategories)[number]) =>
+      router.push({ pathname: "/incident/[id]/nearby", params: { id, action: action.type, category } });
+    const main = needsAnswers
+      ? {
+          label: t("guidance.flow.ctaAnswer"),
+          icon: { ios: "bubble.left.and.text.bubble.right.fill", android: "quiz" } as const,
+          onPress: () => router.push({ pathname: "/incident/[id]/questions", params: { id } }),
+        }
+      : mainDocument
+        ? { label: documentLabel(mainDocument), icon: DOCUMENT_ICONS[mainDocument], onPress: () => openDocument(mainDocument) }
+        : mainPlace
+          ? {
+              label: t("guidance.flow.ctaFind", { category: t(`guidance.places.categories.${mainPlace}`) }),
+              icon: PLACE_ICONS[mainPlace],
+              onPress: () => openPlaces(mainPlace),
+            }
+          : null;
+    const otherDocuments = spec.documents.filter((k) => k !== mainDocument);
+    const otherPlaces = action.placeCategories.filter((c) => c !== mainPlace);
+    const canMark = spec.completion.kind === "person" && status !== "completed" && status !== "not_applicable";
+    const marked = stored && stored.status !== "not_started" && stored.markedBy === "person";
+    const hasDetails =
+      !!action.why || action.needs.length > 0 || claims.length > 0 ||
+      otherDocuments.length > 0 || otherPlaces.length > 0 || action.limitations.length > 0;
+
     content = (
       <ReportLanguageProvider value={plan.language}>
         <View className="mt-2 flex-row items-center gap-3">
           <View className="h-12 w-12 items-center justify-center rounded-full bg-select dark:bg-select-dark">
             <SymbolView name={ACTION_ICONS[action.type]} size={22} tintColor={palette.electric} />
           </View>
-          <StatusPill status={status} />
+          {status === "completed" || status === "not_applicable" || status === "blocked" ? (
+            <StatusPill status={status} />
+          ) : null}
         </View>
         <ContentText weight="semibold" className="mt-3 text-[24px] leading-[31px] text-ink dark:text-ink-dark">
           {action.title}
@@ -179,7 +223,6 @@ export default function ActionScreen() {
         <ContentText className="mt-2 text-[16px] leading-[24px] text-ink dark:text-ink-dark" selectable>
           {action.what}
         </ContentText>
-
         {action.dependsOn.length > 0 && status === "blocked" ? (
           <AppText className="mt-3 text-[14px] leading-[20px] text-muted dark:text-muted-dark" style={{ textAlign: "left" }}>
             {t("guidance.action.dependsOn", { actions: action.dependsOn.map(titleOf).join(" · ") })}
@@ -190,19 +233,19 @@ export default function ActionScreen() {
             {t("guidance.action.alternative", { action: titleOf(action.alternativeTo) })}
           </AppText>
         ) : null}
-        {status === "waiting_info" || spec.completion.kind === "answers" ? (
-          action.questionIds.length > 0 && status !== "completed" ? (
-            <View className="mt-4">
-              <PrimaryButton label={t("guidance.action.waiting")} onPress={goBack} />
-            </View>
-          ) : null
-        ) : null}
 
-        <PageSection title={t("guidance.action.why")}>
-          <ContentText className="mt-1 text-[15px] leading-[22px] text-ink dark:text-ink-dark" selectable>
-            {action.why}
-          </ContentText>
-        </PageSection>
+        {main ? (
+          <Pressable
+            accessibilityRole="button"
+            onPress={main.onPress}
+            className="mt-5 h-14 flex-row items-center justify-center gap-2.5 rounded-full bg-electric px-5 active:opacity-90 dark:bg-electric-dark"
+          >
+            <SymbolView name={main.icon} size={19} tintColor={palette.onElectric} />
+            <AppText weight="bold" numberOfLines={1} className="shrink text-[16px] text-on-electric dark:text-on-electric-dark">
+              {main.label}
+            </AppText>
+          </Pressable>
+        ) : null}
 
         {action.steps.length > 0 ? (
           <PageSection title={t("guidance.action.how")}>
@@ -223,96 +266,78 @@ export default function ActionScreen() {
           </PageSection>
         ) : null}
 
-        {claims.length > 0 ? (
-          <PageSection title={t("guidance.action.sources")} note={t("guidance.action.sourcesNote")}>
-            <View className="mt-2">
-              <ClaimList claims={claims} sources={plan.sources} />
-            </View>
-          </PageSection>
+        {/* Everything else, one tap away. */}
+        {hasDetails ? (
+          <View className="mt-6">
+            <Disclosure title={t("guidance.flow.moreDetails")} icon={{ ios: "text.alignleft", android: "notes" }}>
+              <View className="gap-5 px-4 pb-4">
+                {action.why ? (
+                  <Detail title={t("guidance.action.why")}>
+                    <ContentText className="text-[15px] leading-[22px] text-ink dark:text-ink-dark" selectable>
+                      {action.why}
+                    </ContentText>
+                  </Detail>
+                ) : null}
+                {action.needs.length > 0 ? (
+                  <Detail title={t("guidance.action.needs")}>
+                    {action.needs.map((need, i) => (
+                      <ContentText key={i} className="text-[15px] leading-[22px] text-ink dark:text-ink-dark">
+                        {`• ${need}`}
+                      </ContentText>
+                    ))}
+                  </Detail>
+                ) : null}
+                {claims.length > 0 ? (
+                  <Detail title={t("guidance.action.sources")}>
+                    <ClaimList claims={claims} sources={plan.sources} />
+                  </Detail>
+                ) : null}
+                {otherDocuments.length > 0 || otherPlaces.length > 0 ? (
+                  <Detail title={t("guidance.action.tools")}>
+                    {otherDocuments.map((kind) => (
+                      <ToolRow
+                        key={kind}
+                        icon={DOCUMENT_ICONS[kind]}
+                        title={t(`guidance.documents.names.${kind}`)}
+                        hint={
+                          documents.get(kind)?.reviewedAt
+                            ? t(kind.endsWith("checklist") ? "guidance.documents.confirmed" : "guidance.documents.reviewed", {
+                                date: formatDate(documents.get(kind)!.reviewedAt!, locale),
+                              })
+                            : t(`guidance.documents.hints.${kind}`)
+                        }
+                        trailing=""
+                        onPress={() => openDocument(kind)}
+                      />
+                    ))}
+                    {otherPlaces.map((category) => (
+                      <ToolRow
+                        key={category}
+                        icon={PLACE_ICONS[category]}
+                        title={t(`guidance.places.categories.${category}`)}
+                        hint={t("guidance.places.caution")}
+                        trailing=""
+                        onPress={() => openPlaces(category)}
+                      />
+                    ))}
+                  </Detail>
+                ) : null}
+                {action.limitations.length > 0 ? (
+                  <Detail title={t("guidance.limitations")}>
+                    {action.limitations.map((l, i) => (
+                      <ContentText key={i} className="text-[14px] leading-[20px] text-muted dark:text-muted-dark">
+                        {`• ${l}`}
+                      </ContentText>
+                    ))}
+                  </Detail>
+                ) : null}
+              </View>
+            </Disclosure>
+          </View>
         ) : null}
 
-        {action.needs.length > 0 ? (
-          <PageSection title={t("guidance.action.needs")} note={t("guidance.action.needsNote")}>
-            <View className="mt-2 gap-1.5">
-              {action.needs.map((need, i) => (
-                <View key={i} className="flex-row gap-2.5">
-                  <AppText className="text-[15px] text-muted dark:text-muted-dark">•</AppText>
-                  <ContentText className="flex-1 text-[15px] leading-[22px] text-ink dark:text-ink-dark">
-                    {need}
-                  </ContentText>
-                </View>
-              ))}
-            </View>
-          </PageSection>
-        ) : null}
-
-        {spec.documents.length > 0 ? (
-          <PageSection title={t("guidance.action.tools")}>
-            <View className="mt-2 gap-2">
-              {spec.documents.map((kind) => {
-                const doc = documents.get(kind);
-                const checklist = kind === "evidence_checklist" || kind === "insurance_checklist";
-                const trailing = doc?.reviewedAt
-                  ? t("guidance.statuses.completed")
-                  : doc
-                    ? t("guidance.documents.open")
-                    : t("guidance.documents.prepare");
-                const hint = doc?.reviewedAt
-                  ? t(checklist ? "guidance.documents.confirmed" : "guidance.documents.reviewed", {
-                      date: formatDate(doc.reviewedAt, locale),
-                    })
-                  : t(`guidance.documents.hints.${kind}`);
-                return (
-                  <ToolRow
-                    key={kind}
-                    icon={DOCUMENT_ICONS[kind]}
-                    title={t(`guidance.documents.names.${kind}`)}
-                    hint={hint}
-                    trailing={trailing}
-                    onPress={() => openDocument(kind)}
-                  />
-                );
-              })}
-            </View>
-          </PageSection>
-        ) : null}
-
-        {action.placeCategories.length > 0 ? (
-          <PageSection title={t("guidance.action.help")}>
-            <View className="mt-2 gap-2">
-              {action.placeCategories.map((category) => (
-                <ToolRow
-                  key={category}
-                  icon={PLACE_ICONS[category]}
-                  title={t(`guidance.places.categories.${category}`)}
-                  hint={t("guidance.places.caution")}
-                  trailing=""
-                  onPress={() =>
-                    router.push({
-                      pathname: "/incident/[id]/nearby",
-                      params: { id, action: action.type, category },
-                    })
-                  }
-                />
-              ))}
-            </View>
-          </PageSection>
-        ) : null}
-
-        {action.limitations.length > 0 ? (
-          <PageSection title={t("guidance.limitations")}>
-            <View className="mt-2 gap-1.5">
-              {action.limitations.map((l, i) => (
-                <ContentText key={i} className="text-[14px] leading-[20px] text-muted dark:text-muted-dark">
-                  {`• ${l}`}
-                </ContentText>
-              ))}
-            </View>
-          </PageSection>
-        ) : null}
-
-        {/* Finishing it: only what the app can stand behind. */}
-        <View className="mt-8 gap-2">
+        {/* Finishing it: one button, and a quiet way out. */}
+        <View className="mt-8 gap-1">
           {status === "completed" ? (
             <View className="flex-row items-center gap-2 rounded-[14px] bg-success-soft px-3.5 py-3 dark:bg-success-soft-dark">
               <SymbolView name={{ ios: "checkmark.circle.fill", android: "check_circle" }} size={18} tintColor={palette.success} />
@@ -323,38 +348,32 @@ export default function ActionScreen() {
               </AppText>
             </View>
           ) : null}
-
-          {spec.completion.kind === "person" && status !== "completed" && status !== "not_applicable" ? (
-            <>
+          {canMark ? (
+            main ? (
+              <SecondaryButton
+                label={t("guidance.action.markDone")}
+                busy={saving === "completed"}
+                disabled={saving !== null}
+                onPress={() => void mark("completed")}
+              />
+            ) : (
               <PrimaryButton
                 label={t("guidance.action.markDone")}
                 onPress={() => void mark("completed")}
                 busy={saving === "completed"}
                 disabled={saving !== null}
               />
-              <AppText className="text-center text-[12px] leading-[17px] text-muted dark:text-muted-dark">
-                {t("guidance.action.markDoneNote")}
-              </AppText>
-              {status === "not_started" ? (
-                <SecondaryButton
-                  label={t("guidance.action.start")}
-                  busy={saving === "in_progress"}
-                  disabled={saving !== null}
-                  onPress={() => void mark("in_progress")}
-                />
-              ) : null}
-            </>
+            )
           ) : null}
-
-          {status === "not_applicable" || (stored && stored.status !== "not_started" && stored.markedBy === "person") ? (
-            <SecondaryButton
+          {status === "not_applicable" || marked ? (
+            <TextButton
               label={t("guidance.action.undo")}
               busy={saving === "not_started"}
               disabled={saving !== null}
               onPress={() => void mark("not_started")}
             />
           ) : status !== "completed" ? (
-            <SecondaryButton
+            <TextButton
               label={t("guidance.action.notApplicable")}
               busy={saving === "not_applicable"}
               disabled={saving !== null}
@@ -403,6 +422,47 @@ function SecondaryButton({
     >
       <Pulse active={!!busy}>
         <AppText weight="semibold" className="text-[15px] text-ink dark:text-ink-dark">
+          {label}
+        </AppText>
+      </Pulse>
+    </Pressable>
+  );
+}
+
+/** A titled block inside "More details". */
+function Detail({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <View className="gap-1.5">
+      <AppText weight="semibold" className="text-[14px] text-muted dark:text-muted-dark" style={{ textAlign: "left" }}>
+        {title}
+      </AppText>
+      {children}
+    </View>
+  );
+}
+
+/** A quiet choice under the main buttons ("Not relevant to me", "Undo"). */
+function TextButton({
+  label,
+  onPress,
+  busy,
+  disabled,
+}: {
+  label: string;
+  onPress: () => void;
+  busy?: boolean;
+  disabled?: boolean;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ disabled: !!disabled, busy: !!busy }}
+      disabled={disabled}
+      onPress={onPress}
+      className="h-11 items-center justify-center rounded-full active:bg-select dark:active:bg-select-dark"
+    >
+      <Pulse active={!!busy}>
+        <AppText weight="semibold" className="text-[15px] text-muted dark:text-muted-dark">
           {label}
         </AppText>
       </Pulse>

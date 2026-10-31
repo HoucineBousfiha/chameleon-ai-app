@@ -10,7 +10,7 @@
 
 **Stack:** Expo SDK 58 (RN 0.88, React 19.3, Expo Router) · npm · Clerk · Neon (Postgres) · Sentry · Inngest · ImageKit · Gemini (paid tier) · OpenAI (web search: emergency numbers + official sources for guidance) · OpenStreetMap / Google Places (nearby help) · RevenueCat (Test Store) · Resend · CodeRabbit
 
-**Where we are (2026-10-31):** Phases 0–10, 13 and 14 (with 14b in-app reporting and 14c professional touches) are built and merged into `main`. Latest: search and filters in Incidents, "Download my data", the rating prompt and "Rate Chameleon AI" (shown once the app is in the stores), Help & FAQ. Notifications are confirmed on iPhone. Database migrations up to `0010`, applied to the dev database. A new iOS/Android build is needed for the rating prompt (`expo-store-review`). Not started: monetization (Phase 11–12, last by decision), Siri shortcut, Locked Camera Capture, Universal Links (need a real domain). Most features are 🔎: built and tested in code, waiting for a check on a device (iPhone and Android).
+**Where we are (2026-10-31):** Phases 0–10, 13 and 14 (with 14b in-app reporting and 14c professional touches) are built and merged into `main`. Latest: simpler Next steps (one next step, one checklist, questions and "About this plan" on their own screens, one main button per step), "Update report" only when something changed, a sticky report bar (What to do next + update strip), bottom bars and the field being typed in kept above the keyboard, and the new animated "How it works" explainer. Notifications are confirmed on iPhone. Database migrations up to `0010`, applied to the dev database. A new iOS/Android build is needed for the rating prompt (`expo-store-review`). Not started: monetization (Phase 11–12, last by decision), Siri shortcut, Locked Camera Capture, Universal Links (need a real domain). Most features are 🔎: built and tested in code, waiting for a check on a device (iPhone and Android).
 
 ---
 
@@ -81,7 +81,7 @@
 - [ ] 🔎 Disclaimer version bump: raising `DISCLAIMER_VERSION` (src/lib/disclaimer.ts) shows existing users only the updated disclaimer sheet once Home is shown ("Our disclaimer has changed"), which can't be dismissed without accepting. One shared disclaimer component for onboarding, capture and update
 - [ ] 🔎 At sign-in, the disclaimer acceptance (version + time) is copied to the account (`users.disclaimer_version`, `users.disclaimer_accepted_at`, `drizzle/0009`; `/api/account/disclaimer`), once per account and version; the server accepts only an existing version at a time not in the future, and never replaces a newer acceptance with an older one
 - [x] Language picker in Settings, reusing the onboarding picker
-- [ ] 🔎 "How it works" demo (`/demo`): a playable story on a mock of the app. Sara's car is hit at a junction; a finger taps through Record → camera (video + photo) → voice note, type, Analyze with AI → AI analysis → report with key moments → plan → statement → PDF shared with her insurer → problem solved, with the emergency strip. 9 scenes, auto-play with Back / Pause / Next, story-style progress, captions in all four languages (RTL-aware taps); Reduce Motion shows each scene's final state. Real components where purely visual (record eye, type chips, waveform, analysing view, emergency strip). Opened from Settings → Help and "Watch how it works" on both intro screens
+- [ ] 🔎 "How it works" (`/demo`): an animated explainer in 8 chapters on what happens behind the screen. Evidence (time, place, fingerprint; an edited copy no longer matches) → locked on the device (encrypted tiles, the key stays in the device, the server holds scrambled data) → you decide when the AI looks (keys lent for one run, fingerprints checked, "seen" kept apart from "possible", copies and keys deleted) → a report wired to the moments in the video, follow-up question → safety on the device without AI, plan steps checked against official pages → statement built from the evidence, PDF, nearest police with travel time → lock screen widgets / controls with the person's real emergency numbers → logo colour shift + disclaimer. Drawn on a fixed 360×420 stage (RN + Skia, the real logo geometry), flows run vertically so RTL needs no mirroring; auto-play with Back / Pause / Next; Reduce Motion shows each chapter's final picture; all four languages. Opened from Settings → Help and "Watch how it works" on both intro screens
 - [ ] Legal review of the disclaimer text; native review of the MSA and Darija strings
 
 #### Sign-in rules (proposed, to confirm before Phase 3)
@@ -177,6 +177,16 @@
 - [ ] 🔎 Nearby help → Somewhere else → "Choose on a map" (iOS 17+, Apple Maps via expo-maps, already in the build): a fixed centre pin over a movable map, starting from the last searched point or the incident's place (else Morocco); "Search here" searches around the centre. Android: no map picker by decision — near me (detected location), near the incident, or a typed place
 - [ ] Not done: credits/Pro gating (Phase 11)
 
+- [ ] 🔎 Simpler Next steps (branch `enhanced-next-steps`): one obvious thing to tap on every screen.
+  - Next steps: "Step 2 of 5" bar → "Do this next" card with a Start / Continue button → "Quick questions (n)" card when some are unanswered → "All steps" as one numbered checklist (✓ when done, "Right now" tag for urgent ones) → "About this plan". The priority groups, the AI overview, limitations and the disclaimer moved to About this plan; a missing country is still asked for on the main screen
+  - Questions on their own screen with one button, "Save and update plan" (saves, then prepares the plan again)
+  - Action screen: title and what to do → the step's own tool as the main button (its document: Prepare / Continue / View; help nearby; or Answer the questions) → How to do it → "More details" folded (why, what to have ready, official sources, other tools, limits) → "I've done this" (main button only when the step has no tool) and a quiet "Not relevant to me". The "I'm on it" button was removed
+
+- [ ] 🔎 The field being typed in stays in view (`KeyboardAwareScrollView` + `useRevealInput`): on focus and on each keystroke after scrolling away, the screen glides (native animated scroll) to put the field just above the bar, using the bar's real height and the keyboard's position; a field already in view doesn't move. Report answers, incident description, Next steps questions, document text and missing fields
+- [ ] 🔎 Bottom bars ride on top of the keyboard (`KeyboardStickyFooter`, Reanimated keyboard tracking; a later move to react-native-keyboard-controller changes only that file): typing never hides the main action. Report (What to do next / Update), incident page (Analyze), Questions (Save and update plan), documents (Save + Mark as reviewed side by side, Export stays in the page)
+- [ ] 🔎 Report screen sticky bar: "What to do next" always at the bottom while reading (replaces the card at the top of the report), and, only when something changed, a slim strip above it ("New since this report: answers (2) · new evidence (1)" + Update)
+- [ ] 🔎 "Update report" only when the analysis would see something new: answers to the report's questions, evidence added or removed, or the description / type / city edited since it was sent (the device records each run's inputs; without a record, the report's own evidence list is the reference). Above the button: "New since this report: answers (2) · new evidence (1)". Nothing new: no button, and a line on how to get an updated report
+
 ### Phase 10 — Notifications (Expo push + Resend)
 - [x] expo-notifications (Expo push service → APNs / Firebase Cloud Messaging): token registration per signed-in device → `push_tokens` (moves to whoever signs in on the device, removed at sign-out and account deletion, dead tokens dropped from tickets and receipts 15 min later)
 - [x] Permission asked at a useful moment, never at launch: a short explanation then the system prompt, once, after sending an analysis or starting a plan; Settings → Notifications shows On / Off / Not set and asks or opens the system settings
@@ -250,7 +260,7 @@
 ### Phase 15 — QA & v1 "done"
 - [ ] Manual QA script: capture, offline drafts, upload, RTL in all 4 languages, push, purchases, quick actions/widgets, next steps + documents + nearby help, encryption (relock wipe, save a copy, passphrase restore on a second device)
 - [ ] Full end-to-end run locally (dev server + Inngest Dev Server + tunnel), with logs confirming no media passes through API routes
-- [x] Lint + typecheck clean (kept clean at every change; 155 unit tests passing)
+- [x] Lint + typecheck clean (kept clean at every change; 159 unit tests passing)
 - [ ] Legal disclaimer + privacy/consent copy reviewed
 
 ---

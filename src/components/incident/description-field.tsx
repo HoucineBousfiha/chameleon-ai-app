@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { AppState, TextInput, View } from "react-native";
 
 import { AppText } from "@/components/ui/app-text";
+import { useRevealInput } from "@/components/ui/keyboard-aware";
 import { useLanguage } from "@/i18n";
 import { DESCRIPTION_MAX_LENGTH } from "@/lib/incidents/model";
 import { fontFamily } from "@/theme/typography";
@@ -22,6 +23,8 @@ export function DescriptionField({
   onCommit: (text: string) => Promise<void>;
 }) {
   const { t } = useTranslation();
+  // Typing here keeps this field in view (above the keyboard and the bar).
+  const reveal = useRevealInput();
   const { palette } = usePalette();
   const { script, rtl } = useLanguage();
   const [text, setText] = useState(value ?? "");
@@ -61,7 +64,11 @@ export function DescriptionField({
       <TextInput
         accessibilityLabel={t("details.description.label")}
         value={text}
-        onChangeText={onChange}
+        onFocus={reveal}
+        onChangeText={(next) => {
+          onChange(next);
+          reveal();
+        }}
         onBlur={flush}
         placeholder={t("details.description.placeholder")}
         placeholderTextColor={palette.muted}

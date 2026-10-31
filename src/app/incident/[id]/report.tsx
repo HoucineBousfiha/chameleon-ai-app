@@ -16,7 +16,7 @@ import {
   type ReactNode,
 } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, ScrollView, View } from "react-native";
+import { Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { ReportLink } from "@/components/feedback/report-link";
@@ -25,17 +25,19 @@ import {
   AnalyzingView,
   type AnalysisStep,
 } from "@/components/report/analyzing-view";
-import { NextStepsCard } from "@/components/guidance/next-steps-card";
 import { SafetyBlock } from "@/components/guidance/safety-block";
+import { ReportActionBar } from "@/components/report/report-action-bar";
 import { ReportBody } from "@/components/report/report-body";
 import { ReportSkeleton } from "@/components/report/report-skeleton";
 import { StatusPanel } from "@/components/report/report-parts";
 import { EvidenceGate } from "@/components/security/evidence-gate";
 import { AppText } from "@/components/ui/app-text";
-import { PrimaryButton } from "@/components/ui/primary-button";
+import { KeyboardAwareScrollView } from "@/components/ui/keyboard-aware";
+import { KeyboardStickyFooter } from "@/components/ui/keyboard-sticky-footer";
 import { useLanguage } from "@/i18n";
 import { assessSafety } from "@/lib/guidance/safety";
-import type { AnalysisProgress } from "@/lib/incidents/analysis";
+import { sentInputs, type AnalysisProgress } from "@/lib/incidents/analysis";
+import { inputChanges, inputsOf } from "@/lib/incidents/analysis-inputs";
 import { useIncident } from "@/lib/incidents/repository";
 import {
   cancelPending,
@@ -189,6 +191,9 @@ export default function IncidentReportScreen() {
 
   let content: ReactNode = null;
   let footer: ReactNode = null;
+  let updateAction: { summary: string; onPress: () => void; busy: boolean } | undefined;
+  // What "Update report" would add (shown above it), when there's anything.
+  let updateSummary = "";
   // Share once there's a report to share (and the draft is on this device).
   const shareable =
     !busy && !!incident && state.kind === "loaded" && !!state.view.report;
@@ -319,7 +324,33 @@ export default function IncidentReportScreen() {
       const drafts =
         report && typed?.version === report.version ? typed.values : saved;
 
-      if (report && !running && !failed && incident) {
+      // "Update report" only when there's something new for the AI: answers
+      // to its questions, evidence added or removed, details edited.
+      const answered = report
+        ? report.followUpQuestions.filter((q) => (drafts[q.id] ?? "").trim()).length
+        : 0;
+      const answersChanged =
+        !!report &&
+        report.followUpQuestions.some(
+          (q) => (drafts[q.id] ?? "").trim() !== (saved[q.id] ?? ""),
+        );
+      const changes =
+        report && incident
+          ? inputChanges(
+              sentInputs(incident.id),
+              inputsOf(incident),
+              report.evidence.map((e) => e.evidenceId),
+            )
+          : null;
+      const whatChanged = [
+        answered > 0 || answersChanged ? t("report.changes.answers", { count: answered }) : null,
+        changes && changes.added > 0 ? t("report.changes.added", { count: changes.added }) : null,
+        changes && changes.removed > 0 ? t("report.changes.removed", { count: changes.removed }) : null,
+        changes?.detailsEdited ? t("report.changes.details") : null,
+      ].filter((x): x is string => x !== null);
+      updateSummary = whatChanged.join(" · ");
+
+      if (report && !running && !failed && incident && whatChanged.length > 0) {
         const update = async () => {
           // Answers first, as the person's own information; then the run.
           const changed = report.followUpQuestions.some(
@@ -344,13 +375,17 @@ export default function IncidentReportScreen() {
           }
           await resend(t("toast.reportUpdating"));
         };
-        footer = (
-          <PrimaryButton
-            label={t("report.update")}
-            onPress={() => void update()}
-            busy={busy || savingAnswers}
-          />
-        );
+        updateAction = {
+          summary: t("report.changes.title", { changes: updateSummary }),
+          onPress: () => void update(),
+          busy: busy || savingAnswers,
+        };
+      }
+
+      // Always in reach while reading: what to do next, and the update
+      // strip above it when something changed.
+      if (report && !running) {
+        footer = <ReportActionBar incidentId={id} update={updateAction} />;
       }
 
       // Danger signs in the report put the safety check and the emergency
@@ -362,7 +397,6 @@ export default function IncidentReportScreen() {
             <SafetyBlock safety={safety} screen="report" />
           ) : null}
           {queuedPanel ?? banner}
-          {report && !running ? <NextStepsCard incidentId={id} /> : null}
           {report ? (
             <>
               <ReportBody
@@ -383,11 +417,12 @@ export default function IncidentReportScreen() {
                 target="ai_report"
                 refs={{ incidentId: id, version: String(report.version) }}
               />
-              {footer ? (
+              {updateAction || running || failed ? null : (
+                // Nothing new to analyse: say how to get an updated report.
                 <AppText className="mt-2 text-center text-[12px] leading-[18px] text-muted dark:text-muted-dark">
-                  {t("report.updateHint")}
+                  {t("report.updateNone")}
                 </AppText>
-              ) : null}
+              )}
             </>
           ) : null}
         </>
@@ -415,7 +450,7 @@ export default function IncidentReportScreen() {
         }
       />
       <EvidenceGate incidentId={id}>
-        <ScrollView
+        <KeyboardAwareScrollView
           showsVerticalScrollIndicator={false}
           showsHorizontalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
@@ -424,19 +459,12 @@ export default function IncidentReportScreen() {
           contentContainerStyle={{
             paddingHorizontal: 16,
             // Room for the sticky button when it's there.
-            paddingBottom: footer ? 120 + insets.bottom : 48,
+            paddingBottom: footer ? (updateAction ? 170 : 110) + insets.bottom : 48,
           }}
         >
           {content}
-        </ScrollView>
-        {footer ? (
-          <View
-            className="absolute inset-x-0 bottom-0 border-t border-line bg-canvas px-4 pt-3 dark:border-line-dark dark:bg-canvas-dark"
-            style={{ paddingBottom: insets.bottom + 8 }}
-          >
-            {footer}
-          </View>
-        ) : null}
+        </KeyboardAwareScrollView>
+        {footer ? <KeyboardStickyFooter>{footer}</KeyboardStickyFooter> : null}
       </EvidenceGate>
     </View>
   );
