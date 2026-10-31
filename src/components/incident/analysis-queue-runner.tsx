@@ -32,6 +32,10 @@ export function AnalysisQueueRunner() {
         .then((outcomes) => {
           if (!alive) return;
           for (const outcome of outcomes) {
+            if (outcome.kind === "needs-credits") {
+              showToast(t("billing.toast.queuedNeedsCredits"), "info");
+              continue;
+            }
             showToast(
               outcome.kind === "sent" ? t("analysis.queuedSent") : t("analysis.queuedGaveUp"),
               outcome.kind === "sent" ? "success" : "error",

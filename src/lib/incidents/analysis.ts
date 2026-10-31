@@ -2,6 +2,7 @@ import { File, UploadType } from "expo-file-system";
 
 import type { AppLanguage } from "@/i18n/languages";
 import { apiFetch } from "@/lib/api";
+import type { CostChanged, PaymentRequired } from "@/lib/billing/model";
 import {
   encryptLegacyEvidence,
   getIncident,
@@ -36,13 +37,27 @@ import { dataKeyOf } from "@/lib/vault/vault";
 // keeps every original. Safe to run again after a failure: files already
 // stored are skipped.
 
-/** queued: no connection (or no Wi-Fi for a video); it's sent later. */
-export type AnalysisRequestResult = "requested" | "queued" | "signed-out" | "failed";
+/**
+ * queued: no connection (or no Wi-Fi for a video); it's sent later.
+ * payment-required: no free analysis or credits left (the server said so).
+ * cost-changed: it would cost more than the person was shown.
+ */
+export type AnalysisRequestResult =
+  | "requested"
+  | "queued"
+  | "signed-out"
+  | "failed"
+  | "payment-required"
+  | "cost-changed";
 
 /** The outcome, and for a queued run its version (to wait for it on screen). */
 export type AnalysisRequestOutcome = {
   result: AnalysisRequestResult;
   version: number | null;
+  /** With payment-required: why, and when credits come back. */
+  payment?: PaymentRequired;
+  /** With cost-changed: what it costs now. */
+  cost?: number;
 };
 
 /**
@@ -289,6 +304,8 @@ export async function requestAnalysis(
   getToken: GetToken,
   language: AppLanguage,
   onProgress?: (progress: AnalysisProgress) => void,
+  /** Credits the person was shown; the server never charges more. */
+  expectedCost: number | null = null,
 ): Promise<AnalysisRequestOutcome> {
   const outcome = (
     result: AnalysisRequestResult,
@@ -325,8 +342,21 @@ export async function requestAnalysis(
     const started = await api(
       getToken,
       `/api/incidents/${incident.id}/analyze`,
-      { keys },
+      { keys, ...(expectedCost !== null && { expectedCost }) },
     );
+    // Not paid for: the evidence stays stored, nothing was charged.
+    if (started.status === 402) {
+      const payment = (await started.json().catch(() => null)) as PaymentRequired | null;
+      return payment?.error === "payment_required"
+        ? { result: "payment-required", version: null, payment }
+        : outcome("failed");
+    }
+    if (started.status === 409) {
+      const changed = (await started.json().catch(() => null)) as CostChanged | null;
+      if (changed?.error === "cost_changed") {
+        return { result: "cost-changed", version: null, cost: changed.cost };
+      }
+    }
     if (started.status !== 202) return outcome("failed");
     const queued = (await started.json().catch(() => null)) as {
       version?: unknown;

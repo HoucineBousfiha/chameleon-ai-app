@@ -5,6 +5,11 @@ import type {
 import type { PipelineDeps, StepRunner } from "@/server/analysis/pipeline";
 import type { Part } from "@/server/gemini";
 import {
+  chargeIdOf,
+  type AuthorizeInput,
+  type AuthorizeResult,
+} from "@/server/billing/service";
+import {
   confirmUpload,
   evidenceFileName,
   evidenceFolder,
@@ -37,6 +42,10 @@ export type FakeServiceDeps = ServiceDeps & {
   sent: { id: string; name: string; data: Record<string, unknown> }[];
   deletedFiles: string[];
   queueDown: boolean;
+  /** What the fake billing answers (paid by default). */
+  billingAnswer: AuthorizeResult["kind"];
+  authorized: AuthorizeInput[];
+  released: { chargeId: string; reason: string }[];
 };
 
 export function serviceDeps(
@@ -48,7 +57,35 @@ export function serviceDeps(
     sent: [],
     deletedFiles: [],
     queueDown: false,
+    billingAnswer: "ok",
+    authorized: [],
+    released: [],
     grants: grantSealer(TEST_GRANT_KEY),
+    billing: {
+      async authorize(input) {
+        deps.authorized.push(input);
+        const chargeId = chargeIdOf(input.incidentId, input.version);
+        if (deps.billingAnswer === "payment_required") {
+          return {
+            kind: "payment_required",
+            body: {
+              error: "payment_required",
+              reason: "subscription_required",
+              cost: 1,
+              available: 0,
+              nextResetAt: null,
+            },
+          };
+        }
+        if (deps.billingAnswer === "cost_changed") {
+          return { kind: "cost_changed", body: { error: "cost_changed", cost: 2 } };
+        }
+        return { kind: "ok", chargeId, funding: "credits", cost: 1 };
+      },
+      async release(chargeId, reason) {
+        deps.released.push({ chargeId, reason });
+      },
+    },
     storage: {
       async signUpload(folder, fileName) {
         return {

@@ -1,4 +1,5 @@
 import {
+  bigserial,
   boolean,
   index,
   integer,
@@ -528,4 +529,219 @@ export const rateLimits = pgTable(
     primaryKey({ columns: [table.key, table.windowStart] }),
     index("rate_limits_window_idx").on(table.windowStart),
   ],
+);
+
+/**
+ * Billing (PLAN.md Phase 11), one row per account. RevenueCat holds the
+ * purchases; this row is our copy of what they mean, refreshed from
+ * RevenueCat's REST API on every webhook and after a purchase in the app
+ * (never from what the app says). The free analysis lives here too:
+ * "available" → "reserved" while it runs → "consumed" once the report is
+ * ready, or back to "available" if the run fails.
+ */
+export const billingAccounts = pgTable("billing_accounts", {
+  userId: text("user_id").primaryKey(),
+  trialStatus: text("trial_status", {
+    enum: ["available", "reserved", "consumed"],
+  })
+    .notNull()
+    .default("available"),
+  trialIncidentId: text("trial_incident_id"),
+  /** The charge (operation) holding the trial while it runs. */
+  trialChargeId: text("trial_charge_id"),
+  trialReservedAt: timestamp("trial_reserved_at", { withTimezone: true }),
+  trialConsumedAt: timestamp("trial_consumed_at", { withTimezone: true }),
+  trialReleasedAt: timestamp("trial_released_at", { withTimezone: true }),
+  trialReleaseReason: text("trial_release_reason"),
+  /** "weekly" | "yearly"; null without a known subscription. */
+  plan: text("plan", { enum: ["weekly", "yearly"] }),
+  productId: text("product_id"),
+  store: text("store"),
+  /** Start of the current paid period (the latest purchase or renewal). */
+  periodStart: timestamp("period_start", { withTimezone: true }),
+  /** When the paid entitlement ends (without a grace period). */
+  expiresAt: timestamp("expires_at", { withTimezone: true }),
+  /** Billing problem: the store keeps access until then. */
+  graceExpiresAt: timestamp("grace_expires_at", { withTimezone: true }),
+  willRenew: boolean("will_renew").notNull().default(false),
+  billingIssueAt: timestamp("billing_issue_at", { withTimezone: true }),
+  refundedAt: timestamp("refunded_at", { withTimezone: true }),
+  isSandbox: boolean("is_sandbox").notNull().default(false),
+  managementUrl: text("management_url"),
+  syncedAt: timestamp("synced_at", { withTimezone: true }),
+  ...timestamps,
+});
+
+export type BillingAccountRow = typeof billingAccounts.$inferSelect;
+
+/**
+ * Credits given to an account: one row per subscription allowance period
+ * or bought pack. `id` is derived from what earned them
+ * (`allowance:<user>:<period start>`, `topup:<store transaction>`), so the
+ * same period or purchase can never be granted twice. Spent oldest-expiry
+ * first; packs (no expiry) last. Only changed by the SQL functions in
+ * drizzle/0013_billing_functions.sql, which also write the ledger.
+ */
+export const creditGrants = pgTable(
+  "credit_grants",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id").notNull(),
+    source: text("source", {
+      enum: ["subscription", "top_up", "adjustment"],
+    }).notNull(),
+    amount: integer("amount").notNull(),
+    remaining: integer("remaining").notNull(),
+    /** e.g. `weekly:2026-10-01T00:00:00.000Z` or `yearly:…`. */
+    periodKey: text("period_key"),
+    productId: text("product_id"),
+    transactionId: text("transaction_id"),
+    startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
+    /** Null: doesn't expire (bought packs). */
+    expiresAt: timestamp("expires_at", { withTimezone: true }),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+    revokeReason: text("revoke_reason"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    index("credit_grants_user_idx").on(table.userId, table.expiresAt),
+    index("credit_grants_transaction_idx").on(table.transactionId),
+  ],
+);
+
+/**
+ * One paid AI operation (an analysis run), keyed by
+ * `analysis:<incident>:v<version>`: reserved when it's queued, captured
+ * when the report is ready, released (credits given back) if it fails.
+ * Retries and duplicate requests find the same row, so nothing is
+ * charged twice. `allocations` says which grants paid for it.
+ */
+export const creditCharges = pgTable(
+  "credit_charges",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id").notNull(),
+    incidentId: text("incident_id").notNull(),
+    operation: text("operation", { enum: ["analysis", "update"] }).notNull(),
+    funding: text("funding", { enum: ["trial", "credits"] }).notNull(),
+    cost: integer("cost").notNull(),
+    status: text("status", {
+      enum: ["reserved", "captured", "released"],
+    }).notNull(),
+    allocations: jsonb("allocations")
+      .$type<{ grantId: string; amount: number }[]>()
+      .notNull()
+      .default([]),
+    releaseReason: text("release_reason"),
+    /**
+     * Free analysis: the email fingerprints it was taken with
+     * (trial_redemptions), recorded as used when this run delivers.
+     */
+    fingerprints: jsonb("fingerprints").$type<string[]>().notNull().default([]),
+    settledAt: timestamp("settled_at", { withTimezone: true }),
+    ...timestamps,
+  },
+  (table) => [
+    index("credit_charges_user_idx").on(table.userId, table.createdAt),
+    index("credit_charges_status_idx").on(table.status, table.createdAt),
+  ],
+);
+
+/**
+ * Every change to a balance, append-only: grants (+), reservations (−),
+ * releases (+), expiries and revocations (−), plus zero-amount entries for
+ * captures and the free analysis. The sum of `amount` per account equals
+ * the sum of its grants' `remaining`, so a balance can always be rebuilt
+ * from here. `balance_after` is the spendable balance after the entry.
+ */
+export const creditLedger = pgTable(
+  "credit_ledger",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    userId: text("user_id").notNull(),
+    type: text("type", {
+      enum: [
+        "grant",
+        "reserve",
+        "capture",
+        "release",
+        "expire",
+        "revoke",
+        "trial_reserve",
+        "trial_consume",
+        "trial_release",
+      ],
+    }).notNull(),
+    amount: integer("amount").notNull(),
+    balanceAfter: integer("balance_after").notNull(),
+    grantId: text("grant_id"),
+    chargeId: text("charge_id"),
+    incidentId: text("incident_id"),
+    source: text("source"),
+    periodKey: text("period_key"),
+    reference: text("reference"),
+    expiresAt: timestamp("expires_at", { withTimezone: true }),
+    detail: jsonb("detail").$type<Record<string, unknown>>(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [index("credit_ledger_user_idx").on(table.userId, table.id)],
+);
+
+export type CreditLedgerRow = typeof creditLedger.$inferSelect;
+
+/**
+ * RevenueCat webhook deliveries, by RevenueCat's event id: a retried
+ * delivery is recognised and processed once. The payload is kept without
+ * prices or subscriber attributes (src/server/billing/webhook.ts).
+ */
+export const billingEvents = pgTable(
+  "billing_events",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id"),
+    type: text("type").notNull(),
+    productId: text("product_id"),
+    transactionId: text("transaction_id"),
+    environment: text("environment"),
+    eventAt: timestamp("event_at", { withTimezone: true }),
+    payload: jsonb("payload").$type<Record<string, unknown>>().notNull(),
+    status: text("status", {
+      enum: ["received", "processed", "ignored", "failed"],
+    })
+      .notNull()
+      .default("received"),
+    outcome: text("outcome"),
+    processedAt: timestamp("processed_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [index("billing_events_user_idx").on(table.userId, table.createdAt)],
+);
+
+/**
+ * The free analysis, per email address: one row per keyed fingerprint of a
+ * verified address (src/server/billing/email-identity.ts), never the
+ * address itself. "reserved" while that run is going, "consumed" once it
+ * delivered its report. Consumed rows outlive the account (its id is
+ * removed): a new account with the same address gets no second free
+ * analysis. Written only by the billing SQL functions.
+ */
+export const trialRedemptions = pgTable(
+  "trial_redemptions",
+  {
+    fingerprint: text("fingerprint").primaryKey(),
+    /** Null once the account that used it was deleted. */
+    userId: text("user_id"),
+    status: text("status", { enum: ["reserved", "consumed"] }).notNull(),
+    chargeId: text("charge_id"),
+    incidentId: text("incident_id"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    consumedAt: timestamp("consumed_at", { withTimezone: true }),
+  },
+  (table) => [index("trial_redemptions_user_idx").on(table.userId)],
 );

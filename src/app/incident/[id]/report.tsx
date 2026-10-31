@@ -36,6 +36,9 @@ import { AppText } from "@/components/ui/app-text";
 import { KeyboardAwareScrollView } from "@/components/ui/keyboard-aware";
 import { KeyboardStickyFooter } from "@/components/ui/keyboard-sticky-footer";
 import { useLanguage } from "@/i18n";
+import { useGetToken } from "@/lib/auth/use-get-token";
+import { useBilling } from "@/lib/billing/api";
+import { useBillingFormat } from "@/lib/billing/format";
 import { assessSafety } from "@/lib/guidance/safety";
 import { sentInputs, type AnalysisProgress } from "@/lib/incidents/analysis";
 import { inputChanges, inputsOf } from "@/lib/incidents/analysis-inputs";
@@ -84,7 +87,12 @@ export default function IncidentReportScreen() {
   const pending = usePendingAnalysis(id);
   const [awaitingVersion, setAwaitingVersion] = useState<number | null>(null);
   const insets = useSafeAreaInsets();
-  const { getToken } = useAuth();
+  const { getToken, isSignedIn } = useAuth();
+  const stableToken = useGetToken();
+  // What "Update report" costs, said before the tap.
+  const billing = useBilling(stableToken, !!isSignedIn);
+  const billingStatus = billing.state.kind === "loaded" ? billing.state.status : null;
+  const format = useBillingFormat();
   const [savingAnswers, setSavingAnswers] = useState(false);
   // Answers being typed, for one report version (a new version starts from
   // what was saved with it).
@@ -94,10 +102,14 @@ export default function IncidentReportScreen() {
   } | null>(null);
 
   // First send, retry or update: uploads what's missing, then queues.
+  // With a report on screen, a new run is an update (priced as one).
+  const hasReportNow = state.kind === "loaded" && !!state.view.report;
   const resend = useCallback(
     async (successMessage?: string) => {
       if (!incident) return;
-      const { result, version } = await send(incident, successMessage);
+      const { result, version } = await send(incident, successMessage, {
+        kind: hasReportNow ? "update" : "analysis",
+      });
       if (result === "requested" || result === "queued") {
         // Something to wait for: the moment notifications are worth it.
         void offerNotifications(t, () => {
@@ -114,7 +126,7 @@ export default function IncidentReportScreen() {
       }
       if (result === "signed-out") router.push("/sign-in");
     },
-    [getToken, incident, language, refresh, send, t],
+    [getToken, hasReportNow, incident, language, refresh, send, t],
   );
 
   // Opened from "Analyze with AI": start once, and drop the flag so going
@@ -168,7 +180,10 @@ export default function IncidentReportScreen() {
               ? {
                   label: t("report.queued.sendNow"),
                   onPress: () =>
-                    void send(incident, undefined, { ignoreWifi: true }).then(({ result, version }) => {
+                    void send(incident, undefined, {
+                      ignoreWifi: true,
+                      kind: hasReportNow ? "update" : "analysis",
+                    }).then(({ result, version }) => {
                       if (result === "requested") {
                         setAwaitingVersion(version);
                         refresh();
@@ -192,7 +207,9 @@ export default function IncidentReportScreen() {
 
   let content: ReactNode = null;
   let footer: ReactNode = null;
-  let updateAction: { summary: string; onPress: () => void; busy: boolean } | undefined;
+  let updateAction:
+    | { summary: string; cost?: string; onPress: () => void; busy: boolean }
+    | undefined;
   // What "Update report" would add (shown above it), when there's anything.
   let updateSummary = "";
   // Share once there's a report to share (and the draft is on this device).
@@ -381,6 +398,9 @@ export default function IncidentReportScreen() {
         };
         updateAction = {
           summary: t("report.changes.title", { changes: updateSummary }),
+          cost: billingStatus
+            ? t("billing.cost.short", { cost: format.count(billingStatus.pricing.update) })
+            : undefined,
           onPress: () => void update(),
           busy: busy || savingAnswers,
         };

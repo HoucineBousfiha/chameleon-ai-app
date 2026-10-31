@@ -35,9 +35,7 @@ import {
   type AppearanceSetting,
 } from "@/theme/appearance";
 
-// Only settings that work end to end live here. Subscription, privacy and
-// account deletion are added with RevenueCat (Phase 11), the privacy policy
-// and the server-side purge (Phase 9).
+// Only settings that work end to end live here.
 export default function SettingsScreen() {
   const { t } = useTranslation();
   const { endonym } = useLanguage();
@@ -144,6 +142,14 @@ export default function SettingsScreen() {
             onPress={() =>
               router.push({ pathname: "/report-problem", params: { target: "app" } })
             }
+          />
+        </SettingsSection>
+
+        <SettingsSection title={t("billing.title")}>
+          <SettingsRow
+            icon={{ ios: "sparkles", android: "auto_awesome" }}
+            label={t("billing.row")}
+            onPress={() => router.push("/settings/plan")}
           />
         </SettingsSection>
 

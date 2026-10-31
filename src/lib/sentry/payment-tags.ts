@@ -32,8 +32,10 @@ function asErrorWithCode(error: unknown): ErrorWithCode {
 }
 
 // RevenueCat reports a user closing the store sheet as an error. It is not a bug.
+// ("1" is PURCHASES_ERROR_CODE.PURCHASE_CANCELLED_ERROR.)
 export function isUserCancelledPurchase(error: unknown): boolean {
-  return asErrorWithCode(error).userCancelled === true;
+  const { userCancelled, code } = asErrorWithCode(error);
+  return userCancelled === true || code === "1";
 }
 
 export function getPaymentErrorCode(error: unknown): string | undefined {

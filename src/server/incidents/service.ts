@@ -1,5 +1,10 @@
 import { isAppLanguage } from "@/i18n/languages";
 import {
+  videoSecondsOf,
+  type CostChanged,
+  type PaymentRequired,
+} from "@/lib/billing/model";
+import {
   DESCRIPTION_MAX_LENGTH,
   EVIDENCE_KINDS,
   isIncidentType,
@@ -22,6 +27,11 @@ import {
   fromBase64,
 } from "@/lib/vault/format";
 import { incidentRegion } from "@/server/analysis/region";
+import {
+  chargeIdOf,
+  type AuthorizeInput,
+  type AuthorizeResult,
+} from "@/server/billing/service";
 import type { IncidentStore, StoredIncident } from "@/server/incidents/store";
 import { appendCustody } from "@/server/custody/log";
 import { GRANT_TTL_MS, type GrantSealer } from "@/server/vault/grants";
@@ -52,6 +62,11 @@ export type ServiceDeps = {
   };
   /** Seals the data keys released for a run (src/server/vault/grants.ts). */
   grants: GrantSealer;
+  /** Pays for a run before it's queued (src/server/billing/service.ts). */
+  billing: {
+    authorize(input: AuthorizeInput): Promise<AuthorizeResult>;
+    release(chargeId: string, reason: string): Promise<void>;
+  };
   queue: {
     send(event: {
       id: string;
@@ -65,8 +80,8 @@ export type ServiceDeps = {
 export type ServiceResult<T> =
   | { status: 200 | 202 | 204; body: T }
   | {
-      status: 400 | 404 | 409 | 422 | 503;
-      body: { error: string; pending?: string[] };
+      status: 400 | 402 | 404 | 409 | 422 | 503;
+      body: { error: string; pending?: string[] } | PaymentRequired | CostChanged;
     };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -431,7 +446,6 @@ export async function confirmUpload(
   return { status: 200, body: { evidenceId, status: "verified" } };
 }
 
-/** POST /api/incidents/:id/analyze: queue an analysis (or say it's running). */
 /** The run's data keys, one per file of the incident, or null. */
 function parseKeys(
   body: unknown,
@@ -460,6 +474,22 @@ function parseKeys(
   return evidenceIds.every((id) => keys.has(id)) ? keys : null;
 }
 
+/** The cost the app showed for this run (credits), or null if it didn't say. */
+function parseExpectedCost(body: unknown): number | null {
+  const v = (typeof body === "object" && body !== null ? body : {}) as Record<string, unknown>;
+  return typeof v.expectedCost === "number" &&
+    Number.isInteger(v.expectedCost) &&
+    v.expectedCost >= 0 &&
+    v.expectedCost <= 100
+    ? v.expectedCost
+    : null;
+}
+
+/**
+ * POST /api/incidents/:id/analyze: queue an analysis (or say it's
+ * running). 402 when it isn't paid for (no free analysis left, no
+ * credits); 409 `cost_changed` when it would cost more than the app showed.
+ */
 export async function startAnalysis(
   deps: ServiceDeps,
   userId: string,
@@ -487,17 +517,64 @@ export async function startAnalysis(
   if (!keys) return invalid;
 
   const now = deps.now();
+  const running = {
+    status: 202 as const,
+    body: { status: incident.status, version: incident.analysisVersion },
+  };
+  // Already queued or processing: asking again changes nothing, costs nothing.
+  if (
+    isRunning(incident) &&
+    now.getTime() - Date.parse(incident.statusChangedAt) <= STALL_AFTER_MS
+  ) {
+    return running;
+  }
+
+  // Paid for before it's queued (the free analysis, or credits), and
+  // given back if it fails: src/server/billing. The first report of an
+  // incident is an analysis; any later run is an update.
+  const hasReport = (await deps.store.latestReport(incident.id)) !== null;
+  const payFor = (version: number) =>
+    deps.billing.authorize({
+      userId,
+      incidentId: incident.id,
+      version,
+      operation: hasReport ? "update" : "analysis",
+      videoSeconds: videoSecondsOf(evidence),
+      expectedCost: parseExpectedCost(body),
+    });
+  const expected = incident.analysisVersion + 1;
+  let payment = await payFor(expected);
+  if (payment.kind === "payment_required") return { status: 402, body: payment.body };
+  if (payment.kind === "cost_changed") return { status: 409, body: payment.body };
+
   const version = await deps.store.beginAnalysis(
     incident.id,
     new Date(now.getTime() - STALL_AFTER_MS).toISOString(),
     now.toISOString(),
   );
-  // Already queued or processing: asking again changes nothing.
-  if (version === null) {
-    return {
-      status: 202,
-      body: { status: incident.status, version: incident.analysisVersion },
-    };
+  if (version !== expected) {
+    await deps.billing.release(payment.chargeId, "not_started");
+    // Another request started it meanwhile: that one is paid for.
+    if (version === null) return running;
+    payment = await payFor(version);
+    if (payment.kind !== "ok") {
+      const at = deps.now().toISOString();
+      await deps.store.updateAnalysis(incident.id, version, {
+        status: "failed",
+        failure: "queue_unavailable",
+        completedAt: at,
+      });
+      await deps.store.setStatus(incident.id, version, "failed", "queue_unavailable", at);
+      return payment.kind === "payment_required"
+        ? { status: 402, body: payment.body }
+        : { status: 409, body: payment.body };
+    }
+  }
+
+  // A stalled run this one replaces gives its credits back (the free
+  // analysis already moved to this run).
+  if (version > 1) {
+    await deps.billing.release(chargeIdOf(incident.id, version - 1), "superseded");
   }
 
   // Sealed and bound to this run; never put in the queued event.
@@ -533,6 +610,7 @@ export async function startAnalysis(
     });
   } catch {
     const at = deps.now().toISOString();
+    await deps.billing.release(payment.chargeId, "queue_unavailable");
     await deps.store.deleteKeyGrants({ incidentId: incident.id, version });
     await deps.store.updateAnalysis(incident.id, version, {
       status: "failed",

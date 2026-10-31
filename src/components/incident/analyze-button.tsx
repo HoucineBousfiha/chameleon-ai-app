@@ -3,7 +3,7 @@ import { router } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { useCallback, useEffect, type ReactElement } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable } from "react-native";
+import { Pressable, View } from "react-native";
 
 import { AppText } from "@/components/ui/app-text";
 import { ChevronForwardIcon } from "@/components/ui/icons";
@@ -13,6 +13,10 @@ import {
   setPendingAnalysis,
   takePendingAnalysis,
 } from "@/lib/auth/pending-analysis";
+import { useGetToken } from "@/lib/auth/use-get-token";
+import { useBilling } from "@/lib/billing/api";
+import { estimateCost } from "@/lib/billing/estimate";
+import { useBillingFormat } from "@/lib/billing/format";
 import { usePendingAnalysis } from "@/lib/incidents/analysis-queue";
 import type { IncidentDetail } from "@/lib/incidents/repository";
 import { usePalette } from "@/theme/use-palette";
@@ -34,6 +38,10 @@ export function AnalyzeButton({ incident }: { incident: IncidentDetail }) {
   const { isLoaded, isSignedIn } = useAuth();
 
   const pending = usePendingAnalysis(incident.id);
+  // The cost, said before the tap (the server never charges more).
+  const getStableToken = useGetToken();
+  const billing = useBilling(getStableToken, !!isSignedIn);
+  const format = useBillingFormat();
   const hasEvidence = incident.media.length > 0 || incident.voiceNote !== null;
   const requested = incident.analysisRequestedAt !== null;
 
@@ -141,10 +149,28 @@ export function AnalyzeButton({ incident }: { incident: IncidentDetail }) {
     );
   }
 
-  return wrap(
+  const estimate =
+    billing.state.kind === "loaded" && hasEvidence
+      ? estimateCost(
+          billing.state.status,
+          [...incident.media, ...(incident.voiceNote ? [incident.voiceNote] : [])],
+          "analysis",
+        )
+      : null;
+  const cost =
+    billing.state.kind !== "loaded" || !estimate
+      ? null
+      : estimate.free
+        ? t("billing.cost.free")
+        : t("billing.cost.uses", {
+            cost: format.count(estimate.cost),
+            available: format.count(billing.state.status.credits.available),
+          });
+
+  const button = wrap(
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={t("analysis.analyze")}
+      accessibilityLabel={cost ? `${t("analysis.analyze")}. ${cost}` : t("analysis.analyze")}
       accessibilityState={{ disabled: !isLoaded }}
       disabled={!isLoaded}
       onPress={onPress}
@@ -162,5 +188,17 @@ export function AnalyzeButton({ incident }: { incident: IncidentDetail }) {
         {t("analysis.analyze")}
       </AppText>
     </Pressable>
+  );
+  if (!cost) return button;
+  return (
+    <View>
+      {button}
+      <AppText
+        importantForAccessibility="no"
+        className="mt-2 text-center text-[13px] text-muted dark:text-muted-dark"
+      >
+        {cost}
+      </AppText>
+    </View>
   );
 }

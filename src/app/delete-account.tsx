@@ -50,6 +50,8 @@ export default function DeleteAccountSheet() {
     t("profile.delete.pointAccount"),
     t("profile.delete.pointServer"),
     t("profile.delete.pointFinal"),
+    t("billing.deleteAccountNote"),
+    t("billing.deleteAccountTrialNote"),
   ];
 
   const onConfirm = async () => {
