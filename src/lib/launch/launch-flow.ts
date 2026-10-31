@@ -71,6 +71,26 @@ export function acceptDisclaimer(now: Date = new Date()) {
   setFlow("home");
 }
 
+/** The disclaimer version accepted on this device, and when (null: none). */
+export function disclaimerAcceptance(): { version: number; acceptedAt: string } | null {
+  const version = Number(preferences.get(KEYS.disclaimerVersion));
+  const acceptedAt = preferences.get(KEYS.disclaimerAcceptedAt);
+  if (!Number.isInteger(version) || version < 1 || !acceptedAt) return null;
+  return { version, acceptedAt };
+}
+
+/** Onboarding is done but its disclaimer has changed since it was accepted. */
+export function needsDisclaimerUpdate(): boolean {
+  if (flow !== "home") return false;
+  return (disclaimerAcceptance()?.version ?? 0) < DISCLAIMER_VERSION;
+}
+
+/** Accepting the current text again, after it changed (onboarding stays done). */
+export function acceptUpdatedDisclaimer(now: Date = new Date()) {
+  preferences.set(KEYS.disclaimerVersion, String(DISCLAIMER_VERSION));
+  preferences.set(KEYS.disclaimerAcceptedAt, now.toISOString());
+}
+
 /**
  * Records when onboarding first started on this install. Returns true the
  * first time only, so the "started" event is sent once.

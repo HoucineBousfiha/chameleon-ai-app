@@ -78,6 +78,16 @@ export function formatDistance(metres: number, locale: string) {
   }).format(value);
 }
 
+/** A travel time in the person's locale: "6 min", "1 h 20 min". */
+export function formatDuration(seconds: number, locale: string) {
+  const minutes = Math.max(1, Math.round(seconds / 60));
+  const unit = (value: number, name: "hour" | "minute") =>
+    new Intl.NumberFormat(locale, { style: "unit", unit: name, unitDisplay: "short" }).format(value);
+  if (minutes < 60) return unit(minutes, "minute");
+  const rest = minutes % 60;
+  return rest ? `${unit(Math.floor(minutes / 60), "hour")} ${unit(rest, "minute")}` : unit(minutes / 60, "hour");
+}
+
 /** Directions in the device's maps app (see links.ts). */
 export const directionsUrl = (place: Pick<Place, "latitude" | "longitude" | "name">) =>
   directionsUrlFor(place, Platform.OS);

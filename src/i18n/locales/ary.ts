@@ -15,6 +15,13 @@ export const ary: Translation = {
     back: "رجع",
   },
   onboarding: {
+    disclaimerUpdate: {
+      title: "تبدّل التنبيه ديالنا",
+      intro: "عافاك عاود قراه. قبلو باش تكمّل تخدم بالتطبيق.",
+      captureIntro: "قبل هادي اللوّل، والتسجيل ديالك غادي يتحفظ فهاد الجهاز.",
+      dontSave: "ما تحفظش",
+    },
+    emergencyCall: "كاين شي حالة طارئة؟ عيّط لـ{{service}}، {{number}}",
     step: "الخطوة {{current}} من {{total}}",
     next: "التالي",
     watchDemo: "شوف كيفاش خدام",
@@ -114,6 +121,13 @@ export const ary: Translation = {
     openSettings: "حلّ الإعدادات",
   },
   details: {
+    report: {
+      read: "قرا التقرير",
+      nextSteps: "الخطوات الجاية",
+      share: "بارطاجي",
+      running: "كنحلّلو…",
+      failed: "ما قدرناش نكمّلو التحليل. حلّ التقرير باش تعاود جرّب.",
+    },
     context: {
       title: "زيد السياق",
       optional: "اختياري",
@@ -715,6 +729,10 @@ export const ary: Translation = {
     places: {
       title: "مساعدة قريبة",
       for: "على قبل: {{action}}",
+      mapButton: "ختار فالخريطة",
+      mapHint: "حرّك الخريطة باش يجي الدبوس على البلاصة، ومن بعد قلّب تما.",
+      searchHere: "قلّب هنا",
+      mapPoint: "النقطة فالخريطة",
       near: {
         me: "قريب مني",
         incident: "قريب من الحادثة",
@@ -748,6 +766,7 @@ export const ary: Translation = {
       why: "مسجّلة ف«{{category}}»، نوع ديال البلايص اللي تقدر تعاون ف«{{action}}».",
       caution: "القرب ما كيعنيش بلي هاد الإدارة هي اللي كتتكلف بالحالة ديالك. عيّط لول إلا قدرتي.",
       distance: "بعيدة {{distance}} فخط مستقيم",
+      byCar: "تقريبا {{time}} بالطوموبيل",
       closest: "الأقرب",
       hasPhone: "فيها نمرة التيليفون",
       emergency: "فيها قسم المستعجلات",
@@ -895,6 +914,8 @@ export const ary: Translation = {
     },
   },
   notifications: {
+    emails: "إيميلات التقرير",
+    emailsFooter: "إلا كان التقرير واجد والإشعارات ما وصلاتش للجهاز ديالك، كنصيفطو ليك إيميل فبلاصتها. الإيميل عمرو ما كيقول شنو وقع.",
     title: "الإشعارات",
     row: "الإشعارات",
     status: { on: "مشعولين", off: "مطفيين", notSet: "مازال ما تحددوش", unavailable: "من بعد التحديث" },
@@ -910,6 +931,7 @@ export const ary: Translation = {
     blockedBody: "شعلهم لـ Chameleon AI من الإعدادات ديال الجهاز ديالك.",
   },
   toast: {
+    saveFailed: "ما قدرناش نحفظو. شوف الكونيكسيون وعاود جرّب.",
     notificationsOn: "الإشعارات تشعلو",
     signedOutRemoved: "خرجتي. الحوادث تمسحو من هاد الجهاز",
     dismiss: "ضغط باش تسدّ",
@@ -1010,10 +1032,17 @@ export const ary: Translation = {
     numberGone: "هاد النمرة ما بقاتش فنمر الطوارئ ديالك",
   },
   region: {
+    pickTitle: "البلاد ديالك",
+    pickNote: "ختارها إلا كانت البلاد اللي تعرفات غالطة. هي اللي كتحدد نمرات الطوارئ فالتطبيق.",
+    automatic: "أوتوماتيك",
+    automaticDetected: "أوتوماتيك · {{country}}",
+    search: "قلّب على بلاد",
+    noMatch: "حتى بلاد ما كتطابق «{{query}}».",
     title: "المنطقة",
     country: "البلاد",
     unknown: "ما تعرفاتش",
     basedOn: {
+      manual: "ختاريتيها نتا.",
       gps: "على حساب البلاصة فين كاين الجهاز.",
       timeZone: "على حساب المنطقة الزمنية ديال الجهاز ديالك.",
       ip: "على حساب الكونيكسيون ديال الإنترنت ديالك.",

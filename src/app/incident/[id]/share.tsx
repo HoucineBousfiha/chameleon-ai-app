@@ -151,7 +151,7 @@ export default function ShareReportSheet() {
   const { language, script, rtl } = useLanguage();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { incident } = useIncident(id);
-  const { state } = useIncidentAnalysis(id);
+  const { state, refresh } = useIncidentAnalysis(id);
   const { getToken } = useAuth();
   const { user } = useUser();
   const ownEmail = user?.primaryEmailAddress?.emailAddress ?? null;
@@ -270,7 +270,19 @@ export default function ShareReportSheet() {
           {t("report.share.subtitle")}
         </AppText>
 
-        {!report || !incident ? (
+        {(!report || !incident) && state.kind !== "loading" ? (
+          // Not loaded and not loading (offline, server error, signed out):
+          // say so, never a skeleton forever.
+          <View className="mt-5 gap-3 rounded-[16px] border border-line px-4 py-4 dark:border-line-dark">
+            <AppText weight="semibold" className="text-[15px] text-ink dark:text-ink-dark" style={{ textAlign: "left" }}>
+              {t("report.status.unavailableTitle")}
+            </AppText>
+            <AppText className="text-[14px] leading-[20px] text-muted dark:text-muted-dark" style={{ textAlign: "left" }}>
+              {t("report.status.unavailableBody")}
+            </AppText>
+            <PrimaryButton label={t("report.status.retry")} onPress={refresh} />
+          </View>
+        ) : !report || !incident ? (
           <View className="mt-5 gap-3">
             <SkeletonScreen>
               <View className="gap-3">

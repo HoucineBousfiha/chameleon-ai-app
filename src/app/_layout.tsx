@@ -1,4 +1,5 @@
 // Must stay the first import so Sentry is initialized before anything else runs.
+import { syncDisclaimerAcceptance } from "@/lib/account/disclaimer-sync";
 import { useGetToken } from "@/lib/auth/use-get-token";
 import { Sentry, setSentryUser } from "@/lib/sentry";
 
@@ -111,6 +112,35 @@ function RootLayout() {
                 contentStyle: { backgroundColor: "transparent" },
               }}
             />
+            {/* The camera: above the tabs, so it's full screen with no tab
+                bar, and outside the guards, so a shortcut opens it even
+                before onboarding is finished (the disclaimer comes before
+                the first save). From a shortcut (`instant`) it's simply
+                there: no slide-up (src/lib/fast-access/links.ts). */}
+            <Stack.Screen
+              name="record"
+              options={({ route }) => ({
+                presentation: "fullScreenModal",
+                animation: (route.params as { instant?: string } | undefined)
+                  ?.instant
+                  ? "none"
+                  : "slide_from_bottom",
+                contentStyle: { backgroundColor: palette.camera },
+              })}
+            />
+            {/* The disclaimer alone: before saving a capture made during
+                onboarding, or after its text changed. Needs an answer. */}
+            <Stack.Screen
+              name="disclaimer-update"
+              options={{
+                presentation: "formSheet",
+                sheetAllowedDetents: "fitToContents",
+                sheetGrabberVisible: false,
+                sheetCornerRadius: 28,
+                gestureEnabled: false,
+                contentStyle: { backgroundColor: palette.sheet },
+              }}
+            />
             {/* "How it works", from Settings and from the onboarding intro
                 screens: outside the guards, so both flows can open it. */}
             <Stack.Screen
@@ -128,20 +158,6 @@ function RootLayout() {
               redirectTo={getSavedLanguage() ? "/capture" : "/language"}
             >
               <Stack.Screen name="(app)" />
-              {/* Above the tabs, so the camera is full screen with no tab bar. */}
-              <Stack.Screen
-                name="record"
-                // From a shortcut (`instant`), the camera is simply there:
-                // no slide-up (src/lib/fast-access/links.ts).
-                options={({ route }) => ({
-                  presentation: "fullScreenModal",
-                  animation: (route.params as { instant?: string } | undefined)
-                    ?.instant
-                    ? "none"
-                    : "slide_from_bottom",
-                  contentStyle: { backgroundColor: palette.camera },
-                })}
-              />
               {/* Opened when an action needs an account; recording never does. */}
               <Stack.Screen
                 name="sign-in"
@@ -179,6 +195,11 @@ function RootLayout() {
               <Stack.Screen name="incident/[id]/guidance" />
               <Stack.Screen name="incident/[id]/action/[type]" />
               <Stack.Screen name="incident/[id]/nearby" />
+              {/* Nearby help → a point chosen on a map (iOS, Apple Maps). */}
+              <Stack.Screen
+                name="incident/[id]/pick-place"
+                options={{ presentation: "fullScreenModal" }}
+              />
               <Stack.Screen name="incident/[id]/document/[kind]" />
               {/* Where it happened: the country whose procedures apply. */}
               <Stack.Screen
@@ -239,6 +260,17 @@ function SecureServerCopies() {
 }
 const SECURE_COPIES_DELAY_MS = 8000;
 
+/** Signed in: the disclaimer accepted on this device goes on the account. */
+function DisclaimerSync() {
+  const { isLoaded, isSignedIn, userId } = useAuth();
+  const getToken = useGetToken();
+  useEffect(() => {
+    if (!isLoaded || !isSignedIn || !userId) return;
+    void syncDisclaimerAcceptance(getToken, userId);
+  }, [getToken, isLoaded, isSignedIn, userId]);
+  return null;
+}
+
 /** Errors reported to Sentry carry the Clerk user id (never email or name). */
 function SentryUser() {
   const { isLoaded, userId } = useAuth();
@@ -257,6 +289,7 @@ function App() {
     <ClerkProvider publishableKey={publishableKey} tokenCache={tokenCache}>
       <SentryUser />
       <SecureServerCopies />
+      <DisclaimerSync />
       <AnalysisQueueRunner />
       <PushSetup />
       <RootLayout />

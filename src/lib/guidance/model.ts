@@ -520,6 +520,8 @@ export type Place = {
   longitude: number;
   /** Straight-line distance from the search point, in metres. */
   distanceM: number;
+  /** Time by car from the search point, from a routing provider; absent when unknown. */
+  drivingS?: number | null;
   /** E.164, validated; null when the provider has none or it's invalid. */
   phone: string | null;
   website: string | null;

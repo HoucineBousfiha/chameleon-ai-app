@@ -25,6 +25,7 @@ import {
   type AnalysisStep,
 } from "@/components/report/analyzing-view";
 import { NextStepsCard } from "@/components/guidance/next-steps-card";
+import { SafetyBlock } from "@/components/guidance/safety-block";
 import { ReportBody } from "@/components/report/report-body";
 import { ReportSkeleton } from "@/components/report/report-skeleton";
 import { StatusPanel } from "@/components/report/report-parts";
@@ -32,6 +33,7 @@ import { EvidenceGate } from "@/components/security/evidence-gate";
 import { AppText } from "@/components/ui/app-text";
 import { PrimaryButton } from "@/components/ui/primary-button";
 import { useLanguage } from "@/i18n";
+import { assessSafety } from "@/lib/guidance/safety";
 import type { AnalysisProgress } from "@/lib/incidents/analysis";
 import { useIncident } from "@/lib/incidents/repository";
 import {
@@ -345,8 +347,14 @@ export default function IncidentReportScreen() {
         );
       }
 
+      // Danger signs in the report put the safety check and the emergency
+      // numbers first, before anything else (same rules as Next steps).
+      const safety = report ? assessSafety(report) : null;
       content = (
         <>
+          {safety && safety.level !== "none" ? (
+            <SafetyBlock safety={safety} screen="report" />
+          ) : null}
           {queuedPanel ?? banner}
           {report && !running ? <NextStepsCard incidentId={id} /> : null}
           {report ? (

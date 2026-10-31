@@ -1,6 +1,7 @@
 import { File, UploadType } from "expo-file-system";
 
 import type { AppLanguage } from "@/i18n/languages";
+import { apiFetch } from "@/lib/api";
 import {
   encryptLegacyEvidence,
   getIncident,
@@ -72,14 +73,14 @@ async function api(
 ): Promise<Response> {
   const token = await getToken();
   if (!token) throw new SignedOut();
-  return fetch(path, {
+  return apiFetch(path, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
       Authorization: `Bearer ${token}`,
     },
     body: JSON.stringify(body),
-  });
+  }, 30_000);
 }
 
 function manifest(

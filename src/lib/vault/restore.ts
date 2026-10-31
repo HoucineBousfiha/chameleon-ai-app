@@ -1,5 +1,6 @@
 import { Directory, File, Paths } from "expo-file-system";
 
+import { apiFetch } from "@/lib/api";
 import { importIncident, incidentExists } from "@/lib/incidents/repository";
 import { ENCRYPTED_EXTENSION } from "@/lib/vault/format";
 import {
@@ -18,7 +19,7 @@ type GetToken = () => Promise<string | null>;
 async function get(getToken: GetToken, path: string) {
   const token = await getToken();
   if (!token) throw new Error("signed-out");
-  const response = await fetch(path, {
+  const response = await apiFetch(path, {
     headers: { Authorization: `Bearer ${token}` },
   });
   if (!response.ok) throw new Error(`${path} ${response.status}`);

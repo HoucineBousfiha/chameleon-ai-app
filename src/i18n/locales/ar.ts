@@ -15,6 +15,13 @@ export const ar: Translation = {
     back: "رجوع",
   },
   onboarding: {
+    disclaimerUpdate: {
+      title: "تغيّر إخلاء المسؤولية",
+      intro: "يرجى قراءته مرة أخرى. اقبله لمواصلة استخدام التطبيق.",
+      captureIntro: "اقبل هذا أولًا، وسيُحفظ تسجيلك على هذا الجهاز.",
+      dontSave: "عدم الحفظ",
+    },
+    emergencyCall: "حالة طارئة؟ اتصل بـ{{service}}، {{number}}",
     step: "الخطوة {{current}} من {{total}}",
     next: "التالي",
     watchDemo: "شاهد كيف يعمل",
@@ -114,6 +121,13 @@ export const ar: Translation = {
     openSettings: "فتح الإعدادات",
   },
   details: {
+    report: {
+      read: "قراءة التقرير",
+      nextSteps: "الخطوات التالية",
+      share: "مشاركة",
+      running: "جارٍ التحليل…",
+      failed: "تعذّر إكمال التحليل. افتح التقرير لإعادة المحاولة.",
+    },
     context: {
       title: "أضف سياقًا",
       optional: "اختياري",
@@ -713,6 +727,10 @@ export const ar: Translation = {
     places: {
       title: "مساعدة قريبة",
       for: "من أجل: {{action}}",
+      mapButton: "اختر على الخريطة",
+      mapHint: "حرّك الخريطة لتضع الدبوس على المكان، ثم ابحث هناك.",
+      searchHere: "ابحث هنا",
+      mapPoint: "النقطة على الخريطة",
       near: {
         me: "بالقرب مني",
         incident: "قرب مكان الحادث",
@@ -746,6 +764,7 @@ export const ar: Translation = {
       why: "مصنّف ضمن «{{category}}»، وهو نوع من الأماكن يمكنه المساعدة في «{{action}}».",
       caution: "القرب لا يعني أن هذه الجهة تختص بحالتك. اتصل أولًا إن أمكن.",
       distance: "على بعد {{distance}} بخط مستقيم",
+      byCar: "حوالي {{time}} بالسيارة",
       closest: "الأقرب",
       hasPhone: "رقم هاتف مُدرج",
       emergency: "قسم مستعجلات مُدرج",
@@ -893,6 +912,8 @@ export const ar: Translation = {
     },
   },
   notifications: {
+    emails: "رسائل التقرير بالبريد",
+    emailsFooter: "إذا كان التقرير جاهزًا ولم تصل الإشعارات إلى جهازك، نرسل إليك بريدًا إلكترونيًا بدلًا منها. لا يذكر البريد أبدًا ما حدث.",
     title: "الإشعارات",
     row: "الإشعارات",
     status: { on: "مفعّلة", off: "متوقفة", notSet: "غير محددة", unavailable: "بعد التحديث" },
@@ -908,6 +929,7 @@ export const ar: Translation = {
     blockedBody: "فعّلها لـ Chameleon AI من إعدادات جهازك.",
   },
   toast: {
+    saveFailed: "تعذّر الحفظ. تحقّق من اتصالك وحاول مرة أخرى.",
     notificationsOn: "الإشعارات مفعّلة",
     signedOutRemoved: "تم تسجيل الخروج. حُذفت الحوادث من هذا الجهاز",
     dismiss: "انقر للإغلاق",
@@ -1008,10 +1030,17 @@ export const ar: Translation = {
     numberGone: "لم يعد هذا الرقم ضمن أرقام الطوارئ الخاصة بك",
   },
   region: {
+    pickTitle: "بلدك",
+    pickNote: "اختره إذا كان البلد المكتشف خاطئًا. يحدد أرقام الطوارئ في التطبيق.",
+    automatic: "تلقائي",
+    automaticDetected: "تلقائي · {{country}}",
+    search: "ابحث عن بلد",
+    noMatch: "لا يوجد بلد يطابق «{{query}}».",
     title: "المنطقة",
     country: "البلد",
     unknown: "غير محدد",
     basedOn: {
+      manual: "اخترته بنفسك.",
       gps: "بناءً على موقعك.",
       timeZone: "بناءً على المنطقة الزمنية لجهازك.",
       ip: "بناءً على اتصالك بالإنترنت.",

@@ -2,6 +2,7 @@ import { useAuth } from "@clerk/expo";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import type { AppLanguage } from "@/i18n/languages";
+import { apiFetch } from "@/lib/api";
 import {
   parseGuidanceView,
   parseIncidentDocument,
@@ -32,7 +33,7 @@ async function call(
 ): Promise<Response | null> {
   const token = await getToken();
   if (!token) return null;
-  return fetch(path, {
+  return apiFetch(path, {
     ...init,
     headers: {
       ...(init.body ? { "Content-Type": "application/json" } : {}),

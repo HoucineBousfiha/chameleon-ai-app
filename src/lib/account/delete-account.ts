@@ -1,3 +1,4 @@
+import { apiFetch } from "@/lib/api";
 import { deleteAllIncidents } from "@/lib/incidents/repository";
 
 // Deletes the signed-in person's account (Clerk + our database, done by the
@@ -20,7 +21,7 @@ export async function deleteMyAccount({
 
   let response: Response;
   try {
-    response = await fetch("/api/account/delete", {
+    response = await apiFetch("/api/account/delete", {
       method: "POST",
       headers: { Authorization: `Bearer ${token}` },
     });

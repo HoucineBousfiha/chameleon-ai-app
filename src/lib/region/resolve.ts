@@ -2,8 +2,10 @@
 // guess, before any network) and the server (adds the IP country, decides,
 // stores). No React Native imports here.
 //
-// Signals, most trusted first. All are about where the phone physically is,
+// Signals, most trusted first. The person's own choice (Settings → Region)
+// wins over everything; the rest are about where the phone physically is,
 // except the last one, which is a preference:
+// - manual: the country picked in Settings when detection was wrong.
 // - gps: country of the last known position. Only when location access was
 //   already granted (for incidents); never asked for this.
 // - timeZone: set automatically by the mobile network on almost every phone.
@@ -13,11 +15,13 @@
 import type { EmergencyNumber } from "@/lib/emergency";
 import { COUNTRY_CODES, countryForTimeZone } from "@/lib/region/time-zones";
 
-export const REGION_SOURCES = ["gps", "timeZone", "ip", "locale"] as const;
+export const REGION_SOURCES = ["manual", "gps", "timeZone", "ip", "locale"] as const;
 export type RegionSource = (typeof REGION_SOURCES)[number];
 
 /** What the phone sends. Country codes only: never coordinates. */
 export type RegionHints = {
+  /** Picked by the person; absent or null: detect. */
+  manual?: string | null;
   gps: string | null;
   timeZone: string | null;
   locale: string | null;
@@ -43,6 +47,7 @@ export function resolveRegion(
   hints: RegionHints & { ip?: string | null },
 ): Region | null {
   const candidates: [RegionSource, string | null][] = [
+    ["manual", normalizeCountry(hints.manual)],
     ["gps", normalizeCountry(hints.gps)],
     ["timeZone", hints.timeZone ? countryForTimeZone(hints.timeZone) : null],
     ["ip", normalizeCountry(hints.ip)],

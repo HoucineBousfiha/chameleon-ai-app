@@ -11,7 +11,10 @@ import { RegionSection } from "@/components/settings/region-section";
 import { SettingsRow } from "@/components/settings/settings-row";
 import { SettingsSection } from "@/components/settings/settings-section";
 import { AppText } from "@/components/ui/app-text";
+import { Skeleton, SkeletonScreen } from "@/components/ui/skeleton";
 import { useLanguage } from "@/i18n";
+import { useReadyEmails } from "@/lib/account/preferences";
+import { useGetToken } from "@/lib/auth/use-get-token";
 import { trackAppearanceChanged } from "@/lib/events/settings";
 import { resetOnboarding } from "@/lib/launch/launch-flow";
 import { canDetectConnectionType } from "@/lib/network";
@@ -86,7 +89,7 @@ export default function SettingsScreen() {
 
         <NotificationsSection />
 
-        <RegionSection />
+        <RegionSection editable />
 
         <SettingsSection title={t("emergencyNumbers.section")}>
           <SettingsRow
@@ -159,7 +162,10 @@ const NOTIFICATION_STATUS = {
 function NotificationsSection() {
   const { t } = useTranslation();
   const { language } = useLanguage();
-  const { isSignedIn, getToken } = useAuth();
+  const { isSignedIn } = useAuth();
+  const getToken = useGetToken();
+  const { palette } = usePalette();
+  const emails = useReadyEmails(getToken, !!isSignedIn);
   const [permission, setPermission] = useState<PushPermission | null>(null);
 
   const read = useCallback(() => {
@@ -182,11 +188,17 @@ function NotificationsSection() {
       );
     });
 
+  const toggleEmails = (on: boolean) =>
+    void emails.set(on).then((saved) => {
+      if (!saved) showToast(t("toast.saveFailed"), "error");
+    });
+
   const unavailable = permission === "unavailable";
+  const footer = unavailable ? t("notifications.needsUpdate") : t("notifications.footer");
   return (
     <SettingsSection
       title={t("notifications.title")}
-      footer={unavailable ? t("notifications.needsUpdate") : t("notifications.footer")}
+      footer={isSignedIn ? `${footer}\n\n${t("notifications.emailsFooter")}` : footer}
     >
       <SettingsRow
         icon={{ ios: "bell.badge.fill", android: "notifications" }}
@@ -194,6 +206,27 @@ function NotificationsSection() {
         value={permission ? t(NOTIFICATION_STATUS[permission]) : undefined}
         onPress={permission && !unavailable ? change : undefined}
       />
+      {isSignedIn && emails.state.kind !== "unavailable" ? (
+        <SettingsRow
+          icon={{ ios: "envelope.fill", android: "mail" }}
+          label={t("notifications.emails")}
+          trailing={
+            emails.state.kind === "loading" ? (
+              <SkeletonScreen>
+                <Skeleton width={51} height={31} radius={16} />
+              </SkeletonScreen>
+            ) : (
+              <Switch
+                accessibilityLabel={t("notifications.emails")}
+                value={emails.state.on}
+                onValueChange={toggleEmails}
+                trackColor={{ true: palette.electric, false: palette.control }}
+                thumbColor={Platform.OS === "android" ? palette.onElectric : undefined}
+              />
+            )
+          }
+        />
+      ) : null}
     </SettingsSection>
   );
 }

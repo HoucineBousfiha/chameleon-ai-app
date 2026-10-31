@@ -14,6 +14,13 @@ export const fr: Translation = {
     back: "Retour",
   },
   onboarding: {
+    disclaimerUpdate: {
+      title: "Notre avertissement a changé",
+      intro: "Merci de le relire. Acceptez-le pour continuer à utiliser l’application.",
+      captureIntro: "Acceptez d’abord ceci, et votre enregistrement sera gardé sur cet appareil.",
+      dontSave: "Ne pas enregistrer",
+    },
+    emergencyCall: "Urgence ? Appeler {{service}}, {{number}}",
     step: "Étape {{current}} sur {{total}}",
     next: "Suivant",
     watchDemo: "Voir comment ça marche",
@@ -119,6 +126,13 @@ export const fr: Translation = {
     openSettings: "Ouvrir les Réglages",
   },
   details: {
+    report: {
+      read: "Lire le rapport",
+      nextSteps: "Prochaines étapes",
+      share: "Partager",
+      running: "Analyse en cours…",
+      failed: "L’analyse n’a pas pu être terminée. Ouvrez le rapport pour réessayer.",
+    },
     context: {
       title: "Ajouter du contexte",
       optional: "Facultatif",
@@ -731,6 +745,10 @@ export const fr: Translation = {
     places: {
       title: "Aide à proximité",
       for: "Pour : {{action}}",
+      mapButton: "Choisir sur une carte",
+      mapHint: "Déplacez la carte pour mettre l’épingle sur le lieu, puis cherchez autour.",
+      searchHere: "Chercher ici",
+      mapPoint: "le point sur la carte",
       near: {
         me: "Près de moi",
         incident: "Près de l’incident",
@@ -764,6 +782,7 @@ export const fr: Translation = {
       why: "Classé comme « {{category}} », un type de lieu qui peut aider pour « {{action}} ».",
       caution: "La proximité ne garantit pas que ce service traite votre cas. Appelez d’abord si possible.",
       distance: "À {{distance}} à vol d’oiseau",
+      byCar: "Environ {{time}} en voiture",
       closest: "Le plus proche",
       hasPhone: "Téléphone indiqué",
       emergency: "Service d’urgences indiqué",
@@ -911,6 +930,8 @@ export const fr: Translation = {
     },
   },
   notifications: {
+    emails: "E-mails de rapport",
+    emailsFooter: "Si un rapport est prêt et que les notifications ne peuvent pas atteindre votre appareil, nous vous envoyons un e-mail à la place. L’e-mail ne dit jamais ce qui s’est passé.",
     title: "Notifications",
     row: "Notifications",
     status: { on: "Activées", off: "Désactivées", notSet: "Non définies", unavailable: "Après la mise à jour" },
@@ -926,6 +947,7 @@ export const fr: Translation = {
     blockedBody: "Activez-les pour Chameleon AI dans les Réglages de votre appareil.",
   },
   toast: {
+    saveFailed: "Enregistrement impossible. Vérifiez votre connexion et réessayez.",
     notificationsOn: "Notifications activées",
     signedOutRemoved: "Déconnecté. Incidents supprimés de cet appareil",
     dismiss: "Touchez pour fermer",
@@ -1030,10 +1052,17 @@ export const fr: Translation = {
     numberGone: "Ce numéro ne fait plus partie de vos numéros d’urgence",
   },
   region: {
+    pickTitle: "Votre pays",
+    pickNote: "Choisissez-le si celui détecté est faux. Il détermine les numéros d’urgence de l’app.",
+    automatic: "Automatique",
+    automaticDetected: "Automatique · {{country}}",
+    search: "Rechercher un pays",
+    noMatch: "Aucun pays ne correspond à « {{query}} ».",
     title: "Région",
     country: "Pays",
     unknown: "Non détecté",
     basedOn: {
+      manual: "Choisi par vous.",
       gps: "D’après votre position.",
       timeZone: "D’après le fuseau horaire de votre appareil.",
       ip: "D’après votre connexion internet.",

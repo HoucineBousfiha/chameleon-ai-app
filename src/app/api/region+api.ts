@@ -16,6 +16,7 @@ import {
   usableNumbers,
   utcDay,
 } from "@/server/region/emergency-numbers";
+import { clientIp, LIMITS, rateLimited } from "@/server/rate-limit";
 import { Sentry, withSentry } from "@/server/sentry";
 
 // Where is this phone, and which emergency numbers apply there?
@@ -51,10 +52,11 @@ function parseBody(
   const { installId, hints } = body as Record<string, unknown>;
   if (typeof installId !== "string" || !ID_PATTERN.test(installId)) return null;
   if (typeof hints !== "object" || hints === null) return null;
-  const { gps, timeZone, locale } = hints as Record<string, unknown>;
+  const { manual, gps, timeZone, locale } = hints as Record<string, unknown>;
   return {
     installId,
     hints: {
+      manual: normalizeCountry(manual),
       gps: normalizeCountry(gps),
       timeZone:
         typeof timeZone === "string" && TIME_ZONE_PATTERN.test(timeZone)
@@ -66,6 +68,8 @@ function parseBody(
 }
 
 export const POST = withSentry("/api/region", async (request: Request) => {
+  const limited = await rateLimited(LIMITS.region, clientIp(request.headers));
+  if (limited) return limited;
   let input;
   try {
     input = parseBody(await request.json());

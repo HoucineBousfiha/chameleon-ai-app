@@ -1,12 +1,17 @@
 // Push notifications (PLAN.md Phase 10): sends one notification to the
 // person's devices, then checks the delivery receipts 15 minutes later and
-// deletes tokens Apple or Google rejected. Retries go step by step; a
+// deletes tokens Apple or Google rejected. When no device was reached, a
+// ready (or failed) report is emailed instead. Retries go step by step; a
 // person with no registered device costs one database read.
 
+import { accountEmail, readyEmailsEnabled } from "@/server/account";
+import { sendEmail } from "@/server/email/resend";
+import { serverEnv } from "@/server/env";
 import { drizzleStore } from "@/server/incidents/drizzle-store";
 import { inngest } from "@/server/inngest/client";
 import { pushRequested } from "@/server/inngest/push-events";
 import { expoTransport } from "@/server/push/expo";
+import { emailIfUnreached } from "@/server/push/ready-email-service";
 import { checkReceipts, notifyUser, type PushDeps } from "@/server/push/service";
 
 const deps = (): PushDeps => ({
@@ -33,7 +38,19 @@ export const sendPush = inngest.createFunction(
       }),
     );
     if (Object.keys(result.receipts).length === 0) {
-      return { sent: 0, removed: result.removed };
+      const email = await step.run("email-if-unreached", () =>
+        emailIfUnreached(
+          {
+            store: drizzleStore,
+            readyEmailsEnabled,
+            accountEmail,
+            mailer: { send: sendEmail },
+            assetsEndpoint: serverEnv("IMAGEKIT_URL_ENDPOINT"),
+          },
+          { userId, kind, incidentId, sent: 0, idempotencyKey: `ready-email-${event.id}` },
+        ),
+      );
+      return { sent: 0, removed: result.removed, email };
     }
     // Receipts are ready after a while (Expo recommends ~15 minutes).
     await step.sleep("wait-for-receipts", "15m");

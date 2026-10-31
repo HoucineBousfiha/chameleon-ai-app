@@ -1,12 +1,14 @@
 import { useCameraPermissions, useMicrophonePermissions } from "expo-camera";
 import { router, useLocalSearchParams } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { useEffect } from "react";
+import { useCallback, useEffect } from "react";
 import { AppState, View } from "react-native";
 
 import { CameraCapture } from "@/components/record/camera-capture";
 import { parseRecordMode } from "@/lib/fast-access/links";
 import { grantFreshIncident } from "@/lib/security/evidence-lock";
+import { askForDisclaimer } from "@/lib/launch/disclaimer-gate";
+import { getLaunchFlow } from "@/lib/launch/launch-flow";
 import { CameraPermissionPrompt } from "@/components/record/camera-permission-prompt";
 import { useIntro } from "@/components/splash/intro";
 import { usePalette } from "@/theme/use-palette";
@@ -78,6 +80,12 @@ export default function RecordScreen() {
   }>();
   // Opened by a link at launch, the camera is the only screen: close to Home.
   const close = goBack;
+  // Opened from a shortcut before onboarding was finished: the disclaimer
+  // is accepted before the first capture is saved.
+  const beforeSave = useCallback(
+    async () => getLaunchFlow() === "home" || askForDisclaimer("capture"),
+    [],
+  );
   const finish = (savedIncidentId: string | null) => {
     if (incidentId || !savedIncidentId) close();
     else {
@@ -119,6 +127,7 @@ export default function RecordScreen() {
         hasMicrophone={microphoneGranted}
         initialMode={parseRecordMode(mode) ?? "video"}
         incidentId={incidentId ?? null}
+        beforeSave={beforeSave}
         onClose={finish}
       />
     </>

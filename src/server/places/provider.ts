@@ -7,6 +7,7 @@ import type {
   PlacesResponse,
 } from "@/lib/guidance/model";
 import { safeUrl } from "@/server/guidance/verify";
+import type { RoutingProvider } from "@/server/places/routing";
 
 // Nearby help, from a real places provider. Nothing here comes from an AI:
 // names, addresses, phone numbers, hours and coordinates are the
@@ -109,10 +110,21 @@ export type PlacesResult = PlacesResponse;
 export async function searchPlaces(
   provider: PlacesProvider,
   request: SearchRequest,
+  routing: RoutingProvider | null = null,
 ): Promise<PlacesResult> {
-  const places = await provider.search(request);
+  const places = rankPlaces(await provider.search(request));
+  if (routing && places.length > 0) {
+    try {
+      const seconds = await routing.drivingSeconds(request, places);
+      places.forEach((p, i) => {
+        p.drivingS = seconds[i] ?? null;
+      });
+    } catch {
+      // No routing answer: distances only, nothing estimated.
+    }
+  }
   return {
-    places: rankPlaces(places),
+    places,
     provider: provider.name,
     attribution: provider.attribution,
     radiusM: request.radiusM,

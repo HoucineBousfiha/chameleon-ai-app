@@ -12,7 +12,8 @@ import type { IncidentRegion } from "@/lib/reports/model";
 // the region setting is a preference, so those stay uncertain. Never a
 // default country.
 
-const PLACE_SOURCES: readonly RegionSource[] = ["gps", "timeZone"];
+// The person's own choice counts as a known place, like the phone's position.
+const PLACE_SOURCES: readonly RegionSource[] = ["manual", "gps", "timeZone"];
 
 export function incidentRegion(
   hints: RegionHints,

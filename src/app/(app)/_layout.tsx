@@ -1,10 +1,13 @@
 import { NativeTabs } from "expo-router/native-tabs";
+import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { DynamicColorIOS, Platform } from "react-native";
 
 import { useIntro } from "@/components/splash/intro";
 import { dark, light } from "@/theme/brand-palette";
 import { useFastAccessRouting } from "@/lib/fast-access/launch";
+import { askForDisclaimer } from "@/lib/launch/disclaimer-gate";
+import { needsDisclaimerUpdate } from "@/lib/launch/launch-flow";
 import { usePalette } from "@/theme/use-palette";
 
 // The system tab bar (Liquid Glass on iOS 26+, Material on Android):
@@ -17,6 +20,12 @@ export default function AppTabsLayout() {
   // Hidden while the splash plays (its first frame must match the native
   // splash); it slides in when the pupil hands off to Home's logo.
   const { interactive } = useIntro();
+
+  // The disclaimer changed since it was accepted: show only it, once the
+  // intro has handed over to Home.
+  useEffect(() => {
+    if (interactive && needsDisclaimerUpdate()) void askForDisclaimer("update");
+  }, [interactive]);
 
   // iOS recolours the glass bar itself, so give it a colour that follows the
   // light/dark trait (which also follows the in-app Appearance setting).

@@ -7,7 +7,7 @@ import { useLocalSearchParams } from "expo-router";
 import { SymbolView, type SymbolViewProps } from "expo-symbols";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ScrollView, View } from "react-native";
+import { Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { ScreenHeader } from "@/components/navigation/screen-header";
@@ -103,6 +103,8 @@ export default function CustodyScreen() {
   const { incident } = useIncident(id);
   const { isSignedIn } = useAuth();
   const getToken = useGetToken();
+  // Bumped by "Try again" when the server's record couldn't be loaded.
+  const [attempt, setAttempt] = useState(0);
   const [device, setDevice] = useState<{ entries: CustodyEntry[]; chain: ChainState } | null>(null);
   const [server, setServer] = useState<
     { kind: "loading" } | ServerCustody | { kind: "checked"; entries: CustodyEntry[]; chain: ChainState }
@@ -141,7 +143,7 @@ export default function CustodyScreen() {
     return () => {
       alive = false;
     };
-  }, [getToken, id, isSignedIn]);
+  }, [getToken, id, isSignedIn, attempt]);
 
   // "Video 1", "Photo 2", "Voice note", in capture order (like the report).
   const names = new Map<string, string>();
@@ -181,6 +183,20 @@ export default function CustodyScreen() {
           <View className="mt-4 gap-3 rounded-[16px] border border-line bg-sheet px-4 py-3.5 dark:border-line-dark dark:bg-sheet-dark">
             <ChainLine label={t("custody.side.device")} state={device ? device.chain : "loading"} />
             <ChainLine label={t("custody.side.server")} state={serverState} />
+            {serverState === "unavailable" ? (
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => {
+                  setServer({ kind: "loading" });
+                  setAttempt((n) => n + 1);
+                }}
+                className="self-start py-1 active:opacity-60"
+              >
+                <AppText weight="semibold" className="text-[14px] text-electric dark:text-electric-dark">
+                  {t("report.status.retry")}
+                </AppText>
+              </Pressable>
+            ) : null}
           </View>
 
           {!device ? (
