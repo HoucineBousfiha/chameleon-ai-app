@@ -1,3 +1,5 @@
+import { billingDeps } from "@/server/billing/live";
+import { authorizeOperation, settleOperation } from "@/server/billing/service";
 import { deleteFile, fileDetails, signUpload } from "@/server/imagekit";
 import { drizzleStore } from "@/server/incidents/drizzle-store";
 import type { ServiceDeps, ServiceResult } from "@/server/incidents/service";
@@ -11,6 +13,12 @@ export function serviceDeps(): ServiceDeps {
     store: drizzleStore,
     storage: { signUpload, fileDetails, deleteFile },
     grants: liveGrantSealer(),
+    billing: {
+      authorize: (input) => authorizeOperation(billingDeps(), input),
+      async release(chargeId, reason) {
+        await settleOperation(billingDeps(), chargeId, { success: false, reason });
+      },
+    },
     queue: {
       async send(event) {
         await inngest.send(event);

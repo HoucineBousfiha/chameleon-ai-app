@@ -10,7 +10,7 @@
 
 **Stack:** Expo SDK 58 (RN 0.88, React 19.3, Expo Router) · npm · Clerk · Neon (Postgres) · Sentry · Inngest · ImageKit · Gemini (paid tier) · OpenAI (web search: emergency numbers) · Gemini Google Search grounding (live official sources for guidance) · OpenStreetMap / Google Places (nearby help) · RevenueCat (Test Store) · Resend · CodeRabbit
 
-**Where we are (2026-10-31):** Phases 0–10, 13 and 14 (with 14b in-app reporting and 14c professional touches) are built and merged into `main`. Latest: simpler Next steps (one next step, one checklist, questions and "About this plan" on their own screens, one main button per step), "Update report" only when something changed, a sticky report bar (What to do next + update strip), bottom bars and the field being typed in kept above the keyboard, and the new animated "How it works" explainer. Notifications are confirmed on iPhone. Database migrations up to `0010`, applied to the dev database. A new iOS/Android build is needed for the rating prompt (`expo-store-review`). Not started: monetization (Phase 11–12, last by decision), Siri shortcut, Locked Camera Capture, Universal Links (need a real domain). Most features are 🔎: built and tested in code, waiting for a check on a device (iPhone and Android).
+**Where we are (2026-10-31):** Phases 0–11, 13 and 14 (with 14b in-app reporting and 14c professional touches) are built and merged into `main`. Latest: monetization (Phase 11): RevenueCat weekly/yearly plans with AI credits, one free analysis per account and per email address, credit packs, a server-side credit ledger, our own paywall, Plan & credits in Settings and Profile. The Test Store is set up (`npm run revenuecat:setup`), migrations up to `0015` are on the dev database, and a first Test Store purchase went through end to end on the iPhone simulator (purchase → webhook → server sync → active Weekly plan). A new iOS/Android build is needed for the RevenueCat SDK (`react-native-purchases` 10.16.0, pinned). Not started: Siri shortcut, Locked Camera Capture, Universal Links (need a real domain). Most features are 🔎: built and tested in code, waiting for a check on a device (iPhone and Android).
 
 ---
 
@@ -93,7 +93,7 @@
 - Sign-in entry points: the Analyze sheet, Settings → Account, the paywall. Apple sign-in on iOS only.
 
 ### Phase 5 — Capture & local drafts
-- [x] Camera: video (default, 60s free) + photo toggle, flash, flip, timer, permission flow (5 min Pro comes with Phase 11)
+- [x] Camera: video (default, 60s free) + photo toggle, flash, flip, timer, permission flow (60 s per clip for everyone: plans don't unlock longer clips; more video in one incident costs more credits, Phase 11)
 - [x] Camera for someone under stress: screen never sleeps while open (a lock ended clips early); haptics on start / stop / photo / saved / failed; clip limit visible (`00:42 / 01:00`, red + buzz in the last 10 s, clear "limit reached, saved" message); pinch to zoom + `1×` reset; scene location saved to a new incident with its first capture (only if location is already allowed, never asked here; not shown on screen); "What to film" tips (button under the flash); last-capture thumbnail + count (tap = Done); low-storage warning. Emergency strip kept
 - [x] Voice note (2 min, live waveform, playback) + typed description (500 chars, autosave)
 - [ ] 🔎 Incident type picker (6 types + "Not sure" / Other)
@@ -175,7 +175,7 @@
 - [ ] 🔎 Official PDFs are read too (server only, `unpdf`): up to 10 MB / 80 pages / 20 s, text normalised (NFKC, for Arabic presentation forms); a passage found verifies the claim like a page, one not found leaves it "requires confirmation" (extraction can split passages), a scan (no text) stays "requires confirmation"
 - [ ] 🔎 Travel times: "about 6 min by car" next to the straight-line distance, from OSRM (`OSRM_URL`; public demo server for development, self-hosted in production) or Google Routes (`GOOGLE_PLACES_API_KEY` with the Routes API). One request for all results, 4 s limit; no provider or a failure → distance only, never estimated
 - [ ] 🔎 Nearby help → Somewhere else → "Choose on a map" (iOS 17+, Apple Maps via expo-maps, already in the build): a fixed centre pin over a movable map, starting from the last searched point or the incident's place (else Morocco); "Search here" searches around the centre. Android: no map picker by decision — near me (detected location), near the incident, or a typed place
-- [ ] Not done: credits/Pro gating (Phase 11)
+- [ ] 🔎 Credits gating (Phase 11): analyses need the free analysis or AI credits; recording, evidence, reports and emergency numbers never do
 
 - [ ] 🔎 Simpler Next steps (branch `enhanced-next-steps`): one obvious thing to tap on every screen.
   - Next steps: "Step 2 of 5" bar → "Do this next" card with a Start / Continue button → "Quick questions (n)" card when some are unanswered → "All steps" as one numbered checklist (✓ when done, "Right now" tag for urgent ones) → "About this plan". The priority groups, the AI overview, limitations and the disclaimer moved to About this plan; a missing country is still asked for on the main screen
@@ -202,17 +202,29 @@
 - [ ] 🔎 Resend: email a report PDF to self or another address (AI report → Share → Send by email). Email built on the server from the stored report, in its language, with the app identity; PDF attached; replies go to the sender; max 10 per person per day (`report_emails`, `drizzle/0003`)
 
 ### Phase 11 — Monetization (RevenueCat)
-- [ ] RevenueCat SDK with Test Store key; identify user with Clerk ID
-- [ ] Paywall from RevenueCat offerings (monthly / yearly), `pro` entitlement
-- [ ] RevenueCat webhook → `entitlements` table
-- [ ] Server-side quota: 2 analyses/month free, idempotent per incident (`usage_periods`)
-- [ ] Pro gates: unlimited analyses, 5-min clips, statement/complaint drafts, PDF export, 10GB
-- [ ] Test Store: successful purchase, failed purchase, cancel, restore
-- [ ] Unit tests: quota + entitlement logic + webhook handlers
+> Branch: `chameleon-ai-monetization`. Details, policies and the dashboard checklist: [docs/monetization.md](docs/monetization.md); Test Store setup and test list: [docs/revenuecat-test-store.md](docs/revenuecat-test-store.md); the original brief: [docs/writing-block.md](docs/writing-block.md). Replaces the earlier "2 free analyses a month / `pro`" idea: weekly and yearly plans with AI credits, one free analysis, credit packs.
+- [x] RevenueCat SDK (`react-native-purchases` + `-ui` 10.16.0, pinned: 11.0.0 needs `PurchasesHybridCommon 20.1.0`, not published on CocoaPods yet): Test Store key in development builds, platform keys in release; App User ID = Clerk user id (log in / switch / log out); our own log handler (a cancelled purchase is not an error; SDK errors are warnings in development, nothing in release). Confirmed: Test Store purchase on the iPhone simulator
+- [x] Test Store set up: project, Test Store app and keys; `npm run revenuecat:setup` (REST API v2, idempotent, dry run by default) creates the entitlement `premium`, offerings `default` (`$rc_weekly`, `$rc_annual`) and `credits` (three packs) and the webhook; the five products were created in the dashboard (Test Store prices can only be set there, at creation: $1.99 / $29.99 / $1.99 / $4.99 / $9.99); `npm run revenuecat:check -- <user id>` shows what RevenueCat's API returns for one account
+- [x] RevenueCat webhook `/api/webhooks/revenuecat` (auth header + optional HMAC) → `billing_events` → Inngest `billing-revenuecat-event` (re-reads the customer from the REST API v1); `POST /api/billing/sync` after purchases/restores; `GET /api/billing`. Confirmed: `INITIAL_PURCHASE` → `synced:weekly:true`
+- [x] Migrations `0012`–`0015` (billing tables, ledger functions, free analysis per email) on the dev database
+- [ ] 🔎 Paywall: our own screen (`src/app/paywall.tsx`) in the app's design system (organic background, brand lockup, plan cards), light/dark from the app setting, EN/FR/MSA/Darija + RTL; plans from offering `default`, store prices only (yearly also shows the store's per-week price; "Best value" only when it's really cheaper); current plan marked; disclosures, Restore, Terms/Privacy (the website's `/terms/` and `/privacy/`); link to credit packs; offering missing → "not available", never another one. The dashboard paywall ("Plans") is no longer shown (it can be unpublished; its config only triggers an SDK warning)
+- [ ] 🔎 Free analysis: one per account **and one per email address**, server-side (`billing_accounts`, `trial_redemptions`): every verified address from Clerk, canonicalised (Gmail dots, +tags, alias domains), stored only as a keyed fingerprint (`TRIAL_FINGERPRINT_KEY`, or derived from `EVIDENCE_GRANT_KEY`) that outlives account deletion (said on the delete sheet); throwaway mailboxes not eligible; reserved when queued, consumed when the report is ready, given back on failure; never a store trial
+- [ ] 🔎 Credit ledger on Neon: grants, charges, append-only ledger, SQL functions with a per-account lock; ledger sum = grants remaining
+- [ ] 🔎 Allowances: weekly 10 per billing period, yearly 30 per month from the start of the paid year (lazy + hourly `billing-sweep`); unused don't roll over; grace keeps access without new credits; refund or early end revokes what's left
+- [ ] 🔎 Costs: 1 / 2 / 3 credits by video length for an analysis (covers Steps 4–7 for that run), 1 for "Update report"; shown before the tap, `expectedCost` caps it (409 `cost_changed` → confirm dialog); 402 opens the paywall (no plan) or the credits screen (out of credits); nothing uploaded when it's known to be unpaid; a run that fails gives its credits back
+- [ ] 🔎 Credit packs (`credits_small` 5, `credits_medium` 15, `credits_large` 40): granted by the server from the verified webhook or RevenueCat's record, once per store transaction; don't expire; spent last; refunds remove what's left
+- [ ] 🔎 Screens: Settings → Plan & credits (balance by kind, plan + renewal, next credits, free analysis, recent activity, change plan, buy credits, manage subscription, restore), Profile → Plan & credits card (plan, credits, next credits; "See plans" without a plan), `/paywall`, `/credits` (wait for the reset or buy a pack); cost line under Analyze and in the update strip; delete-account notes (cancel in the store; email fingerprint kept)
+- [x] Unit tests: free analysis (per account and per email), allowances, costs, ledger, packs, refunds, webhook verification, analysis API refusing unpaid runs (PGlite, real migrations; 213 tests)
+- [ ] Device tests left (docs/revenuecat-test-store.md): spend credits, buy a pack, renewal (every 5 min in the Test Store), expiry, restore, account switch, same email after deleting an account; then Android
+- [ ] Rotate the RevenueCat secret keys (V1 server key and V2 setup-script key were pasted in a chat)
+- [ ] App Store / Google Play: real products, In-App Purchase key, Play service account, platform SDK keys, store server notifications (docs/monetization.md checklist)
+- [ ] Android `launchMode` `singleTask` vs RevenueCat's `singleTop` recommendation (decide before release)
+- [ ] Terms and Privacy pages: describe subscriptions, AI credits, refunds and the email fingerprint
+- [ ] Resend: subscription notices
 
 ### Phase 12 — Pro features
-- [ ] 🔎 Statement / complaint draft generation — built in Phase 9b (factual statement, timeline, draft complaint; from the report, never from a KB). Not gated to Pro yet (Phase 11)
-- [ ] 🔎 PDF export (report + evidence list + hashes + timestamps) → native share sheet: AI report → Share → Export PDF. Made on the device (expo-print) with key-moment frames and photos; needs a new dev build (expo-print, expo-sharing, expo-image-manipulator). Not gated to Pro yet (Phase 11)
+- [ ] 🔎 Statement / complaint draft generation — built in Phase 9b (factual statement, timeline, draft complaint; from the report, never from a KB). Decided in Phase 11: included in the analysis charge for that incident, not a separate paid feature
+- [ ] 🔎 PDF export (report + evidence list + hashes + timestamps) → native share sheet: AI report → Share → Export PDF. Made on the device (expo-print) with key-moment frames and photos; needs a new dev build (expo-print, expo-sharing, expo-image-manipulator). Decided in Phase 11: free (no AI involved)
 
 ### Phase 13 — Fast access to recording (outside the app)
 > Incidents happen without warning. Opening the app → Home → Record → start is too slow, so the user needs a way to start recording directly. Branch: `fast-access-to-recording`.
@@ -235,7 +247,7 @@
 
 ### Phase 14 — Observability & hardening
 - [ ] 🔎 Sentry in app (+ source maps), API routes, and Inngest functions: app wrapped, every API route uses `withSentry`, AI calls traced (`withAgentRun`, Gemini + OpenAI); source maps uploaded by the Sentry Expo plugin and Xcode build phase on release builds; Inngest functions traced and reported after their last retry (`@inngest/middleware-sentry`, function and event names only, never event data)
-- [ ] Track: pipeline step failures (🔎 Inngest functions reported to Sentry after their last retry), Gemini latency/cost (🔎 traced per AI call with `withAgentRun`, no prompts or outputs), upload failures (app side: in Sentry with `feature: record`/`vault` tags; no dashboard or alerts yet), purchase failures (Phase 11). To do: Sentry alerts for failed analyses and a latency/cost dashboard
+- [ ] Track: pipeline step failures (🔎 Inngest functions reported to Sentry after their last retry), Gemini latency/cost (🔎 traced per AI call with `withAgentRun`, no prompts or outputs), upload failures (app side: in Sentry with `feature: record`/`vault` tags; no dashboard or alerts yet), 🔎 purchase failures (Phase 11: `capturePaymentError`, tagged by operation, cancellations ignored). To do: Sentry alerts for failed analyses and a latency/cost dashboard
 - [ ] 🔎 Rate limits (`src/server/rate-limit.ts`, `rate_limits` table, `drizzle/0010`): fixed windows counted in Postgres (shared by every server instance), keys hashed (no IP or account id stored), fail open if the counter is down. `/api/events` 120/min and `/api/region` 30/min per connection; places search 40 per 10 min and starting an analysis 20/hour per account; 429 with `Retry-After`. The app keeps rate-limited events and sends them later
 - [ ] 🔎 Empty, error and slow-network states: every API call has a time limit (`apiFetch`: 20 s, 30 s for analysis requests, 60 s for emailing a PDF; uploads keep their 45 s stall rule), so a stalled connection ends in the screen's error state instead of a skeleton for a minute. Every screen that loads server data shows an error with Try again (report, Next steps, documents, actions, Protection; fixed: the Share sheet kept its skeleton forever when the report couldn't load, and the chain of custody had no way to retry the server record); lists have empty states
 - [x] No effect depends on Clerk's `getToken` (a new function every render): `useGetToken()` returns a stable one. Fixed silent request loops on the custody and Protection screens, the push setup and the offline queue
@@ -300,7 +312,7 @@ Ongoing chat per incident (v2-ready data model), web app, public share links, da
 3. **Analyze:** sign in if needed → quota check → upload → verify → pipeline → follow-ups → report → push.
 4. **Act:** report → What to do next → safety check, plan, questions, nearby help, documents → review → PDF / share sheet.
 5. **Manage:** list → detail → delete.
-6. **Paywall:** on the 3rd analysis of the month or a Pro feature. Never blocks recording or emergency numbers.
+6. **Paywall:** after the free analysis, when the next paid AI run is asked for (no plan: the paywall; out of credits: wait for the reset or buy a pack). Never on launch, never blocks recording, saved evidence, reports or emergency numbers.
 
 ### Data model (Neon)
 - `users` (built): clerk_user_id (PK), email, email_verified, first_name, last_name, image_url, clerk_created_at, clerk_updated_at, created_at, updated_at
@@ -314,8 +326,10 @@ Ongoing chat per incident (v2-ready data model), web app, public share links, da
 - `incident_documents` (built): incident_id + kind, status, generation, content JSON (blocks with their basis, missing fields, checklist items), reviewed_at
 - `evidence_key_grants` (built): data keys released for one analysis run, sealed with `EVIDENCE_GRANT_KEY`, expire after 2 h, deleted when the run ends
 - `key_backups` (built): user_id → keyring sealed with the person's passphrase (opaque to the server)
-- `usage_periods`: user_id + month (unique), analyses_used
-- `entitlements`: user_id, is_pro, expires_at, last_rc_event_id
+- `billing_accounts` (built): user_id (PK), free analysis state, subscription copy from RevenueCat (plan, product, period, expiry, grace, renewal, refund)
+- `credit_grants` / `credit_charges` / `credit_ledger` (built): credits given (per period or pack), charges per analysis run, append-only history
+- `billing_events` (built): RevenueCat webhook deliveries by event id
+- `trial_redemptions` (built): keyed email fingerprints that took the free analysis (kept after account deletion, without the account id)
 - `push_tokens`: user_id, expo_token, platform
 - `evidence_access_log`: chain-of-custody events
 - `emergency_numbers` (built): country_code (PK), status, numbers JSON, sources, model, researched_at, attempted_at
@@ -379,12 +393,14 @@ Ongoing chat per incident (v2-ready data model), web app, public share links, da
 - [ ] Deploy the backend (EAS Hosting or another host) and set `API_ORIGIN` to it: until then the app only works while `npm start`, `inngest:dev` and ngrok run on the Mac
 - [x] Clerk `.env` fix: `CLERK_SECRET_KEY` (`sk_test_…`) and `CLERK_WEBHOOK_SIGNING_SECRET` (`whsec_…`) in place; users synced to Neon
 - [ ] Rotate the Neon database password (it was printed once in a terminal log)
-- [ ] Terms and privacy pages: `EXPO_PUBLIC_TERMS_URL`, `EXPO_PUBLIC_PRIVACY_URL` (the sign-in legal links appear once set)
+- [x] Terms and privacy pages: `EXPO_PUBLIC_TERMS_URL`, `EXPO_PUBLIC_PRIVACY_URL` (the sign-in legal links appear once set)
 - [ ] Confirm Morocco's emergency numbers against an official source
 - [ ] Inngest: `INNGEST_SIGNING_KEY`, `INNGEST_EVENT_KEY` (production only; local development uses the Dev Server, `INNGEST_DEV=1`)
 - [ ] Sentry: org + project slugs (ideally separate app/server DSNs)
 - [x] Clerk: enable Email OTP, Google, Apple
-- [ ] RevenueCat: Test Store products, `pro` entitlement, offering
+- [x] RevenueCat (Test Store): project, keys in `.env`, products with prices, `premium` entitlement, `default` + `credits` offerings, webhook to the ngrok tunnel
+- [ ] RevenueCat (stores): App Store and Google Play apps, platform keys, production webhook (docs/monetization.md checklist)
+- [x] Terms and privacy URLs set (`https://chameleonai.pages.dev/terms/`, `/privacy/`)
 - [ ] Resend: verified sending domain, then set `RESEND_FROM` (until then only `onboarding@resend.dev` → your Resend account address works). `RESEND_API_KEY` is set
 - [x] GitHub repo
 - [ ] CodeRabbit app installed

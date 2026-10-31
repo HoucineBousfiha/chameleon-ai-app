@@ -13,6 +13,7 @@ import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 
+import { BillingSetup } from "@/components/billing/billing-setup";
 import { PushSetup } from "@/components/feedback/push-setup";
 import { ToastHost } from "@/components/feedback/toast-host";
 import { AnalysisQueueRunner } from "@/components/incident/analysis-queue-runner";
@@ -167,6 +168,19 @@ function RootLayout() {
                 options={{ presentation: "modal", gestureEnabled: true }}
               />
               <Stack.Screen name="profile" />
+              {/* Plans (RevenueCat paywall) and AI credit packs: opened by a
+                  paid action or from Plan & credits, never on launch. */}
+              <Stack.Screen
+                name="paywall"
+                options={{ presentation: "fullScreenModal" }}
+              />
+              <Stack.Screen
+                name="credits"
+                options={{
+                  presentation: "modal",
+                  contentStyle: { backgroundColor: palette.sheet },
+                }}
+              />
               <Stack.Screen
                 name="delete-account"
                 options={{
@@ -309,6 +323,7 @@ function App() {
       <DisclaimerSync />
       <AnalysisQueueRunner />
       <PushSetup />
+      <BillingSetup />
       <RootLayout />
     </ClerkProvider>
   );

@@ -128,7 +128,9 @@ export async function blockReason(
 
 export type QueueOutcome =
   | { kind: "sent"; incidentId: string }
-  | { kind: "gave-up"; incidentId: string };
+  | { kind: "gave-up"; incidentId: string }
+  /** No free analysis or credits left: opening the incident says what to do. */
+  | { kind: "needs-credits"; incidentId: string };
 
 let running: Promise<QueueOutcome[]> | null = null;
 
@@ -163,6 +165,11 @@ export function processQueue(getToken: () => Promise<string | null>): Promise<Qu
           continue;
         }
         if (result === "signed-out") break;
+        if (result === "payment-required" || result === "cost-changed") {
+          await cancelPending(incident.id);
+          outcomes.push({ kind: "needs-credits", incidentId: incident.id });
+          continue;
+        }
         // Lost the connection on the way: waits for it again, no attempt used.
         if (!(await currentConnection()).online) {
           await queueAnalysis(incident.id, pending.language, "offline");

@@ -11,6 +11,7 @@ import { eq } from "drizzle-orm";
 
 import { accountDeletionRequested } from "@/server/inngest/account-events";
 import { inngest } from "@/server/inngest/client";
+import { liveBillingStore } from "@/server/billing/live";
 import { clerk } from "@/server/clerk";
 import { db } from "@/server/db/client";
 import { users } from "@/server/db/schema";
@@ -51,6 +52,11 @@ export const deleteAccount = inngest.createFunction(
     const incidentsDeleted = await step.run("delete-incidents", () =>
       drizzleStore.deleteIncidents({ userId }),
     );
+
+    // Plan copy, credits and their history. A store subscription isn't
+    // cancelled by this: the delete sheet tells the person to cancel it in
+    // the App Store or Google Play.
+    await step.run("delete-billing", () => liveBillingStore.deleteUser(userId));
 
     // Database first: our data goes even if Clerk is briefly unreachable.
     const rowsDeleted = await step.run("delete-database-user", async () => {

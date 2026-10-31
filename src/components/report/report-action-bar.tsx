@@ -21,7 +21,13 @@ export function ReportActionBar({
 }: {
   incidentId: string;
   /** Present only when the analysis would see something new. */
-  update?: { summary: string; onPress: () => void; busy: boolean };
+  update?: {
+    summary: string;
+    /** What the update costs in credits, said before the tap. */
+    cost?: string;
+    onPress: () => void;
+    busy: boolean;
+  };
 }) {
   const { t } = useTranslation();
   const { palette } = usePalette();
@@ -36,16 +42,27 @@ export function ReportActionBar({
             size={16}
             tintColor={palette.electric}
           />
-          <AppText
-            numberOfLines={2}
-            className="flex-1 text-[13px] leading-[18px] text-ink dark:text-ink-dark"
-            style={{ textAlign: "left" }}
-          >
-            {update.summary}
-          </AppText>
+          <View className="flex-1">
+            <AppText
+              numberOfLines={2}
+              className="text-[13px] leading-[18px] text-ink dark:text-ink-dark"
+              style={{ textAlign: "left" }}
+            >
+              {update.summary}
+            </AppText>
+            {update.cost ? (
+              <AppText
+                numberOfLines={1}
+                className="text-[12px] leading-[16px] text-muted dark:text-muted-dark"
+                style={{ textAlign: "left" }}
+              >
+                {update.cost}
+              </AppText>
+            ) : null}
+          </View>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`${t("report.update")}. ${update.summary}`}
+            accessibilityLabel={`${t("report.update")}. ${update.summary}${update.cost ? `. ${update.cost}` : ""}`}
             accessibilityState={{ busy: update.busy, disabled: update.busy }}
             disabled={update.busy}
             onPress={update.onPress}

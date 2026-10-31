@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next";
 import { Alert, ScrollView, View } from "react-native";
 
 import { Avatar } from "@/components/account/avatar";
+import { PlanSummaryCard } from "@/components/billing/plan-summary-card";
 import { ScreenHeader } from "@/components/navigation/screen-header";
 import { RegionSection } from "@/components/settings/region-section";
 import { SettingsRow } from "@/components/settings/settings-row";
@@ -121,6 +122,8 @@ export default function ProfileScreen() {
             </AppText>
           ) : null}
         </View>
+
+        <PlanSummaryCard />
 
         <RegionSection />
 

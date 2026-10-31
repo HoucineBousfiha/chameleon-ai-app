@@ -1,12 +1,16 @@
 // Steps 4–5 in the background: one run per incident and analysis version
 // (src/server/analysis/pipeline.ts). Retries go step by step; duplicate
 // events and retried runs reuse finished steps, so nothing is uploaded,
-// analysed, stored or (later, Phase 11) counted twice. A run that fails
+// analysed, stored or charged twice. The run's payment (reserved when it was
+// queued) is captured once the report is ready and given back if the run
+// fails, is superseded or its incident is deleted (src/server/billing). A run that fails
 // leaves the incident "failed" with a reason, never stuck: the person can
 // start it again. The workflow ends at the report: no guidance is queued.
 // Keys released for a run and its Gemini copies never outlive it.
 
 import { runAnalysisPipeline } from "@/server/analysis/pipeline";
+import { billingDeps } from "@/server/billing/live";
+import { chargeIdOf, settleOperation } from "@/server/billing/service";
 import { liveDeps, releaseGeminiCopies } from "@/server/analysis/live";
 import { deleteGeminiFile } from "@/server/gemini";
 import { deleteFolder } from "@/server/imagekit";
@@ -40,6 +44,12 @@ export const incidentAnalysisRequested = inngest.createFunction(
         name: "push/notify.requested",
         data: { userId: event.data.event.data.userId, kind: "report_failed", incidentId },
       });
+      await step.run("release-payment", () =>
+        settleOperation(billingDeps(), chargeIdOf(incidentId, version), {
+          success: false,
+          reason: "failed",
+        }),
+      );
       await step.run("mark-failed", async () => {
         const now = new Date().toISOString();
         await drizzleStore.updateAnalysis(incidentId, version, {
@@ -69,6 +79,22 @@ export const incidentAnalysisRequested = inngest.createFunction(
       (id, fn) => step.run(id, fn) as never,
       liveDeps(),
     );
+    // Paid only for a delivered report. A run that finished earlier was
+    // settled then.
+    if (!(result.outcome === "skipped" && result.reason === "already-finished")) {
+      await step.run("settle-payment", () =>
+        settleOperation(
+          billingDeps(),
+          chargeIdOf(incidentId, version),
+          result.outcome === "ready"
+            ? { success: true }
+            : {
+                success: false,
+                reason: result.outcome === "failed" ? result.failure : result.reason,
+              },
+        ),
+      );
+    }
     logger.info("Incident analysis", { incidentId, version, ...result });
     // The person may have left the app: tell their devices.
     if (result.outcome !== "skipped") {

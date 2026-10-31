@@ -61,6 +61,8 @@
     "react-i18next": "^17.1.9",
     "react-native": "0.88.1",
     "react-native-gesture-handler": "~3.3.0",
+    "react-native-purchases": "10.16.0",
+    "react-native-purchases-ui": "10.16.0",
     "react-native-reanimated": "4.7.1",
     "react-native-safe-area-context": "~5.10.1",
     "react-native-screens": "~4.30.0",
@@ -70,6 +72,7 @@
     "unpdf": "^2.0.1"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.5.13",
     "@types/react": "~19.3.0",
     "babel-preset-expo": "~58.0.0",
     "drizzle-kit": "^0.31.11",
@@ -90,6 +93,8 @@
     "inngest:dev": "npx inngest-cli@latest dev -u http://localhost:8081/api/inngest",
     "typecheck": "tsc --noEmit",
     "test": "tsx --test \"src/**/*.test.ts\"",
+    "revenuecat:setup": "tsx --env-file=.env scripts/revenuecat-setup.ts",
+    "revenuecat:check": "tsx --env-file=.env scripts/revenuecat-setup.ts --check",
     "db:generate": "node --env-file=.env node_modules/drizzle-kit/bin.cjs generate",
     "db:migrate": "node --env-file=.env node_modules/drizzle-kit/bin.cjs migrate",
     "db:studio": "node --env-file=.env node_modules/drizzle-kit/bin.cjs studio"
