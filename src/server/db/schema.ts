@@ -60,6 +60,17 @@ export const users = pgTable(
     firstName: text("first_name"),
     lastName: text("last_name"),
     imageUrl: text("image_url"),
+    /**
+     * "Report ready" emails, sent only when no notification reached a device
+     * (Settings → Notifications). On unless the person turns them off.
+     */
+    readyEmails: boolean("ready_emails").notNull().default(true),
+    /**
+     * The disclaimer version the person accepted in the app, and when
+     * (copied from the device at sign-in; src/lib/disclaimer.ts).
+     */
+    disclaimerVersion: integer("disclaimer_version"),
+    disclaimerAcceptedAt: timestamp("disclaimer_accepted_at", { withTimezone: true }),
     /** When the account was created in Clerk. */
     clerkCreatedAt: timestamp("clerk_created_at", {
       withTimezone: true,
@@ -518,4 +529,22 @@ export const pushTokens = pgTable(
     ...timestamps,
   },
   (table) => [index("push_tokens_user_idx").on(table.userId)],
+);
+
+/**
+ * Request counts per key and time window, for rate limits on the API
+ * (src/server/rate-limit.ts). Keys are hashed: an IP address or account id
+ * is never stored as such. Old windows are deleted as new ones are written.
+ */
+export const rateLimits = pgTable(
+  "rate_limits",
+  {
+    key: text("key").notNull(),
+    windowStart: timestamp("window_start", { withTimezone: true }).notNull(),
+    count: integer("count").notNull().default(0),
+  },
+  (table) => [
+    primaryKey({ columns: [table.key, table.windowStart] }),
+    index("rate_limits_window_idx").on(table.windowStart),
+  ],
 );

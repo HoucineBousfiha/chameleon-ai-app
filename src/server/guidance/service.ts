@@ -22,6 +22,7 @@ import type { GuidanceStore } from "@/server/guidance/store";
 import type { ServiceResult } from "@/server/incidents/service";
 import type { IncidentStore, StoredIncident } from "@/server/incidents/store";
 import { searchPlaces, type PlacesProvider } from "@/server/places/provider";
+import type { RoutingProvider } from "@/server/places/routing";
 
 // The rules behind the guidance API routes (Steps 6–7), apart from HTTP and
 // storage so they can be tested. The user id always comes from the verified
@@ -46,6 +47,8 @@ export type GuidanceServiceDeps = {
     }): Promise<void>;
   };
   places: PlacesProvider;
+  /** Travel times for nearby places; none without a routing provider. */
+  routing?: RoutingProvider | null;
   now(): Date;
 };
 
@@ -511,14 +514,18 @@ export async function nearbyPlaces(
       ? Math.min(Math.max(Math.round(b.radiusM), 500), MAX_RADIUS_M)
       : DEFAULT_RADIUS_M;
   try {
-    const result = await searchPlaces(deps.places, {
-      category: b.category,
-      latitude: roundCoordinate(latitude),
-      longitude: roundCoordinate(longitude),
-      radiusM: radius,
-      language: b.language,
-      country: normalizeCountry(b.country),
-    });
+    const result = await searchPlaces(
+      deps.places,
+      {
+        category: b.category,
+        latitude: roundCoordinate(latitude),
+        longitude: roundCoordinate(longitude),
+        radiusM: radius,
+        language: b.language,
+        country: normalizeCountry(b.country),
+      },
+      deps.routing ?? null,
+    );
     return { status: 200, body: result };
   } catch {
     return { status: 503, body: { error: "Unavailable" } };

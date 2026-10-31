@@ -10,6 +10,8 @@
 
 **Stack:** Expo SDK 58 (RN 0.88, React 19.3, Expo Router) · npm · Clerk · Neon (Postgres) · Sentry · Inngest · ImageKit · Gemini (paid tier) · OpenAI (web search: emergency numbers + official sources for guidance) · OpenStreetMap / Google Places (nearby help) · RevenueCat (Test Store) · Resend · CodeRabbit
 
+**Where we are (2026-10-31):** Phases 0–10 and 13–14 are built. On `main`: everything up to notifications (confirmed on iPhone). On the branch `report-email-and-followups` (not committed yet): report-ready email, onboarding follow-ups, report danger flag and the incident page's report section, country picker, official PDFs, travel times, iOS map picker, rate limits, request time limits and error states, Sentry for background jobs. Database migrations up to `0010`, applied to the dev database. Not started: monetization (Phase 11–12, last by decision), Siri shortcut, Locked Camera Capture. Most features are 🔎: built and tested in code, waiting for a check on a device.
+
 ---
 
 ## Implementation checklist
@@ -68,16 +70,16 @@
 - [x] Settings → Emergency numbers: the person's own list per country, on the phone only. Add / edit / delete services (translated label) and personal contacts (own name, e.g. "Mom"); drag ≡ to reorder (screen readers: move up/down actions); the first 4 are the strip; "Restore defaults" (confirm dialog). Max 12 numbers, the last one can't be deleted. Toasts: added / updated / deleted / restored. Inngest events per change, without contacts' names or numbers
 - [x] Add / edit a number in a bottom sheet; the number placeholder follows the region (service: the country's main number, e.g. 19 / 911; contact: a real-format mobile number with the calling code, e.g. +212 6 50 12 34 56, via `libphonenumber-js`)
 - [x] Personal contacts from the phone's contacts (`expo-contacts`, needs a rebuild): system picker, iOS needs no permission, Android asks for read-only contacts (`WRITE_CONTACTS` blocked); only the picked contact is kept, on the phone; several numbers → choose one
-- [ ] Optional: let the person pick the country by hand if detection is wrong (not requested yet)
+- [ ] 🔎 Pick the country by hand when detection is wrong: Settings → Region → Country opens a searchable list with "Automatic · 🇲🇦 Morocco" (what detection would pick) first. The choice (`manual`, on the device) wins over every signal, is sent with the region hints (`/api/region`, new incidents: counts as a known place for the AI), switches the numbers at once and asks the server for that country's numbers; footer "Chosen by you." Profile stays read-only
 - [ ] Double-check Morocco's reviewed list against official sources (web searches disagreed on police 19/190 and fire 15/150)
 
 ### Phase 4b — First launch: follow-ups
 > From the first-launch review. Decided: the logo stays the Latin "Chameleon AI" wordmark in Arabic and Darija too (no Arabic wordmark for v1).
 - [x] Inngest event per onboarding action: started, step viewed, language confirmed, disclaimer accepted, completed (anonymous install ID, offline queue)
-- [ ] Emergency access during onboarding: a small "Emergency? Call {local number}" action on every onboarding screen (use the region's strip numbers)
-- [ ] Record from a quick action before onboarding is finished: record first, show the disclaimer before the draft is saved
-- [ ] Disclaimer version bump: existing users see only the new disclaimer sheet, not the whole onboarding
-- [ ] At first sign-in, copy the disclaimer acceptance (version + time) to the account (`users.disclaimer_version`, `users.disclaimer_accepted_at`)
+- [ ] 🔎 Emergency access during onboarding: a red "📞 19" pill in the top bar of the language and intro screens (the region's first service number, same as the strip; screen reader: "Emergency? Call Police, 19"); the call event records `screen: "onboarding"`
+- [ ] 🔎 Record from a shortcut before onboarding is finished: the camera opens (it's outside the launch guards); before the first capture is saved the disclaimer sheet appears. Accepting saves it, finishes onboarding (in the language on screen) and opens the incident; "Don't save" discards the capture and its temporary file
+- [ ] 🔎 Disclaimer version bump: raising `DISCLAIMER_VERSION` (src/lib/disclaimer.ts) shows existing users only the updated disclaimer sheet once Home is shown ("Our disclaimer has changed"), which can't be dismissed without accepting. One shared disclaimer component for onboarding, capture and update
+- [ ] 🔎 At sign-in, the disclaimer acceptance (version + time) is copied to the account (`users.disclaimer_version`, `users.disclaimer_accepted_at`, `drizzle/0009`; `/api/account/disclaimer`), once per account and version; the server accepts only an existing version at a time not in the future, and never replaces a newer acceptance with an older one
 - [x] Language picker in Settings, reusing the onboarding picker
 - [ ] 🔎 "How it works" demo (`/demo`): a playable story on a mock of the app. Sara's car is hit at a junction; a finger taps through Record → camera (video + photo) → voice note, type, Analyze with AI → AI analysis → report with key moments → plan → statement → PDF shared with her insurer → problem solved, with the emergency strip. 9 scenes, auto-play with Back / Pause / Next, story-style progress, captions in all four languages (RTL-aware taps); Reduce Motion shows each scene's final state. Real components where purely visual (record eye, type chips, waveform, analysing view, emergency strip). Opened from Settings → Help and "Watch how it works" on both intro screens
 - [ ] Legal review of the disclaimer text; native review of the MSA and Darija strings
@@ -154,8 +156,8 @@
 
 ### Phase 9 — Report & incident management
 - [ ] 🔎 Report screen (`/incident/[id]/report`): summary, category, key moments, timeline, findings, transcripts, the person's account, interpretations, evidence, missing information, limitations, questions. A "What to do next" card opens the Next steps (Phase 9b); the report itself holds no guidance
-- [ ] Danger flag moves the emergency strip to the top of the report — 🔎 done on the Next steps screen (on-device safety rules + AI signal, Phase 9b); the report screen itself not yet
-- [ ] Incident detail: report + evidence + actions
+- [ ] 🔎 Danger flag: the same on-device safety rules as Next steps put the safety check and the emergency numbers at the top of the report (calls recorded with `screen: "report"`)
+- [ ] 🔎 Incident detail: report + evidence + actions. After the evidence, an "AI report" section once the incident was sent: the summary (opens the report) and Read report / Next steps / Share; "Being analysed…" (pulsing) or "couldn't be finished" while it's not ready; skeleton while loading
 - [ ] 🔎 Delete incident → Inngest cascade (Neon + ImageKit folder + Gemini files); guidance plans, progress, documents and key grants go with it (foreign keys)
 - [ ] Delete account → full purge: 🔎 Clerk + Neon done (Face ID / passcode confirmation, Inngest job, idempotent, choice to keep or erase incidents on the phone); 🔎 incidents, ImageKit evidence folder, Gemini files and the recovery-passphrase backup now purged too
 
@@ -170,7 +172,10 @@
 - [ ] 🔎 Documents: evidence and insurance checklists (no AI; "required" only from a verified official claim); factual statement, timeline, draft complaint (Gemini, validated: every number must be in the report, "observed" needs a real observation, times from the report's timeline, missing details asked not guessed). Edit, save, review, export PDF to the share sheet; never sent anywhere
 - [ ] 🔎 Screens: Next steps (safety, where it applies, "Do this next", in-app progress that never claims an official matter is settled, questions, plan by priority, limitations), action workspace, nearby help, documents, country picker; all four languages, RTL, light/dark, skeletons instead of spinners; toasts per AGENTS.md rule 6
 - [ ] 🔎 AI wording rules enforced in both prompts: "device", never "phone", for the hardware; no numbers, links or phone numbers in the AI's own words
-- [ ] Not done: PDF sources can't be read (shown as "requires confirmation"); travel times (no routing provider); map pin picker for a custom place; credits/Pro gating (Phase 11)
+- [ ] 🔎 Official PDFs are read too (server only, `unpdf`): up to 10 MB / 80 pages / 20 s, text normalised (NFKC, for Arabic presentation forms); a passage found verifies the claim like a page, one not found leaves it "requires confirmation" (extraction can split passages), a scan (no text) stays "requires confirmation"
+- [ ] 🔎 Travel times: "about 6 min by car" next to the straight-line distance, from OSRM (`OSRM_URL`; public demo server for development, self-hosted in production) or Google Routes (`GOOGLE_PLACES_API_KEY` with the Routes API). One request for all results, 4 s limit; no provider or a failure → distance only, never estimated
+- [ ] 🔎 Nearby help → Somewhere else → "Choose on a map" (iOS 17+, Apple Maps via expo-maps, already in the build): a fixed centre pin over a movable map, starting from the last searched point or the incident's place (else Morocco); "Search here" searches around the centre. Android: no map picker by decision — near me (detected location), near the incident, or a typed place
+- [ ] Not done: credits/Pro gating (Phase 11)
 
 ### Phase 10 — Notifications (Expo push + Resend)
 - [x] expo-notifications (Expo push service → APNs / Firebase Cloud Messaging): token registration per signed-in device → `push_tokens` (moves to whoever signs in on the device, removed at sign-out and account deletion, dead tokens dropped from tickets and receipts 15 min later)
@@ -180,7 +185,8 @@
 - [x] Setup: EAS project ID, Firebase `google-services.json` + FCM V1 key in EAS, APNs key in EAS (paid Apple account), new native build. Confirmed on iPhone
 - [ ] 🔎 Android device check (permission prompt, "report ready" push, tap opens the report)
 - [x] Registration only when something changed: asking the system for the token always fires "token changed", so the device token last seen tells a real rotation apart; one registration at a time, and the server is told once per launch per token and language (an earlier version looped, flooding the server and heating the device)
-- [ ] Resend: "report ready" email + subscription notices
+- [ ] 🔎 Resend: "report ready" / "couldn't be finished" email, sent only when the notification reached no device (none registered, notifications off, or every device rejected), so nobody gets both. In the incident's language, nothing about the incident in it; to the verified account address; idempotent per event. Settings → Notifications → "Report emails" switch (on by default, saved with the account: `users.ready_emails`, `drizzle/0008`; `/api/account/preferences`)
+- [ ] Resend: subscription notices (with Phase 11)
 - [ ] 🔎 Resend: email a report PDF to self or another address (AI report → Share → Send by email). Email built on the server from the stored report, in its language, with the app identity; PDF attached; replies go to the sender; max 10 per person per day (`report_emails`, `drizzle/0003`)
 
 ### Phase 11 — Monetization (RevenueCat)
@@ -211,13 +217,15 @@
 - [ ] 🔎 13.9 Instant camera from a shortcut, even after the app was closed: no intro and no slide-up; the native splash stays only until the camera screen draws; the camera mounts on the first frame (last known permission); region detection and widget sync wait 4 s. iOS controls hand their request to the app natively (read on the first frame) instead of a link that only arrived after Home; quick actions are read at launch too
 - [ ] 🔎 13.10 Branding: the Chameleon AI symbol (SF Symbol made from the small-size logo) in the iOS widgets, the Record Lock Screen widget and the Record video control; the logo in the Android widget headers and on the Record tile
 - [ ] 🔎 13.11 Emergency numbers call without opening the app: iOS 18+ widget numbers and the Emergency call control go straight to the system "Call / Cancel" prompt (intent in the widget extension); Android widget numbers and the Call tile open the dialer with the number. Each call is written down natively and reported by the app on its next run (same `app/emergency.call-started` event, `screen: "shortcut"`). iOS 17 and the Lock Screen call widget still go through the app
-- [ ] (Later) Siri / Google Assistant shortcut; iOS Locked Camera Capture extension (record without unlocking)
+- [ ] Siri shortcut (iOS): "Record video" / "Take photo" already exist as App Intents, but only in the widget extension (used by the controls), with no Siri phrases. To do: App Shortcuts in the app target ("Record with Chameleon AI", "Take a photo with Chameleon AI") in the four languages, so Siri, Spotlight, the Shortcuts app and the Action button find them; new native build
+- [ ] Google Assistant ("Hey Google, record with Chameleon AI"): App Actions only work for apps published on the Play Store; before that, only testable with Android Studio's App Actions test tool. Do it with the Play Store release
+- [ ] iOS Locked Camera Capture extension (record without unlocking; iOS 18+)
 
 ### Phase 14 — Observability & hardening
-- [ ] Sentry in app (+ source maps), API routes, and Inngest functions — app wrapped and every API route uses `withSentry`; AI calls traced (`withAgentRun`, Gemini + OpenAI); source maps and Inngest middleware to do
-- [ ] Track: pipeline step failures, Gemini latency/cost, upload failures, purchase failures
-- [ ] Rate limits per user/IP on API routes (`/api/events` and `/api/region` are public; `/api/region` can only trigger research for valid ISO countries, at most once per country per day)
-- [ ] Empty states, error states, slow-network states on every screen
+- [ ] 🔎 Sentry in app (+ source maps), API routes, and Inngest functions: app wrapped, every API route uses `withSentry`, AI calls traced (`withAgentRun`, Gemini + OpenAI); source maps uploaded by the Sentry Expo plugin and Xcode build phase on release builds; Inngest functions traced and reported after their last retry (`@inngest/middleware-sentry`, function and event names only, never event data)
+- [ ] Track: pipeline step failures (🔎 Inngest functions reported to Sentry after their last retry), Gemini latency/cost (🔎 traced per AI call with `withAgentRun`, no prompts or outputs), upload failures (app side: in Sentry with `feature: record`/`vault` tags; no dashboard or alerts yet), purchase failures (Phase 11). To do: Sentry alerts for failed analyses and a latency/cost dashboard
+- [ ] 🔎 Rate limits (`src/server/rate-limit.ts`, `rate_limits` table, `drizzle/0010`): fixed windows counted in Postgres (shared by every server instance), keys hashed (no IP or account id stored), fail open if the counter is down. `/api/events` 120/min and `/api/region` 30/min per connection; places search 40 per 10 min and starting an analysis 20/hour per account; 429 with `Retry-After`. The app keeps rate-limited events and sends them later
+- [ ] 🔎 Empty, error and slow-network states: every API call has a time limit (`apiFetch`: 20 s, 30 s for analysis requests, 60 s for emailing a PDF; uploads keep their 45 s stall rule), so a stalled connection ends in the screen's error state instead of a skeleton for a minute. Every screen that loads server data shows an error with Try again (report, Next steps, documents, actions, Protection; fixed: the Share sheet kept its skeleton forever when the report couldn't load, and the chain of custody had no way to retry the server record); lists have empty states
 - [x] No effect depends on Clerk's `getToken` (a new function every render): `useGetToken()` returns a stable one. Fixed silent request loops on the custody and Protection screens, the push setup and the offline queue
 - [x] Evidence uploads run in the app's own session (iOS background sessions could lose the answer and hang on "Uploading"), with a 45 s stall limit and retries; a retry overwrites the same file
 - [x] Release builds on a device: `API_ORIGIN` (in `.env`) tells them where `/api` is until the backend is deployed — the ngrok tunnel to `npm start`. Build with `npx expo run:ios --device --configuration Release --no-bundler` (without `--no-bundler` it takes port 8081 from `npm start`)
@@ -225,7 +233,7 @@
 ### Phase 15 — QA & v1 "done"
 - [ ] Manual QA script: capture, offline drafts, upload, RTL in all 4 languages, push, purchases, quick actions/widgets, next steps + documents + nearby help, encryption (relock wipe, save a copy, passphrase restore on a second device)
 - [ ] Full end-to-end run locally (dev server + Inngest Dev Server + tunnel), with logs confirming no media passes through API routes
-- [ ] Lint + typecheck clean
+- [x] Lint + typecheck clean (kept clean at every change; 143 unit tests passing)
 - [ ] Legal disclaimer + privacy/consent copy reviewed
 
 ---
@@ -335,11 +343,13 @@ Ongoing chat per incident (v2-ready data model), web app, public share links, da
 ## Setup needed from you
 - [x] OpenAI: `OPENAI_API_KEY` (emergency-numbers research and official sources for guidance)
 - [x] Gemini: `GEMINI_API_KEY` set and billing enabled (analyses run)
-- [ ] Evidence encryption: `EVIDENCE_GRANT_KEY` (32 random bytes, base64; command in `.env.example`) — set in the local `.env`; each production server needs its own. Restart the dev server after adding it
+- [x] Evidence encryption: `EVIDENCE_GRANT_KEY` (32 random bytes, base64; command in `.env.example`) set in the local `.env`. Each production server needs its own
 - [ ] Optional: `GOOGLE_PLACES_API_KEY` for nearby help (OpenStreetMap is used without it); `OVERPASS_URL` / `NOMINATIM_URL` for a paid or self-hosted OpenStreetMap instance in production
-- [ ] Run `npm run db:migrate` on every new database (now up to `0007`)
+- [ ] Run `npm run db:migrate` on every new database (now up to `0010`)
 - [x] New iOS native build (expo-network, video-compress, expo-notifications) — done on iPhone; Android build still to do
 - [x] Local iOS builds with the paid Apple account: `IOS_PUSH=1` and `IOS_DATA_PROTECTION=1` in `.env`; App ID has Push Notifications and Data Protection ("Protected Unless Open")
+- [x] Local development settings in `.env`: `IOS_PUSH=1`, `IOS_DATA_PROTECTION=1` (paid Apple account), `API_ORIGIN` (ngrok, for release builds), `OSRM_URL` (public OSRM server, development only)
+- [ ] `EMAIL_TEST_RECIPIENT` → `chameleonai.contact@gmail.com` (the only address Resend delivers to until a domain is verified)
 - [ ] Deploy the backend (EAS Hosting or another host) and set `API_ORIGIN` to it: until then the app only works while `npm start`, `inngest:dev` and ngrok run on the Mac
 - [x] Clerk `.env` fix: `CLERK_SECRET_KEY` (`sk_test_…`) and `CLERK_WEBHOOK_SIGNING_SECRET` (`whsec_…`) in place; users synced to Neon
 - [ ] Rotate the Neon database password (it was printed once in a terminal log)

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 
+import { apiFetch } from "@/lib/api";
 import { currentPushToken } from "@/lib/push/notifications";
 import { deviceAead, randomBytes } from "@/lib/vault/device";
 import {
@@ -21,7 +22,7 @@ async function call(getToken: GetToken, init: RequestInit = {}) {
   const token = await getToken();
   if (!token) throw new Error("signed-out");
   const device = currentPushToken();
-  return fetch("/api/vault/backup", {
+  return apiFetch("/api/vault/backup", {
     ...init,
     headers: {
       ...(init.body ? { "Content-Type": "application/json" } : {}),

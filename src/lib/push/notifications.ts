@@ -6,6 +6,7 @@ import type { TFunction } from "i18next";
 import { Alert, Linking, Platform } from "react-native";
 
 import type { AppLanguage } from "@/i18n/languages";
+import { apiFetch } from "@/lib/api";
 import { isAllowedPushUrl, PUSH_CHANNELS } from "@/lib/push/model";
 import { preferences } from "@/lib/storage";
 
@@ -111,7 +112,7 @@ type GetToken = () => Promise<string | null>;
 async function call(getToken: GetToken, method: "POST" | "DELETE", body: unknown) {
   const auth = await getToken();
   if (!auth) return false;
-  const response = await fetch("/api/push/tokens", {
+  const response = await apiFetch("/api/push/tokens", {
     method,
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${auth}` },
     body: JSON.stringify(body),

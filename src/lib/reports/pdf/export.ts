@@ -3,6 +3,7 @@ import type { ImageManipulator as Manipulator } from "expo-image-manipulator";
 import type { TFunction } from "i18next";
 
 import type { AppLanguage } from "@/i18n/languages";
+import { apiFetch } from "@/lib/api";
 import type { IncidentDetail } from "@/lib/incidents/repository";
 import { videoFrame } from "@/lib/media/use-video-thumbnail";
 import type { ReportContent } from "@/lib/reports/model";
@@ -184,7 +185,7 @@ export async function emailPdf(
   const token = await getToken();
   if (!token) return { kind: "signed-out" };
   try {
-    const response = await fetch(`/api/incidents/${incidentId}/email`, {
+    const response = await apiFetch(`/api/incidents/${incidentId}/email`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -195,7 +196,7 @@ export async function emailPdf(
         pdfBase64: pdf.base64,
         fileName: pdf.fileName,
       }),
-    });
+    }, 60_000);
     const body = (await response.json().catch(() => ({}))) as {
       to?: string;
       error?: string;

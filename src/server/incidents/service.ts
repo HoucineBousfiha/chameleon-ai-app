@@ -148,6 +148,7 @@ function parseHints(v: unknown): RegionHints {
     unknown
   >;
   return {
+    manual: normalizeCountry(h.manual),
     gps: normalizeCountry(h.gps),
     timeZone:
       typeof h.timeZone === "string" && TIME_ZONE.test(h.timeZone)

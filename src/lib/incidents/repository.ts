@@ -342,6 +342,11 @@ export async function saveCapture(
   }
 }
 
+/** Removes a capture's temporary file that won't be saved. */
+export function discardCapture(capture: Capture) {
+  deleteQuietly(new File(capture.uri));
+}
+
 function deleteQuietly(file: File) {
   try {
     if (file.exists) file.delete();

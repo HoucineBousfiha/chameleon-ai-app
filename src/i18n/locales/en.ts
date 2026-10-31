@@ -15,6 +15,13 @@ export const en = {
     back: "Back",
   },
   onboarding: {
+    disclaimerUpdate: {
+      title: "Our disclaimer has changed",
+      intro: "Please read it again. Accept it to keep using the app.",
+      captureIntro: "Accept this first, and your recording is saved on this device.",
+      dontSave: "Don’t save",
+    },
+    emergencyCall: "Emergency? Call {{service}}, {{number}}",
     step: "Step {{current}} of {{total}}",
     next: "Next",
     watchDemo: "Watch how it works",
@@ -115,6 +122,13 @@ export const en = {
     openSettings: "Open Settings",
   },
   details: {
+    report: {
+      read: "Read report",
+      nextSteps: "Next steps",
+      share: "Share",
+      running: "Being analysed…",
+      failed: "The analysis couldn’t be finished. Open the report to try again.",
+    },
     context: {
       title: "Add context",
       optional: "Optional",
@@ -724,6 +738,10 @@ export const en = {
     places: {
       title: "Nearby help",
       for: "For: {{action}}",
+      mapButton: "Choose on a map",
+      mapHint: "Move the map so the pin is on the place, then search there.",
+      searchHere: "Search here",
+      mapPoint: "the point on the map",
       near: {
         me: "Near me",
         incident: "Near the incident",
@@ -757,6 +775,7 @@ export const en = {
       why: "Listed as {{category}}, a kind of place that can help with “{{action}}”.",
       caution: "Being close doesn’t mean this office handles your case. Call first when you can.",
       distance: "{{distance}} away, straight line",
+      byCar: "About {{time}} by car",
       closest: "Closest",
       hasPhone: "Phone listed",
       emergency: "Emergency department listed",
@@ -904,6 +923,8 @@ export const en = {
     },
   },
   notifications: {
+    emails: "Report emails",
+    emailsFooter: "If a report is ready and notifications can’t reach your device, we email you instead. The email never says what happened.",
     title: "Notifications",
     row: "Notifications",
     status: { on: "On", off: "Off", notSet: "Not set", unavailable: "After the update" },
@@ -919,6 +940,7 @@ export const en = {
     blockedBody: "Turn them on for Chameleon AI in your device’s Settings.",
   },
   toast: {
+    saveFailed: "Couldn’t save. Check your connection and try again.",
     notificationsOn: "Notifications are on",
     signedOutRemoved: "Signed out. Incidents removed from this device",
     dismiss: "Tap to dismiss",
@@ -1023,10 +1045,17 @@ export const en = {
     numberGone: "That number is no longer in your emergency numbers",
   },
   region: {
+    pickTitle: "Your country",
+    pickNote: "Pick it if the detected one is wrong. It sets the emergency numbers in the app.",
+    automatic: "Automatic",
+    automaticDetected: "Automatic · {{country}}",
+    search: "Search countries",
+    noMatch: "No country matches “{{query}}”.",
     title: "Region",
     country: "Country",
     unknown: "Not detected",
     basedOn: {
+      manual: "Chosen by you.",
       gps: "Based on your location.",
       timeZone: "Based on your device’s time zone.",
       ip: "Based on your internet connection.",

@@ -26,6 +26,7 @@ const LANGUAGE_NAMES: Record<AppLanguage, string> = {
 };
 
 const SOURCE_NAMES = {
+  manual: "the country the person chose in the app's settings",
   gps: "the phone's last known position",
   timeZone: "the phone's network time zone",
   ip: "the internet connection, which a VPN can change",

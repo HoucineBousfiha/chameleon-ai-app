@@ -25,6 +25,7 @@ import {
   trackIncidentUpdated,
 } from "@/lib/events/incidents";
 import {
+  discardCapture,
   saveCapture,
   updateIncident,
   type Capture,
@@ -77,6 +78,7 @@ export function CameraCapture({
   hasMicrophone,
   initialMode,
   incidentId: existingIncidentId,
+  beforeSave,
   onClose,
 }: {
   hasMicrophone: boolean;
@@ -84,6 +86,11 @@ export function CameraCapture({
   initialMode: Mode;
   /** Add to this incident instead of starting a new one. */
   incidentId: string | null;
+  /**
+   * Asked before each save; false discards the capture (e.g. the disclaimer
+   * wasn't accepted yet).
+   */
+  beforeSave?: () => Promise<boolean>;
   /** The session's incident, or null when nothing was saved. */
   onClose: (incidentId: string | null) => void;
 }) {
@@ -123,6 +130,11 @@ export function CameraCapture({
     async (capture: Capture) => {
       setSaving(true);
       try {
+        if (beforeSave && !(await beforeSave())) {
+          // Not kept: the temporary file goes too.
+          discardCapture(capture);
+          return;
+        }
         const saved = await saveCapture(incidentId.current, capture);
         incidentId.current = saved.incidentId;
         setSavedCount((count) => count + 1);
@@ -164,7 +176,7 @@ export function CameraCapture({
         if (closeAfterSave.current) onClose(incidentId.current);
       }
     },
-    [onClose, sceneLocation],
+    [beforeSave, onClose, sceneLocation],
   );
 
   useEffect(() => {

@@ -12,6 +12,7 @@ import { useTranslation } from "react-i18next";
 import { Linking, Pressable, ScrollView, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { CAN_SHOW_MAP } from "@/components/incident/location-map";
 import { ScreenHeader } from "@/components/navigation/screen-header";
 import { SourceText } from "@/components/report/report-parts";
 import { AppText } from "@/components/ui/app-text";
@@ -19,6 +20,7 @@ import { PrimaryButton } from "@/components/ui/primary-button";
 import { Pulse, Skeleton, SkeletonScreen, SkeletonText } from "@/components/ui/skeleton";
 import { useLanguage } from "@/i18n";
 import { findPlaces, geocode, useGuidance } from "@/lib/guidance/api";
+import { pickPlaceOnMap } from "@/lib/guidance/map-pick";
 import {
   ACTION_SPECS,
   isActionType,
@@ -32,6 +34,7 @@ import {
   callPlace,
   directionsUrl,
   formatDistance,
+  formatDuration,
   openExternal,
   placeUrl,
 } from "@/lib/guidance/presentation";
@@ -98,6 +101,9 @@ function PlaceCard({
 
       <AppText className="text-[13px] text-ink dark:text-ink-dark" style={{ textAlign: "left" }}>
         {t("guidance.places.distance", { distance: formatDistance(place.distanceM, locale) })}
+        {place.drivingS != null
+          ? ` · ${t("guidance.places.byCar", { time: formatDuration(place.drivingS, locale) })}`
+          : ""}
       </AppText>
       <View className="gap-0.5">
         <AppText className="text-[13px] text-muted dark:text-muted-dark" style={{ textAlign: "left" }}>
@@ -308,6 +314,22 @@ export default function NearbyScreen() {
     );
   };
 
+  // iOS: a point picked on Apple Maps, starting from the last searched
+  // point or the incident's place.
+  const chooseOnMap = async () => {
+    const start = point ?? incident?.location ?? null;
+    const picked = await pickPlaceOnMap(
+      params.id,
+      start ? { latitude: start.latitude, longitude: start.longitude } : null,
+    );
+    if (!picked) return;
+    setCandidates(null);
+    void search(
+      { ...picked, label: t("guidance.places.mapPoint"), country: null },
+      DEFAULT_RADIUS_M,
+    );
+  };
+
   const runGeocode = async () => {
     if (query.trim().length < 2) return;
     setGeocoding(true);
@@ -451,6 +473,18 @@ export default function NearbyScreen() {
                 </Pulse>
               </Pressable>
             </View>
+            {CAN_SHOW_MAP ? (
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => void chooseOnMap()}
+                className="h-11 flex-row items-center justify-center gap-2 rounded-[12px] border border-line bg-sheet active:bg-select dark:border-line-dark dark:bg-sheet-dark dark:active:bg-select-dark"
+              >
+                <SymbolView name={{ ios: "map", android: "map" }} size={17} tintColor={palette.electric} />
+                <AppText weight="semibold" className="text-[15px] text-electric dark:text-electric-dark">
+                  {t("guidance.places.mapButton")}
+                </AppText>
+              </Pressable>
+            ) : null}
             {candidates?.length === 0 ? (
               <AppText className="text-[13px] text-muted dark:text-muted-dark" style={{ textAlign: "left" }}>
                 {t("guidance.places.noMatches")}

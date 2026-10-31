@@ -57,6 +57,27 @@
       "when": 1793332085668,
       "tag": "0007_push_tokens",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1793340200284,
+      "tag": "0008_ready_emails",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1793340688494,
+      "tag": "0009_disclaimer_acceptance",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1793344504214,
+      "tag": "0010_rate_limits",
+      "breakpoints": true
     }
   ]
 }

@@ -6,6 +6,7 @@ import type {
 } from "@/lib/guidance/model";
 import { normalizeText } from "@/lib/guidance/safety";
 import { isOfficialDomain } from "@/server/guidance/official-domains";
+import { MAX_PDF_BYTES, pdfText } from "@/server/guidance/pdf-text";
 
 // Checks a researched claim against the page it cites, in code, never with
 // a model. Pages are untrusted input: they are only fetched and searched
@@ -62,7 +63,8 @@ export function safeUrl(value: string): URL | null {
 }
 
 export type FetchedPage =
-  | { ok: true; url: string; text: string }
+  /** `pdf`: text extracted from a PDF (its layout can split passages). */
+  | { ok: true; url: string; text: string; pdf?: boolean }
   | { ok: false; issue: "unavailable" | "unreadable" };
 
 export type PageFetcher = (url: URL) => Promise<FetchedPage>;
@@ -97,9 +99,6 @@ export function htmlToText(html: string) {
 
 /** Fetches a page over https, following a few checked redirects. */
 export const fetchPage: PageFetcher = async (start) => {
-  // PDFs (official gazettes, guides) can't be searched here: needs
-  // confirmation, with its link, rather than a slow download for nothing.
-  if (/\.pdf$/i.test(start.pathname)) return { ok: false, issue: "unreadable" };
   let url = start;
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
     let response: Response;
@@ -108,7 +107,7 @@ export const fetchPage: PageFetcher = async (start) => {
         redirect: "manual",
         headers: {
           "User-Agent": "ChameleonAI-SourceCheck/1.0 (+https://chameleon.ai)",
-          Accept: "text/html,application/xhtml+xml",
+          Accept: "text/html,application/xhtml+xml,application/pdf",
         },
         signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
       });
@@ -125,12 +124,25 @@ export const fetchPage: PageFetcher = async (start) => {
     }
     if (!response.ok) return { ok: false, issue: "unavailable" };
     const type = response.headers.get("content-type") ?? "";
-    // PDFs and other files can't be searched here: the claim is shown as
-    // needing confirmation, with its link.
+    const length = Number(response.headers.get("content-length") ?? 0);
+    // Official PDFs (gazettes, guides): their text is searched like a page.
+    if (/application\/pdf/i.test(type) || /\.pdf$/i.test(url.pathname)) {
+      if (length > MAX_PDF_BYTES) return { ok: false, issue: "unreadable" };
+      const bytes = await response
+        .arrayBuffer()
+        .then((b) => new Uint8Array(b))
+        .catch(() => null);
+      if (!bytes) return { ok: false, issue: "unavailable" };
+      const text = await pdfText(bytes);
+      return text
+        ? { ok: true, url: url.toString(), text, pdf: true }
+        : { ok: false, issue: "unreadable" };
+    }
+    // Other files can't be searched: the claim is shown as needing
+    // confirmation, with its link.
     if (!/text\/html|application\/xhtml|text\/plain/i.test(type)) {
       return { ok: false, issue: "unreadable" };
     }
-    const length = Number(response.headers.get("content-length") ?? 0);
     if (length > MAX_BYTES) return { ok: false, issue: "unreadable" };
     const body = await response.text().catch(() => null);
     if (body === null) return { ok: false, issue: "unavailable" };
@@ -196,7 +208,9 @@ export function claimStatus(
     !quoteOnPage(claim.quote, page.text) ||
     !numbersSupported(claim.statement, claim.quote)
   ) {
-    return "could_not_verify";
+    // A PDF's extracted text can break a passage (columns, right-to-left
+    // scripts): not finding it there isn't evidence against the claim.
+    return page.pdf ? "requires_confirmation" : "could_not_verify";
   }
   return official ? "verified" : "general";
 }

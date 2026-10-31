@@ -5,6 +5,7 @@ import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { BrandLockup } from "@/components/brand/brand-lockup";
+import { EmergencyCallButton } from "@/components/onboarding/emergency-call-button";
 import { LanguageOption } from "@/components/onboarding/language-option";
 import { prefetchOnboardingIllustrations } from "@/components/onboarding/onboarding-illustration";
 import { useIntro } from "@/components/splash/intro";
@@ -129,6 +130,15 @@ export default function LanguageScreen() {
           </Reveal>
         </View>
       </ScrollView>
+
+      {/* Over the content, so the logo stays centred. */}
+      <View
+        className="absolute end-5"
+        style={{ top: insets.top + 6 }}
+        pointerEvents={interactive ? "box-none" : "none"}
+      >
+        <EmergencyCallButton />
+      </View>
     </View>
   );
 }

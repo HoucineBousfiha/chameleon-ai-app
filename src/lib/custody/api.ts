@@ -1,3 +1,4 @@
+import { apiFetch } from "@/lib/api";
 import { isCustodyEntry, type CustodyEntry } from "@/lib/custody/model";
 
 // The server's chain of custody for one incident (its owner only).
@@ -15,7 +16,7 @@ export async function fetchServerCustody(
   try {
     const token = await getToken();
     if (!token) return { kind: "signed-out" };
-    const response = await fetch(`/api/incidents/${incidentId}/custody`, {
+    const response = await apiFetch(`/api/incidents/${incidentId}/custody`, {
       headers: { Authorization: `Bearer ${token}` },
     });
     if (response.status === 404) return { kind: "not-sent" };

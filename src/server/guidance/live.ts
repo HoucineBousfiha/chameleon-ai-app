@@ -12,6 +12,7 @@ import { inngest } from "@/server/inngest/client";
 import { googleProvider } from "@/server/places/google";
 import { osmProvider } from "@/server/places/osm";
 import type { PlacesProvider } from "@/server/places/provider";
+import { routingProvider } from "@/server/places/routing";
 
 // Guidance's real dependencies: Neon, Gemini (plan and documents, text
 // only), OpenAI web search (official sources) and a places provider.
@@ -87,6 +88,7 @@ export function guidanceServiceDeps(): GuidanceServiceDeps {
       },
     },
     places: placesProvider(),
+    routing: routingProvider(),
     now: () => new Date(),
   };
 }

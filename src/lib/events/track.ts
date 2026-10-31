@@ -1,5 +1,6 @@
 import { AppState } from "react-native";
 
+import { apiFetch } from "@/lib/api";
 import type {
   AppEvent,
   AppEventData,
@@ -52,14 +53,15 @@ async function flush() {
       const batch = readQueue().slice(0, BATCH);
       if (batch.length === 0) return;
 
-      const res = await fetch(ENDPOINT, {
+      const res = await apiFetch(ENDPOINT, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ events: batch }),
       });
-      // 5xx: the server or Inngest is down; keep the batch for the next try.
-      if (res.status >= 500) return;
-      // 2xx is delivered; 4xx will never succeed (malformed), so drop it too.
+      // 5xx: the server or Inngest is down; 429: too many for now. Keep the
+      // batch for the next try.
+      if (res.status >= 500 || res.status === 429) return;
+      // 2xx is delivered; other 4xx will never succeed (malformed), so drop it too.
       const sent = new Set(batch.map((e) => e.id));
       writeQueue(readQueue().filter((e) => !sent.has(e.id)));
     }

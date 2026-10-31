@@ -16,6 +16,7 @@ import { IncidentDetailsSkeleton } from "@/components/incident/details-skeleton"
 import { DevVideoUpload } from "@/components/incident/dev-video-upload";
 import { EvidenceHero } from "@/components/incident/evidence-hero";
 import { LocationRow } from "@/components/incident/location-row";
+import { ReportSection } from "@/components/incident/report-section";
 import { TypeChips } from "@/components/incident/type-chips";
 import { VoiceNoteField } from "@/components/incident/voice-note-field";
 import { ScreenHeader } from "@/components/navigation/screen-header";
@@ -163,6 +164,9 @@ export default function IncidentDetailsScreen() {
           >
             <EvidenceHero incidentId={incident.id} media={incident.media} />
             {__DEV__ ? <DevVideoUpload incidentId={incident.id} /> : null}
+
+            {/* Its AI report and where to go from it, once sent. */}
+            <ReportSection incident={incident} />
 
             {/* The person's own account: speak it or type it, both optional. */}
             <PageSection

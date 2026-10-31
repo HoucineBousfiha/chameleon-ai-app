@@ -6,6 +6,7 @@ import { Pressable, View } from "react-native";
 import { EmergencyStrip } from "@/components/emergency/emergency-strip";
 import { AppText } from "@/components/ui/app-text";
 import { useLanguage } from "@/i18n";
+import type { EmergencyScreen } from "@/lib/events/catalog";
 import type { Safety } from "@/lib/guidance/model";
 import { usePalette } from "@/theme/use-palette";
 
@@ -19,7 +20,14 @@ import { usePalette } from "@/theme/use-palette";
  * for this visit. urgent: the numbers first, with what not to do. none: a
  * quiet line and the numbers at the end of the screen (QuietEmergency).
  */
-export function SafetyBlock({ safety }: { safety: Safety }) {
+export function SafetyBlock({
+  safety,
+  screen = "guidance",
+}: {
+  safety: Safety;
+  /** Where the emergency numbers are shown (for the call event). */
+  screen?: EmergencyScreen;
+}) {
   const { t } = useTranslation();
   const { palette } = usePalette();
   const { rtl } = useLanguage();
@@ -72,7 +80,7 @@ export function SafetyBlock({ safety }: { safety: Safety }) {
         </View>
       </View>
 
-      <EmergencyStrip screen="guidance" />
+      <EmergencyStrip screen={screen} />
 
       {urgent ? (
         <View className="gap-1.5">

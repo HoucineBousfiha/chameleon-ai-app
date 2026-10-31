@@ -3,6 +3,7 @@ import * as Location from "expo-location";
 import { useSyncExternalStore } from "react";
 import { AppState } from "react-native";
 
+import { apiFetch } from "@/lib/api";
 import {
   defaultEntries,
   FALLBACK_EMERGENCY_NUMBERS,
@@ -34,7 +35,11 @@ import { preferences } from "@/lib/storage";
 //   the server). A country being researched is asked about again a few
 //   seconds later; first launch's onboarding easily covers that wait.
 
-const KEYS = { state: "region.v1", gps: "region.gps" } as const;
+const KEYS = {
+  state: "region.v1",
+  gps: "region.gps",
+  manual: "region.manual",
+} as const;
 const ENDPOINT = "/api/region";
 /** Ask the server again after this long, even if nothing changed. */
 const RECHECK_AFTER_MS = 6 * 60 * 60 * 1000;
@@ -113,9 +118,35 @@ function cachedGpsCountry(): string | null {
   }
 }
 
+/** The country picked in Settings, or null to detect it. */
+export function manualCountry(): string | null {
+  return normalizeCountry(preferences.get(KEYS.manual));
+}
+
+/**
+ * Picks the country by hand (null: back to automatic). The numbers switch at
+ * once, then the server is asked for the new country's numbers.
+ */
+export function setManualCountry(country: string | null) {
+  const code = normalizeCountry(country);
+  if (code) preferences.set(KEYS.manual, code);
+  else preferences.remove(KEYS.manual);
+  update();
+  void refreshRegion();
+}
+
+/** The country detection alone would pick (shown next to "Automatic"). */
+export function detectedCountry(): string | null {
+  const hints = { ...localHints(), manual: null };
+  const stored = readStored();
+  if (stored?.region && stored.region.source !== "manual") return stored.region.country;
+  return resolveRegion(hints)?.country ?? null;
+}
+
 /** The phone's own hints, synchronously. */
 function localHints(): RegionHints {
   return {
+    manual: manualCountry(),
     gps: cachedGpsCountry(),
     timeZone: Localization.getCalendars()[0]?.timeZone ?? null,
     locale: normalizeCountry(Localization.getLocales()[0]?.regionCode),
@@ -131,7 +162,7 @@ export function regionHints(): RegionHints {
 }
 
 const hintsKeyOf = (hints: RegionHints) =>
-  [hints.gps, hints.timeZone, hints.locale].join("|");
+  [hints.manual ?? "", hints.gps, hints.timeZone, hints.locale].join("|");
 
 function compute(): EmergencyInfo {
   const hints = localHints();
@@ -244,7 +275,7 @@ export async function refreshRegion() {
   try {
     await refreshGpsCountry();
     const hints = localHints();
-    const response = await fetch(ENDPOINT, {
+    const response = await apiFetch(ENDPOINT, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ installId: installId(), hints }),
