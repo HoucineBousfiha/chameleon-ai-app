@@ -9,7 +9,7 @@ import { router, useLocalSearchParams, useNavigation, usePreventRemove } from "e
 import { SymbolView } from "expo-symbols";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, Pressable, ScrollView, TextInput, View } from "react-native";
+import { Alert, Pressable, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { ReportLink } from "@/components/feedback/report-link";
@@ -19,6 +19,8 @@ import { ReportLanguageProvider, StatusPanel } from "@/components/report/report-
 import { EvidenceGate } from "@/components/security/evidence-gate";
 import { AppText } from "@/components/ui/app-text";
 import { CheckIcon } from "@/components/ui/icons";
+import { KeyboardAwareScrollView, useRevealInput } from "@/components/ui/keyboard-aware";
+import { KeyboardStickyFooter } from "@/components/ui/keyboard-sticky-footer";
 import { PrimaryButton } from "@/components/ui/primary-button";
 import { Pulse, Skeleton, SkeletonScreen, SkeletonText } from "@/components/ui/skeleton";
 import { LANGUAGES } from "@/i18n/languages";
@@ -78,6 +80,8 @@ const BASIS_CLASSES = {
 
 export default function DocumentScreen() {
   const { t } = useTranslation();
+  // Typing here keeps this field in view (above the keyboard and the bar).
+  const reveal = useRevealInput();
   const { language, locale } = useLanguage();
   const { palette } = usePalette();
   const insets = useSafeAreaInsets();
@@ -292,9 +296,11 @@ export default function DocumentScreen() {
                     multiline
                     scrollEnabled={false}
                     value={edits.blocks[block.id] ?? block.text}
-                    onChangeText={(text) =>
-                      setEdits((e) => ({ ...e, blocks: { ...e.blocks, [block.id]: text } }))
-                    }
+                    onFocus={reveal}
+                    onChangeText={(text) => {
+                      setEdits((e) => ({ ...e, blocks: { ...e.blocks, [block.id]: text } }));
+                      reveal();
+                    }}
                     maxLength={1200}
                     className="rounded-[12px] border border-line bg-sheet px-3 py-2.5 text-[15px] leading-[22px] text-ink dark:border-line-dark dark:bg-sheet-dark dark:text-ink-dark"
                     style={inputStyle}
@@ -321,9 +327,11 @@ export default function DocumentScreen() {
                 <TextInput
                   accessibilityLabel={field.label}
                   value={edits.fields[field.id] ?? field.answer ?? ""}
-                  onChangeText={(text) =>
-                    setEdits((e) => ({ ...e, fields: { ...e.fields, [field.id]: text } }))
-                  }
+                  onFocus={reveal}
+                  onChangeText={(text) => {
+                    setEdits((e) => ({ ...e, fields: { ...e.fields, [field.id]: text } }));
+                    reveal();
+                  }}
                   placeholder={t("guidance.documents.missingPlaceholder")}
                   placeholderTextColor={palette.muted}
                   maxLength={200}
@@ -404,39 +412,6 @@ export default function DocumentScreen() {
         })}
 
         <View className="mt-8 gap-2">
-          {dirty ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{ busy: busy === "save" }}
-              disabled={busy !== null}
-              onPress={async () => {
-                if (await persist(false)) showToast(t("toast.documentSaved"));
-              }}
-              className="h-12 items-center justify-center rounded-full border border-line active:bg-select dark:border-line-dark dark:active:bg-select-dark"
-            >
-              <Pulse active={busy === "save"}>
-                <AppText weight="semibold" className="text-[15px] text-ink dark:text-ink-dark">
-                  {t("guidance.documents.save")}
-                </AppText>
-              </Pulse>
-            </Pressable>
-          ) : null}
-          {!doc.reviewedAt || dirty ? (
-            <PrimaryButton
-              label={checklist ? t("guidance.documents.confirm") : t("guidance.documents.review")}
-              busy={busy === "review"}
-              disabled={busy !== null && busy !== "review"}
-              onPress={async () => {
-                if (await persist(true)) {
-                  showToast(checklist ? t("toast.checklistConfirmed") : t("toast.documentReviewed"));
-                  router.back();
-                  // A document finished: a good moment to ask for a rating,
-                  // unless the report shows signs of danger.
-                  void maybeAskForReview({ calm: !report || assessSafety(report).level === "none" });
-                }
-              }}
-            />
-          ) : null}
           <Pressable
             accessibilityRole="button"
             accessibilityState={{ busy: busy === "export" }}
@@ -472,13 +447,13 @@ export default function DocumentScreen() {
     <View className="flex-1 bg-canvas dark:bg-canvas-dark">
       <ScreenHeader title={t(`guidance.documents.names.${kind}`)} onBack={goBack} />
       <EvidenceGate incidentId={id}>
-        <ScrollView
+        <KeyboardAwareScrollView
           showsVerticalScrollIndicator={false}
           showsHorizontalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
           automaticallyAdjustKeyboardInsets
           keyboardDismissMode="interactive"
-          contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 48 + insets.bottom }}
+          contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 110 + insets.bottom }}
         >
           {body}
           {doc?.content ? (
@@ -487,7 +462,49 @@ export default function DocumentScreen() {
               refs={{ incidentId: id, documentKind: kind, version: doc.updatedAt }}
             />
           ) : null}
-        </ScrollView>
+        </KeyboardAwareScrollView>
+        {/* Saving and reviewing stay above the keyboard while editing. */}
+        {content && doc?.status !== "generating" && (dirty || !doc?.reviewedAt) ? (
+          <KeyboardStickyFooter>
+            <View className="flex-row gap-2">
+              {dirty ? (
+                <View className="flex-1">
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityState={{ busy: busy === "save" }}
+                    disabled={busy !== null}
+                    onPress={async () => {
+                      if (await persist(false)) showToast(t("toast.documentSaved"));
+                    }}
+                    className="h-12 items-center justify-center rounded-full border border-line active:bg-select dark:border-line-dark dark:active:bg-select-dark"
+                  >
+                    <Pulse active={busy === "save"}>
+                      <AppText weight="semibold" className="text-[15px] text-ink dark:text-ink-dark">
+                        {t("guidance.documents.save")}
+                      </AppText>
+                    </Pulse>
+                  </Pressable>
+                </View>
+              ) : null}
+              <View className="flex-1">
+                <PrimaryButton
+                  label={checklist ? t("guidance.documents.confirm") : t("guidance.documents.review")}
+                  busy={busy === "review"}
+                  disabled={busy !== null && busy !== "review"}
+                  onPress={async () => {
+                    if (await persist(true)) {
+                      showToast(checklist ? t("toast.checklistConfirmed") : t("toast.documentReviewed"));
+                      router.back();
+                      // A document finished: a good moment to ask for a rating,
+                      // unless the report shows signs of danger.
+                      void maybeAskForReview({ calm: !report || assessSafety(report).level === "none" });
+                    }
+                  }}
+                />
+              </View>
+            </View>
+          </KeyboardStickyFooter>
+        ) : null}
       </EvidenceGate>
     </View>
   );

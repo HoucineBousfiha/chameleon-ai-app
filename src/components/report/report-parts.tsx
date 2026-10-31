@@ -21,11 +21,13 @@ export function ContentText({
   className,
   weight,
   selectable,
+  numberOfLines,
 }: {
   children: ReactNode;
   className: string;
   weight?: "regular" | "medium" | "semibold";
   selectable?: boolean;
+  numberOfLines?: number;
 }) {
   const language = useContext(ReportLanguage);
   const { script, rtl } = LANGUAGES[language];
@@ -34,6 +36,7 @@ export function ContentText({
       script={script}
       weight={weight}
       selectable={selectable}
+      numberOfLines={numberOfLines}
       className={className}
       style={{ textAlign: "left", writingDirection: rtl ? "rtl" : "ltr" }}
     >

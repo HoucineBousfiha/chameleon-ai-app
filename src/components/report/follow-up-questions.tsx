@@ -4,6 +4,7 @@ import { TextInput, View } from "react-native";
 
 import { ContentText } from "@/components/report/report-parts";
 import { AppText } from "@/components/ui/app-text";
+import { useRevealInput } from "@/components/ui/keyboard-aware";
 import { useLanguage } from "@/i18n";
 import type { FollowUpQuestion } from "@/lib/reports/model";
 import { fontFamily } from "@/theme/typography";
@@ -26,6 +27,8 @@ export function FollowUpQuestions({
   onChange: (questionId: string, answer: string) => void;
 }) {
   const { t } = useTranslation();
+  // Typing here keeps this field in view (above the keyboard and the bar).
+  const reveal = useRevealInput();
   const { palette } = usePalette();
   const { script, rtl } = useLanguage();
 
@@ -62,7 +65,11 @@ export function FollowUpQuestions({
           <TextInput
             accessibilityLabel={q.question}
             value={drafts[q.id] ?? ""}
-            onChangeText={(text) => onChange(q.id, text)}
+            onFocus={reveal}
+            onChangeText={(text) => {
+              onChange(q.id, text);
+              reveal();
+            }}
             placeholder={t("report.questions.placeholder")}
             placeholderTextColor={palette.muted}
             maxLength={ANSWER_MAX_LENGTH}

@@ -17,6 +17,11 @@ import type {
 } from "@/lib/incidents/submission";
 import { regionHints } from "@/lib/region/detect";
 import { recordCustody } from "@/lib/custody/device";
+import {
+  inputsOf,
+  parseInputs,
+  type AnalysisInputs,
+} from "@/lib/incidents/analysis-inputs";
 import { currentConnection } from "@/lib/network";
 import { preferences } from "@/lib/storage";
 import { wifiOnlyVideo } from "@/lib/upload-preferences";
@@ -337,7 +342,16 @@ export async function requestAnalysis(
     return outcome("failed");
   }
   if (!incident.analysisRequestedAt) await markAnalysisRequested(incident.id);
+  // What this run is based on: "Update report" appears only when it changes.
+  preferences.set(`${SENT_INPUTS}:${incident.id}`, JSON.stringify(inputsOf(incident)));
   return outcome("requested", version);
+}
+
+const SENT_INPUTS = "analysis.sentInputs";
+
+/** What the last analysis sent from this device was based on, if known. */
+export function sentInputs(incidentId: string): AnalysisInputs | null {
+  return parseInputs(preferences.get(`${SENT_INPUTS}:${incidentId}`));
 }
 
 const SECURED_FLAG = "vault.serverCopiesEncrypted.v1";

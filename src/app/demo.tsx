@@ -2,14 +2,14 @@ import { router } from "expo-router";
 import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { StoryPlayer } from "@/components/demo/story/story-player";
+import { ExplainerPlayer } from "@/components/demo/explainer/player";
 import { OrganicBackground } from "@/components/splash/organic-background";
 
 /**
- * "How it works": a short story played on a mock of the app. Sara's car is
- * hit at a junction, and we follow her taps from Record to a statement sent
- * to her insurer. Opened from Settings and from the onboarding intro
- * screens, so it lives outside the launch-flow guards.
+ * "How it works": eight short animated chapters on what happens behind the
+ * screen, from a recording becoming evidence to help one tap away. Opened
+ * from Settings and from the onboarding intro screens, so it lives outside
+ * the launch-flow guards.
  */
 export default function DemoScreen() {
   const insets = useSafeAreaInsets();
@@ -24,7 +24,7 @@ export default function DemoScreen() {
       style={{ paddingTop: insets.top + 8, paddingBottom: insets.bottom + 8 }}
     >
       <OrganicBackground flow="home" />
-      <StoryPlayer onClose={close} />
+      <ExplainerPlayer onClose={close} />
     </View>
   );
 }

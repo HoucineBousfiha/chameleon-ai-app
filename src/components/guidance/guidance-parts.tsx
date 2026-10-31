@@ -9,6 +9,8 @@ import {
 } from "@/components/report/report-parts";
 import { AppText } from "@/components/ui/app-text";
 import { ChevronForwardIcon } from "@/components/ui/icons";
+import { useRevealInput } from "@/components/ui/keyboard-aware";
+import { PrimaryButton } from "@/components/ui/primary-button";
 import { Skeleton, SkeletonScreen, SkeletonText } from "@/components/ui/skeleton";
 import { useLanguage } from "@/i18n";
 import type {
@@ -17,6 +19,7 @@ import type {
   ClaimStatus,
   GuidanceAction,
   GuidanceQuestion,
+  GuidanceView,
   SourceRecord,
 } from "@/lib/guidance/model";
 import {
@@ -25,6 +28,7 @@ import {
   openExternal,
   statusTone,
 } from "@/lib/guidance/presentation";
+import { countryName, flagOf } from "@/lib/region/country-names";
 import { formatDate } from "@/lib/reports/presentation";
 import { fontFamily } from "@/theme/typography";
 import { usePalette } from "@/theme/use-palette";
@@ -168,53 +172,6 @@ export function ClaimList({
 }
 
 /** One action in the plan list. */
-export function ActionRow({
-  action,
-  status,
-  onPress,
-}: {
-  action: GuidanceAction;
-  status: ActionStatus;
-  onPress: () => void;
-}) {
-  const { t } = useTranslation();
-  const { palette } = usePalette();
-  const { rtl } = useLanguage();
-  const done = status === "completed" || status === "not_applicable";
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`${action.title}, ${t(`guidance.statuses.${status}`)}`}
-      onPress={onPress}
-      className="flex-row items-center gap-3 rounded-[16px] border border-line bg-sheet px-3.5 py-3 active:bg-select dark:border-line-dark dark:bg-sheet-dark dark:active:bg-select-dark"
-    >
-      <View
-        className={`h-10 w-10 items-center justify-center rounded-full ${
-          done ? "bg-success-soft dark:bg-success-soft-dark" : "bg-select dark:bg-select-dark"
-        }`}
-      >
-        <SymbolView
-          name={done ? { ios: "checkmark", android: "check" } : ACTION_ICONS[action.type]}
-          size={18}
-          tintColor={done ? palette.success : palette.electric}
-        />
-      </View>
-      <View className="flex-1 gap-1">
-        <ContentText
-          weight="semibold"
-          className={`text-[15px] leading-[21px] ${
-            done ? "text-muted dark:text-muted-dark" : "text-ink dark:text-ink-dark"
-          }`}
-        >
-          {action.title}
-        </ContentText>
-        <StatusPill status={status} />
-      </View>
-      <ChevronForwardIcon size={18} color={palette.muted} rtl={rtl} />
-    </Pressable>
-  );
-}
-
 /** The one thing to do next, first on the screen after safety. */
 export function NextActionCard({
   action,
@@ -258,17 +215,23 @@ export function NextActionCard({
       >
         {action.title}
       </ContentText>
-      <ContentText className="text-[15px] leading-[22px] text-on-electric opacity-90 dark:text-on-electric-dark">
+      <ContentText
+        numberOfLines={3}
+        className="text-[15px] leading-[22px] text-on-electric opacity-90 dark:text-on-electric-dark"
+      >
         {action.what}
       </ContentText>
-      <View className="flex-row items-center gap-1.5 self-end">
-        <ChevronForwardIcon size={18} color={palette.onElectric} rtl={rtl} />
+      {/* The one obvious thing to tap. */}
+      <View className="mt-1 h-11 flex-row items-center justify-center gap-1.5 self-start rounded-full bg-on-electric px-5 dark:bg-on-electric-dark">
+        <AppText weight="bold" className="text-[15px] text-electric dark:text-electric">
+          {status === "in_progress" ? t("guidance.flow.continue") : t("guidance.flow.go")}
+        </AppText>
+        <ChevronForwardIcon size={15} color={palette.electric} rtl={rtl} />
       </View>
     </Pressable>
   );
 }
 
-/** In-app steps done, without implying any official matter is settled. */
 export function ProgressOverview({ done, total }: { done: number; total: number }) {
   const { t } = useTranslation();
   const { locale } = useLanguage();
@@ -313,6 +276,8 @@ export function QuestionsCard({
   onChange: (id: string, value: string) => void;
 }) {
   const { t } = useTranslation();
+  // Typing here keeps this field in view (above the keyboard and the bar).
+  const reveal = useRevealInput();
   const { palette } = usePalette();
   const { script, rtl } = useLanguage();
   return (
@@ -325,7 +290,11 @@ export function QuestionsCard({
           <TextInput
             accessibilityLabel={q.question}
             value={values[q.id] ?? ""}
-            onChangeText={(v) => onChange(q.id, v)}
+            onFocus={reveal}
+            onChangeText={(v) => {
+              onChange(q.id, v);
+              reveal();
+            }}
             placeholder={t("guidance.questions.placeholder")}
             placeholderTextColor={palette.muted}
             maxLength={300}
@@ -354,5 +323,216 @@ export function GuidanceSkeleton() {
         ))}
       </View>
     </SkeletonScreen>
+  );
+}
+
+/** Where the plan applies: asks for the country when it isn't known. */
+export function JurisdictionRow({
+  view,
+  onChange,
+}: {
+  view: GuidanceView;
+  onChange: () => void;
+}) {
+  const { t } = useTranslation();
+  const { language } = useLanguage();
+  const { palette } = usePalette();
+  const j = view.plan?.jurisdiction;
+  if (!j) return null;
+
+  if (!j.country) {
+    return (
+      <View className="mt-4 gap-2 rounded-[16px] border border-line bg-sheet px-4 py-3.5 dark:border-line-dark dark:bg-sheet-dark">
+        <View className="flex-row items-center gap-2">
+          <SymbolView name={{ ios: "globe", android: "public" }} size={18} tintColor={palette.electric} />
+          <AppText weight="semibold" className="flex-1 text-[15px] text-ink dark:text-ink-dark" style={{ textAlign: "left" }}>
+            {t("guidance.jurisdiction.unknownTitle")}
+          </AppText>
+        </View>
+        <AppText className="text-[14px] leading-[20px] text-muted dark:text-muted-dark" style={{ textAlign: "left" }}>
+          {t("guidance.jurisdiction.unknownBody")}
+        </AppText>
+        <PrimaryButton label={t("guidance.jurisdiction.choose")} onPress={onChange} />
+      </View>
+    );
+  }
+
+  const basis =
+    j.basis === "person_confirmed"
+      ? t("guidance.jurisdiction.basis.person_confirmed")
+      : j.uncertain
+        ? t("guidance.jurisdiction.basis.uncertain")
+        : t("guidance.jurisdiction.basis.incident_region");
+  return (
+    <View className="mt-3 flex-row items-center gap-3">
+      <AppText className="text-[20px]">{flagOf(j.country)}</AppText>
+      <View className="flex-1">
+        <AppText weight="semibold" className="text-[14px] text-ink dark:text-ink-dark" style={{ textAlign: "left" }}>
+          {t("guidance.jurisdiction.label", { country: countryName(j.country, language) })}
+        </AppText>
+        <AppText className="text-[12px] text-muted dark:text-muted-dark" style={{ textAlign: "left" }}>
+          {basis}
+        </AppText>
+      </View>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${t("guidance.jurisdiction.change")}, ${t("guidance.jurisdiction.pickerTitle")}`}
+        hitSlop={8}
+        onPress={onChange}
+        className="rounded-full px-3 py-1.5 active:bg-select dark:active:bg-select-dark"
+      >
+        <AppText weight="semibold" className="text-[14px] text-electric dark:text-electric-dark">
+          {t("guidance.jurisdiction.change")}
+        </AppText>
+      </Pressable>
+    </View>
+  );
+}
+
+/** "Step 2 of 5" and a bar: in-app steps only, never the matter settled. */
+export function StepProgress({ done, total }: { done: number; total: number }) {
+  const { t } = useTranslation();
+  const { locale } = useLanguage();
+  const n = new Intl.NumberFormat(locale);
+  const current = Math.min(done + 1, total);
+  return (
+    <View className="mt-4 gap-2">
+      <AppText
+        weight="semibold"
+        className="text-[13px] text-muted dark:text-muted-dark"
+        style={{ textAlign: "left" }}
+      >
+        {done >= total
+          ? t("guidance.progress", { done: n.format(done), total: n.format(total) })
+          : t("guidance.flow.stepOf", { current: n.format(current), total: n.format(total) })}
+      </AppText>
+      <View className="flex-row gap-1.5">
+        {Array.from({ length: total }, (_, i) => (
+          <View
+            key={i}
+            className={`h-1.5 flex-1 rounded-full ${
+              i < done
+                ? "bg-success dark:bg-success-dark"
+                : i === done
+                  ? "bg-electric dark:bg-electric-dark"
+                  : "bg-control dark:bg-control-dark"
+            }`}
+          />
+        ))}
+      </View>
+    </View>
+  );
+}
+
+/** One line of "All steps": its number (or a check), the title, a tag. */
+export function StepRow({
+  index,
+  action,
+  status,
+  isNext,
+  last,
+  onPress,
+}: {
+  index: number;
+  action: GuidanceAction;
+  status: ActionStatus;
+  isNext: boolean;
+  last: boolean;
+  onPress: () => void;
+}) {
+  const { t } = useTranslation();
+  const { locale, rtl } = useLanguage();
+  const { palette } = usePalette();
+  const done = status === "completed";
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${index}. ${action.title}, ${t(`guidance.statuses.${status}`)}`}
+      onPress={onPress}
+      className={`min-h-[56px] flex-row items-center gap-3 px-3.5 py-3 active:bg-select dark:active:bg-select-dark ${
+        last ? "" : "border-b border-line dark:border-line-dark"
+      }`}
+    >
+      <View
+        className={`h-7 w-7 items-center justify-center rounded-full ${
+          done
+            ? "bg-success dark:bg-success-dark"
+            : isNext
+              ? "bg-electric dark:bg-electric-dark"
+              : "border border-line dark:border-line-dark"
+        }`}
+      >
+        {done ? (
+          <SymbolView name={{ ios: "checkmark", android: "check" }} size={13} tintColor={palette.onElectric} />
+        ) : (
+          <AppText
+            weight="bold"
+            className={`text-[13px] ${
+              isNext ? "text-on-electric dark:text-on-electric-dark" : "text-muted dark:text-muted-dark"
+            }`}
+          >
+            {new Intl.NumberFormat(locale).format(index)}
+          </AppText>
+        )}
+      </View>
+      <ContentText
+        weight={isNext ? "semibold" : "regular"}
+        numberOfLines={2}
+        className={`flex-1 text-[15px] leading-[21px] ${
+          done ? "text-muted line-through dark:text-muted-dark" : "text-ink dark:text-ink-dark"
+        }`}
+      >
+        {action.title}
+      </ContentText>
+      {!done && action.priority === "urgent" ? (
+        <View className="rounded-full border border-danger px-2 py-0.5 dark:border-danger-dark">
+          <AppText weight="semibold" className="text-[11px] text-danger dark:text-danger-dark">
+            {t("guidance.groups.urgent")}
+          </AppText>
+        </View>
+      ) : null}
+      <ChevronForwardIcon size={15} color={palette.muted} rtl={rtl} />
+    </Pressable>
+  );
+}
+
+/** A card that opens another screen: questions, "About this plan". */
+export function LinkCard({
+  icon,
+  title,
+  body,
+  onPress,
+  quiet = false,
+}: {
+  icon: Parameters<typeof SymbolView>[0]["name"];
+  title: string;
+  body: string;
+  onPress: () => void;
+  quiet?: boolean;
+}) {
+  const { palette } = usePalette();
+  const { rtl } = useLanguage();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${title}. ${body}`}
+      onPress={onPress}
+      className={`mt-3 flex-row items-center gap-3 rounded-[16px] px-4 py-3.5 active:opacity-80 ${
+        quiet
+          ? "border border-line dark:border-line-dark"
+          : "bg-select dark:bg-select-dark"
+      }`}
+    >
+      <SymbolView name={icon} size={20} tintColor={quiet ? palette.muted : palette.electric} />
+      <View className="flex-1 gap-0.5">
+        <AppText weight="semibold" className="text-[15px] text-ink dark:text-ink-dark" style={{ textAlign: "left" }}>
+          {title}
+        </AppText>
+        <AppText className="text-[13px] leading-[18px] text-muted dark:text-muted-dark" style={{ textAlign: "left" }}>
+          {body}
+        </AppText>
+      </View>
+      <ChevronForwardIcon size={16} color={palette.muted} rtl={rtl} />
+    </Pressable>
   );
 }

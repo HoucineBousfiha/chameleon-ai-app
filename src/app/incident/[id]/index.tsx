@@ -7,7 +7,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { SymbolView } from "expo-symbols";
-import { Alert, Pressable, ScrollView, View } from "react-native";
+import { Alert, Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AnalyzeButton } from "@/components/incident/analyze-button";
@@ -22,6 +22,8 @@ import { VoiceNoteField } from "@/components/incident/voice-note-field";
 import { ScreenHeader } from "@/components/navigation/screen-header";
 import { EvidenceGate } from "@/components/security/evidence-gate";
 import { AppText } from "@/components/ui/app-text";
+import { KeyboardAwareScrollView } from "@/components/ui/keyboard-aware";
+import { KeyboardStickyFooter } from "@/components/ui/keyboard-sticky-footer";
 import { PageSection } from "@/components/ui/page-section";
 import {
   trackIncidentDeleted,
@@ -150,7 +152,7 @@ export default function IncidentDetailsScreen() {
         </View>
       ) : (
         <EvidenceGate incidentId={incident.id}>
-          <ScrollView
+          <KeyboardAwareScrollView
             showsVerticalScrollIndicator={false}
             showsHorizontalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
@@ -262,14 +264,11 @@ export default function IncidentDetailsScreen() {
                 {t("details.remove.button")}
               </AppText>
             </Pressable>
-          </ScrollView>
+          </KeyboardAwareScrollView>
           {/* The main action stays in reach, like "Update report". */}
-          <View
-            className="absolute inset-x-0 bottom-0 border-t border-line bg-canvas px-4 pt-3 dark:border-line-dark dark:bg-canvas-dark"
-            style={{ paddingBottom: insets.bottom + 8 }}
-          >
+          <KeyboardStickyFooter>
             <AnalyzeButton incident={incident} />
-          </View>
+          </KeyboardStickyFooter>
         </EvidenceGate>
       )}
     </View>

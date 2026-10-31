@@ -1,47 +1,39 @@
 import { SymbolView } from "expo-symbols";
 import { useIsFocused } from "expo-router";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  AppState,
-  Pressable,
-  View,
-  useWindowDimensions,
-  type HostInstance,
-} from "react-native";
+import { AppState, Pressable, View } from "react-native";
 import Animated, {
   FadeIn,
   useAnimatedStyle,
   useFrameCallback,
   useReducedMotion,
   useSharedValue,
+  type SharedValue,
 } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
 
-import { DeviceFrame } from "@/components/demo/story/device-frame";
-import { StoryProvider } from "@/components/demo/story/engine";
-import { SCENES } from "@/components/demo/story/scenes";
+import { CHAPTERS } from "@/components/demo/explainer/chapters";
+import { ClockProvider } from "@/components/demo/explainer/clock";
+import { Stage } from "@/components/demo/explainer/kit";
 import { AppText } from "@/components/ui/app-text";
 import { ChevronBackIcon } from "@/components/ui/icons";
-import { loadLottie } from "@/components/ui/lottie-illustration";
 import { PrimaryButton } from "@/components/ui/primary-button";
 import { useLanguage } from "@/i18n";
-import { appFileUrl } from "@/lib/imagekit";
 import { usePalette } from "@/theme/use-palette";
 
-// Pause on the last frame of a scene before the next one starts (ms).
-const HOLD = 700;
+// Pause on a chapter's last frame before the next one starts (ms).
+const HOLD = 900;
 
 /**
- * Plays the demo story: one scene at a time in a device frame, with the
- * story told under it. Plays by itself; Back / Pause / Next take over.
- * With Reduce Motion, each scene shows its final state and Next moves on.
+ * Plays "How it works": one chapter at a time on the stage, told in a short
+ * caption under it. Plays by itself; Back / Pause / Next take over. With
+ * Reduce Motion, each chapter shows its final picture and Next moves on.
  */
-export function StoryPlayer({ onClose }: { onClose: () => void }) {
+export function ExplainerPlayer({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation();
-  const { palette, scheme } = usePalette();
-  const { rtl } = useLanguage();
-  const window = useWindowDimensions();
+  const { palette } = usePalette();
+  const { rtl, locale } = useLanguage();
   const reduceMotion = useReducedMotion();
 
   const [index, setIndex] = useState(0);
@@ -49,24 +41,15 @@ export function StoryPlayer({ onClose }: { onClose: () => void }) {
   const [stage, setStage] = useState<{ width: number; height: number } | null>(
     null,
   );
-  const rootRef = useRef<HostInstance>(null);
 
-  const scene = SCENES[index];
-  const last = index === SCENES.length - 1;
-  const t0 = reduceMotion ? scene.duration : 0;
-  const clock = useSharedValue(t0);
+  const chapter = CHAPTERS[index];
+  const last = index === CHAPTERS.length - 1;
+  const clock = useSharedValue(reduceMotion ? chapter.duration : 0);
   const advancing = useSharedValue(false);
 
-  // The analysing scene shows the real analysing illustration: fetch it now.
-  useEffect(() => {
-    loadLottie(appFileUrl(`/app-assets/report/analyzing-${scheme}.json`)).catch(
-      () => undefined,
-    );
-  }, [scheme]);
-
   const goTo = (next: number) => {
-    const target = Math.min(SCENES.length - 1, Math.max(0, next));
-    clock.set(reduceMotion ? SCENES[target].duration : 0);
+    const target = Math.min(CHAPTERS.length - 1, Math.max(0, next));
+    clock.set(reduceMotion ? CHAPTERS[target].duration : 0);
     advancing.set(false);
     setIndex(target);
   };
@@ -74,10 +57,9 @@ export function StoryPlayer({ onClose }: { onClose: () => void }) {
   const autoAdvance = () => goTo(index + 1);
 
   const tick = useFrameCallback((info) => {
-    const dt = info.timeSincePreviousFrame ?? 0;
-    const now = clock.get() + dt;
+    const now = clock.get() + (info.timeSincePreviousFrame ?? 0);
     clock.set(now);
-    if (now >= scene.duration + HOLD && !advancing.get()) {
+    if (now >= chapter.duration + HOLD && !advancing.get()) {
       advancing.set(true);
       scheduleOnRN(last ? finished : autoAdvance);
     }
@@ -99,7 +81,7 @@ export function StoryPlayer({ onClose }: { onClose: () => void }) {
   }, [tick, playing, reduceMotion, focused, appActive]);
 
   const togglePlay = () => {
-    if (!playing && last && clock.get() >= scene.duration) goTo(0);
+    if (!playing && last && clock.get() >= chapter.duration) goTo(0);
     setPlaying((p) => !p);
   };
 
@@ -110,9 +92,12 @@ export function StoryPlayer({ onClose }: { onClose: () => void }) {
       <View className="flex-row items-center justify-between px-4 pt-3">
         <AppText
           weight="semibold"
-          className="ms-1 text-[15px] text-muted dark:text-muted-dark"
+          className="ms-1 text-[14px] text-muted dark:text-muted-dark"
         >
-          {t("demo.title")}
+          {t("demo.explainer.chapter", {
+            current: new Intl.NumberFormat(locale).format(index + 1),
+            total: new Intl.NumberFormat(locale).format(CHAPTERS.length),
+          })}
         </AppText>
         <Pressable
           accessibilityRole="button"
@@ -130,34 +115,28 @@ export function StoryPlayer({ onClose }: { onClose: () => void }) {
       </View>
 
       <View
-        className="flex-1 items-center justify-center py-3"
+        className="flex-1 items-center justify-center px-4 py-2"
         onLayout={(e) => {
           const { width, height } = e.nativeEvent.layout;
-          setStage({ width, height });
+          setStage({ width: width - 32, height: height - 16 });
         }}
       >
         {stage ? (
-          <Animated.View key={scene.key} entering={FadeIn.duration(260)}>
-            <DeviceFrame
-              screen={{ width: window.width, height: window.height }}
-              maxWidth={stage.width - 48}
-              maxHeight={stage.height - 24}
-              rootRef={rootRef}
-              bare={!scene.device}
-            >
-              <StoryProvider t={clock} root={rootRef}>
-                <scene.Component />
-              </StoryProvider>
-            </DeviceFrame>
+          <Animated.View key={chapter.key} entering={FadeIn.duration(320)}>
+            <ClockProvider t={clock}>
+              <Stage width={stage.width} height={stage.height}>
+                <chapter.Component />
+              </Stage>
+            </ClockProvider>
           </Animated.View>
         ) : null}
       </View>
 
       <Animated.View
-        key={`caption-${scene.key}`}
-        entering={FadeIn.duration(260)}
+        key={`caption-${chapter.key}`}
+        entering={FadeIn.duration(320)}
         className="px-6"
-        style={{ minHeight: 118 }}
+        style={{ minHeight: 132 }}
         accessibilityLiveRegion="polite"
       >
         <AppText
@@ -165,14 +144,14 @@ export function StoryPlayer({ onClose }: { onClose: () => void }) {
           accessibilityRole="header"
           className="text-center text-[22px] leading-[28px] text-ink dark:text-ink-dark"
         >
-          {t(`demo.story.scenes.${scene.key}.title`)}
+          {t(`demo.explainer.chapters.${chapter.key}.title`)}
         </AppText>
-        <AppText className="mt-2 text-center text-[16px] leading-[23px] text-muted dark:text-muted-dark">
-          {t(`demo.story.scenes.${scene.key}.body`)}
+        <AppText className="mt-2 text-center text-[15.5px] leading-[22px] text-muted dark:text-muted-dark">
+          {t(`demo.explainer.chapters.${chapter.key}.body`)}
         </AppText>
       </Animated.View>
 
-      <View className="flex-row items-center gap-3 px-6 pb-2 pt-4">
+      <View className="flex-row items-center gap-3 px-6 pb-2 pt-3">
         <RoundButton
           label={t("common.back")}
           disabled={index === 0}
@@ -217,7 +196,7 @@ function RoundButton({
   label: string;
   disabled?: boolean;
   onPress: () => void;
-  children: React.ReactNode;
+  children: ReactNode;
 }) {
   return (
     <Pressable
@@ -234,13 +213,13 @@ function RoundButton({
   );
 }
 
-/** One bar per scene, like stories: done, filling, or empty. */
+/** One bar per chapter: done, filling, or empty. */
 function Progress({
   index,
   clock,
 }: {
   index: number;
-  clock: ReturnType<typeof useSharedValue<number>>;
+  clock: SharedValue<number>;
 }) {
   const { t } = useTranslation();
   return (
@@ -248,19 +227,19 @@ function Progress({
       accessible
       accessibilityLabel={t("onboarding.step", {
         current: index + 1,
-        total: SCENES.length,
+        total: CHAPTERS.length,
       })}
       className="flex-row gap-1.5 px-4"
     >
-      {SCENES.map((scene, i) => (
+      {CHAPTERS.map((chapter, i) => (
         <View
-          key={scene.key}
+          key={chapter.key}
           className="h-1 flex-1 overflow-hidden rounded-full bg-control dark:bg-control-dark"
         >
           {i < index ? (
             <View className="flex-1 bg-electric dark:bg-electric-dark" />
           ) : i === index ? (
-            <Fill clock={clock} duration={scene.duration} />
+            <Fill clock={clock} duration={chapter.duration} />
           ) : null}
         </View>
       ))}
@@ -272,7 +251,7 @@ function Fill({
   clock,
   duration,
 }: {
-  clock: ReturnType<typeof useSharedValue<number>>;
+  clock: SharedValue<number>;
   duration: number;
 }) {
   const style = useAnimatedStyle(() => ({

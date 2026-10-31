@@ -209,6 +209,9 @@ function RootLayout() {
               <Stack.Screen name="incident/[id]/guidance" />
               <Stack.Screen name="incident/[id]/action/[type]" />
               <Stack.Screen name="incident/[id]/nearby" />
+              {/* Next steps: its questions, and what's behind the plan. */}
+              <Stack.Screen name="incident/[id]/questions" />
+              <Stack.Screen name="incident/[id]/plan-info" />
               {/* Nearby help → a point chosen on a map (iOS, Apple Maps). */}
               <Stack.Screen
                 name="incident/[id]/pick-place"
