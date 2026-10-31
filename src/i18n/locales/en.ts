@@ -1108,6 +1108,7 @@ export const en = {
     failed: "Couldn’t open the store. Please try again.",
   },
   toast: {
+    pageFailed: "Couldn’t open the page. Please try again.",
     saveFailed: "Couldn’t save. Check your connection and try again.",
     notificationsOn: "Notifications are on",
     signedOutRemoved: "Signed out. Incidents removed from this device",
@@ -1346,6 +1347,13 @@ export const en = {
     },
   },
   settings: {
+    legal: {
+      title: "Legal",
+      terms: "Terms of Use",
+      privacy: "Privacy Policy",
+      disclaimer: "Disclaimer",
+      contact: "Contact us",
+    },
     uploads: {
       title: "Uploads",
       wifiOnly: "Upload videos on Wi-Fi only",

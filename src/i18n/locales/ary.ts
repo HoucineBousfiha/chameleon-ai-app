@@ -1099,6 +1099,7 @@ export const ary: Translation = {
     failed: "ما قدرناش نحلّو الستور. عاود جرّب.",
   },
   toast: {
+    pageFailed: "ما قدرناش نحلّو الصفحة. عاود جرّب.",
     saveFailed: "ما قدرناش نحفظو. شوف الكونيكسيون وعاود جرّب.",
     notificationsOn: "الإشعارات تشعلو",
     signedOutRemoved: "خرجتي. الحوادث تمسحو من هاد الجهاز",
@@ -1333,6 +1334,13 @@ export const ary: Translation = {
     },
   },
   settings: {
+    legal: {
+      title: "القانوني",
+      terms: "شروط الاستعمال",
+      privacy: "سياسة الخصوصية",
+      disclaimer: "التنبيه القانوني",
+      contact: "تواصل معانا",
+    },
     uploads: {
       title: "الإرسال",
       wifiOnly: "صيفط الفيديوات غير بالـ Wi-Fi",

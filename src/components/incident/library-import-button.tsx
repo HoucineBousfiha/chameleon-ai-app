@@ -18,13 +18,10 @@ export const HOME_IMPORT_HEIGHT = 12 + 36;
  */
 export function LibraryImportButton({
   incidentId,
-  existing,
   onAdded,
   variant = "incident",
 }: {
   incidentId: string | null;
-  /** Files the incident already has (media and voice note). */
-  existing: number;
   onAdded?: (incidentId: string) => void;
   variant?: "home" | "incident";
 }) {
@@ -32,8 +29,7 @@ export function LibraryImportButton({
   const { palette } = usePalette();
   const { start, busy, progress } = useLibraryImport({
     incidentId,
-    existing,
-    onAdded,
+    onAdded: onAdded ? (outcome) => onAdded(outcome.incidentId) : undefined,
   });
   const label = t("import.button");
   const count =

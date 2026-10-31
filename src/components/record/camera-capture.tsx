@@ -18,6 +18,8 @@ import {
 } from "@/components/record/last-capture";
 import { useSceneLocation } from "@/lib/scene-location";
 import { AppText } from "@/components/ui/app-text";
+import { Pulse } from "@/components/ui/skeleton";
+import { useLibraryImport } from "@/lib/incidents/import-media";
 import type { RecordMode } from "@/lib/fast-access/links";
 import { haptic } from "@/lib/haptics";
 import {
@@ -70,7 +72,11 @@ function hasLowStorage() {
  * - the clip limit is visible and announced before it's reached;
  * - pinch to zoom (number plates, faces at a distance);
  * - the scene's location (if already allowed) is saved with the first capture;
- * - the last capture and the count show what's kept; tap it to finish.
+ * - the last capture and the count show what's kept; tap it to finish;
+ * - before the first capture, that place opens the gallery instead: photos
+ *   and videos already on the device join the same incident (marked as
+ *   from the gallery, never given the scene's location: they weren't
+ *   taken here, now).
  * Every capture is saved as evidence right away; the first one creates the
  * incident draft (with the scene's location) and the next ones join it.
  */
@@ -178,6 +184,18 @@ export function CameraCapture({
     },
     [beforeSave, onClose, sceneLocation],
   );
+
+  const gallery = useLibraryImport({
+    incidentId: () => incidentId.current,
+    beforeImport: beforeSave,
+    onAdded: (outcome) => {
+      incidentId.current = outcome.incidentId;
+      setSavedCount((count) => count + outcome.added);
+      if (outcome.last) setLastCapture(outcome.last);
+      haptic.saved();
+      setNotice((current) => (current === "limit" ? current : "saved"));
+    },
+  });
 
   useEffect(() => {
     if (!notice) return;
@@ -292,7 +310,7 @@ export function CameraCapture({
   };
 
   const onShutter = () => {
-    if (!ready || saving) return;
+    if (!ready || saving || gallery.busy) return;
     if (mode === "photo") void takePhoto();
     else if (recording) camera.current?.stopRecording();
     else void startVideo();
@@ -519,16 +537,31 @@ export function CameraCapture({
         </View>
 
         <View className="mb-5 flex-row items-center justify-between px-4">
-          <LastCapture
-            capture={lastCapture}
-            count={savedCount}
-            disabled={recording}
-            onPress={close}
-          />
+          {lastCapture ? (
+            <LastCapture
+              capture={lastCapture}
+              count={savedCount}
+              disabled={recording}
+              onPress={close}
+            />
+          ) : (
+            <View className="w-[60px] items-center">
+              <Pulse active={gallery.busy}>
+                <RoundButton
+                  icon={{ ios: "photo.on.rectangle", android: "photo_library" }}
+                  label={t("import.button")}
+                  hint={t("import.hint")}
+                  busy={gallery.busy}
+                  disabled={recording || saving}
+                  onPress={() => void gallery.start()}
+                />
+              </Pulse>
+            </View>
+          )}
           <Shutter
             mode={mode}
             recording={recording}
-            disabled={!ready || saving}
+            disabled={!ready || saving || gallery.busy}
             label={shutterLabel}
             onPress={onShutter}
           />
@@ -563,21 +596,27 @@ export function CameraCapture({
 function RoundButton({
   icon,
   label,
+  hint,
   onPress,
   disabled,
+  busy = false,
 }: {
   icon: SymbolViewProps["name"];
   label: string;
+  hint?: string;
   onPress: () => void;
   disabled?: boolean;
+  /** Its action is running: not pressable, but not dimmed (it pulses). */
+  busy?: boolean;
 }) {
   const { palette } = usePalette();
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
-      accessibilityState={{ disabled }}
-      disabled={disabled}
+      accessibilityHint={hint}
+      accessibilityState={{ disabled: disabled || busy, busy }}
+      disabled={disabled || busy}
       hitSlop={6}
       onPress={onPress}
       className="h-11 w-11 items-center justify-center rounded-full bg-scrim active:opacity-70"

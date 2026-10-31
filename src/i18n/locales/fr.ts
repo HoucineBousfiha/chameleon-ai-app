@@ -1115,6 +1115,7 @@ export const fr: Translation = {
     failed: "Impossible d’ouvrir la boutique. Réessayez.",
   },
   toast: {
+    pageFailed: "Impossible d’ouvrir la page. Réessayez.",
     saveFailed: "Enregistrement impossible. Vérifiez votre connexion et réessayez.",
     notificationsOn: "Notifications activées",
     signedOutRemoved: "Déconnecté. Incidents supprimés de cet appareil",
@@ -1353,6 +1354,13 @@ export const fr: Translation = {
     },
   },
   settings: {
+    legal: {
+      title: "Mentions légales",
+      terms: "Conditions d’utilisation",
+      privacy: "Politique de confidentialité",
+      disclaimer: "Avertissement",
+      contact: "Nous contacter",
+    },
     uploads: {
       title: "Envois",
       wifiOnly: "Envoyer les vidéos en Wi-Fi uniquement",

@@ -165,10 +165,7 @@ export default function IncidentDetailsScreen() {
             }}
           >
             <EvidenceHero incidentId={incident.id} media={incident.media} />
-            <LibraryImportButton
-              incidentId={incident.id}
-              existing={incident.media.length + (incident.voiceNote ? 1 : 0)}
-            />
+            <LibraryImportButton incidentId={incident.id} />
 
             {/* Its AI report and where to go from it, once sent. */}
             <ReportSection incident={incident} />

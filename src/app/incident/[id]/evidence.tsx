@@ -87,12 +87,7 @@ export default function IncidentEvidenceScreen() {
                 router.push({ pathname: "/record", params: { incidentId: id } })
               }
             />
-            {incident ? (
-              <LibraryImportButton
-                incidentId={id}
-                existing={media.length + (incident.voiceNote ? 1 : 0)}
-              />
-            ) : null}
+            {incident ? <LibraryImportButton incidentId={id} /> : null}
           </View>
         </ScrollView>
       </EvidenceGate>

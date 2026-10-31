@@ -7,9 +7,11 @@ import { videoCreationDate } from "../../../modules/video-compress";
 import { trackCaptureSaved } from "@/lib/events/incidents";
 import { IMPORT_VIDEO_MAX_SECONDS } from "@/lib/incidents/model";
 import {
+  countEvidence,
   EvidenceTooLargeError,
   saveCapture,
   type Capture,
+  type SavedEvidence,
 } from "@/lib/incidents/repository";
 import {
   MAX_EVIDENCE_BYTES,
@@ -49,6 +51,8 @@ export type ImportOutcome = {
   incidentId: string | null;
   added: number;
   skipped: Record<Skip, number>;
+  /** The last file saved, to show it (the camera's last capture). */
+  last: { item: SavedEvidence["item"]; kind: "photo" | "video" } | null;
 };
 
 async function takenAt(
@@ -124,15 +128,16 @@ function byDate(captures: Capture[]) {
 
 /**
  * Adds photos and videos from the library to an incident, or to a new one
- * (`incidentId` null). `existing`: how many files the incident has, so the
- * picker never allows more than an analysis can send. `onProgress` follows
- * the saving, file by file. Null when nothing was picked.
+ * (`incidentId` null). The picker never allows more files than an analysis
+ * can send ("full": no room left). `onProgress` follows the saving, file by
+ * file. Null when nothing was picked.
  */
 export async function importFromLibrary(
   incidentId: string | null,
-  existing: number,
   onProgress: (done: number, total: number) => void,
-): Promise<ImportOutcome | null> {
+): Promise<ImportOutcome | "full" | null> {
+  const existing = incidentId ? await countEvidence(incidentId) : 0;
+  if (existing >= MAX_EVIDENCE_ITEMS) return "full";
   const result = await ImagePicker.launchImageLibraryAsync({
     mediaTypes: ["images", "videos"],
     allowsMultipleSelection: true,
@@ -168,6 +173,7 @@ export async function importFromLibrary(
 
   let id = incidentId;
   let added = 0;
+  let last: ImportOutcome["last"] = null;
   const ordered = byDate(captures);
   onProgress(0, ordered.length);
   for (const [i, capture] of ordered.entries()) {
@@ -175,6 +181,9 @@ export async function importFromLibrary(
       const saved = await saveCapture(id, capture);
       id = saved.incidentId;
       added++;
+      if (capture.kind === "photo" || capture.kind === "video") {
+        last = { item: saved.item, kind: capture.kind };
+      }
       trackCaptureSaved(capture, saved);
     } catch (error) {
       if (error instanceof EvidenceTooLargeError) skipped.large++;
@@ -185,18 +194,20 @@ export async function importFromLibrary(
     }
     onProgress(i + 1, ordered.length);
   }
-  return { incidentId: id, added, skipped };
+  return { incidentId: id, added, skipped, last };
 }
 
 /**
  * Picking and saving, with its progress and the one toast it may need (a
  * success shows on screen: the files appear, or the new incident opens).
- * `onAdded` gets the incident once at least one file is in.
+ * `beforeImport` false: nothing is opened (e.g. the disclaimer wasn't
+ * accepted). `onAdded` gets the outcome once at least one file is in.
  */
 export function useLibraryImport(options: {
-  incidentId: string | null;
-  existing: number;
-  onAdded?: (incidentId: string) => void;
+  /** A function when it changes without a render (the camera's session). */
+  incidentId: string | null | (() => string | null);
+  beforeImport?: () => Promise<boolean>;
+  onAdded?: (outcome: ImportOutcome & { incidentId: string }) => void;
 }) {
   const { t } = useTranslation();
   const [progress, setProgress] = useState<{
@@ -204,21 +215,22 @@ export function useLibraryImport(options: {
     total: number;
   } | null>(null);
   const [picking, setPicking] = useState(false);
-  const room = MAX_EVIDENCE_ITEMS - options.existing;
 
   const start = async () => {
-    if (room <= 0) {
-      showToast(t("import.full", { count: MAX_EVIDENCE_ITEMS }), "info");
-      return;
-    }
     setPicking(true);
     try {
+      if (options.beforeImport && !(await options.beforeImport())) return;
       const outcome = await importFromLibrary(
-        options.incidentId,
-        options.existing,
+        typeof options.incidentId === "function"
+          ? options.incidentId()
+          : options.incidentId,
         (done, total) => setProgress({ done, total }),
       );
       if (!outcome) return;
+      if (outcome === "full") {
+        showToast(t("import.full", { count: MAX_EVIDENCE_ITEMS }), "info");
+        return;
+      }
       const { skipped } = outcome;
       if (outcome.added === 0 && skipped.failed > 0) {
         showToast(t("import.failed"), "error");
@@ -235,7 +247,7 @@ export function useLibraryImport(options: {
         showToast(t("import.unsupported"), "info");
       }
       if (outcome.incidentId && outcome.added > 0) {
-        options.onAdded?.(outcome.incidentId);
+        options.onAdded?.({ ...outcome, incidentId: outcome.incidentId });
       }
     } catch (error) {
       Sentry.captureException(error, { tags: { feature: "import" } });

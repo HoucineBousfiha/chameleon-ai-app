@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Trans, useTranslation } from "react-i18next";
 
 import { AppText } from "@/components/ui/app-text";
+import { useLanguage } from "@/i18n";
 import { legalUrls } from "@/lib/legal";
 
 /**
@@ -13,7 +14,8 @@ import { legalUrls } from "@/lib/legal";
  */
 export function LegalNotice() {
   const { t } = useTranslation();
-  const urls = legalUrls();
+  const { language } = useLanguage();
+  const urls = legalUrls(language);
 
   return (
     <AppText className="text-center text-[13px] leading-[21px] text-muted dark:text-muted-dark">

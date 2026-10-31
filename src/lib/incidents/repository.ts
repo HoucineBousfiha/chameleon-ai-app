@@ -456,6 +456,15 @@ export async function encryptLegacyEvidence(): Promise<number> {
   return done;
 }
 
+/** How many files (photos, videos and voice note) an incident has. */
+export async function countEvidence(incidentId: string): Promise<number> {
+  const row = await db.getFirstAsync<{ n: number }>(
+    "SELECT COUNT(*) AS n FROM evidence_items WHERE incident_id = ?",
+    incidentId,
+  );
+  return row?.n ?? 0;
+}
+
 export async function incidentExists(id: string): Promise<boolean> {
   const row = await db.getFirstAsync<{ n: number }>(
     "SELECT COUNT(*) AS n FROM incidents WHERE id = ?",

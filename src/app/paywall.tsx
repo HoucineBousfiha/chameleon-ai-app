@@ -754,7 +754,8 @@ function Footer({
 }) {
   const { t } = useTranslation();
   const format = useBillingFormat();
-  const legal = legalUrls();
+  const { language } = useLanguage();
+  const legal = legalUrls(language);
   const dot = <AppText className="text-[12px] text-muted dark:text-muted-dark">·</AppText>;
   const link = (label: string, onPress: () => void) => (
     <Pressable accessibilityRole="link" hitSlop={6} onPress={onPress}>

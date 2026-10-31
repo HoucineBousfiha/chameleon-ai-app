@@ -1,7 +1,8 @@
 import { useAuth, useUser } from "@clerk/expo";
 import Constants from "expo-constants";
 import { router, useFocusEffect } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
+import * as WebBrowser from "expo-web-browser";
+import { useCallback, useEffect, useState, type ComponentProps } from "react";
 import { useTranslation } from "react-i18next";
 import { AppState, Platform, ScrollView, Switch, View } from "react-native";
 
@@ -15,6 +16,7 @@ import { CountBadge } from "@/components/ui/count-badge";
 import { ChevronForwardIcon } from "@/components/ui/icons";
 import { Skeleton, SkeletonScreen } from "@/components/ui/skeleton";
 import { useLanguage } from "@/i18n";
+import { websitePage, type WebsitePage } from "@/lib/legal";
 import { exportMyData, shareExport } from "@/lib/account/export-data";
 import { useReadyEmails } from "@/lib/account/preferences";
 import { useGetToken } from "@/lib/auth/use-get-token";
@@ -146,6 +148,11 @@ export default function SettingsScreen() {
               router.push({ pathname: "/report-problem", params: { target: "app" } })
             }
           />
+          <WebsitePageRow
+            page="contact"
+            icon={{ ios: "envelope.fill", android: "mail" }}
+            label={t("settings.legal.contact")}
+          />
         </SettingsSection>
 
         <SettingsSection title={t("billing.title")}>
@@ -155,6 +162,8 @@ export default function SettingsScreen() {
             onPress={() => router.push("/settings/plan")}
           />
         </SettingsSection>
+
+        <LegalSection />
 
         <AccountSection />
 
@@ -199,6 +208,62 @@ const NOTIFICATION_STATUS = {
  * Tapping the latter asks (if it still can) or opens the system settings;
  * the value is read again when the person comes back from them.
  */
+/**
+ * The website's legal pages, opened in the in-app browser in the app's
+ * language. Hidden when the website isn't configured (src/lib/legal.ts).
+ */
+function LegalSection() {
+  const { t } = useTranslation();
+  const { language } = useLanguage();
+  if (!websitePage("terms", language)) return null;
+  return (
+    <SettingsSection title={t("settings.legal.title")}>
+      <WebsitePageRow
+        page="terms"
+        icon={{ ios: "doc.text.fill", android: "description" }}
+        label={t("settings.legal.terms")}
+      />
+      <WebsitePageRow
+        page="privacy"
+        icon={{ ios: "hand.raised.fill", android: "privacy_tip" }}
+        label={t("settings.legal.privacy")}
+      />
+      <WebsitePageRow
+        page="disclaimer"
+        icon={{ ios: "exclamationmark.shield.fill", android: "gpp_maybe" }}
+        label={t("settings.legal.disclaimer")}
+      />
+    </SettingsSection>
+  );
+}
+
+/** One page of the website; nothing when there's no website to open. */
+function WebsitePageRow({
+  page,
+  icon,
+  label,
+}: {
+  page: WebsitePage;
+  icon: ComponentProps<typeof SettingsRow>["icon"];
+  label: string;
+}) {
+  const { t } = useTranslation();
+  const { language } = useLanguage();
+  const url = websitePage(page, language);
+  if (!url) return null;
+  return (
+    <SettingsRow
+      icon={icon}
+      label={label}
+      onPress={() =>
+        void WebBrowser.openBrowserAsync(url).catch(() =>
+          showToast(t("toast.pageFailed"), "error"),
+        )
+      }
+    />
+  );
+}
+
 function NotificationsSection() {
   const { t } = useTranslation();
   const { language, rtl } = useLanguage();

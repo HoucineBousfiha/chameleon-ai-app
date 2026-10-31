@@ -96,7 +96,6 @@ export default function HomeScreen() {
                 <LibraryImportButton
                   variant="home"
                   incidentId={null}
-                  existing={0}
                   onAdded={(id) => {
                     // The person just chose these files: they may open it.
                     grantFreshIncident(id);

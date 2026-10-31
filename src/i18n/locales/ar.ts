@@ -1097,6 +1097,7 @@ export const ar: Translation = {
     failed: "تعذّر فتح المتجر. حاول مرة أخرى.",
   },
   toast: {
+    pageFailed: "تعذّر فتح الصفحة. حاول مرة أخرى.",
     saveFailed: "تعذّر الحفظ. تحقّق من اتصالك وحاول مرة أخرى.",
     notificationsOn: "الإشعارات مفعّلة",
     signedOutRemoved: "تم تسجيل الخروج. حُذفت الحوادث من هذا الجهاز",
@@ -1331,6 +1332,13 @@ export const ar: Translation = {
     },
   },
   settings: {
+    legal: {
+      title: "قانوني",
+      terms: "شروط الاستخدام",
+      privacy: "سياسة الخصوصية",
+      disclaimer: "إخلاء المسؤولية",
+      contact: "اتصل بنا",
+    },
     uploads: {
       title: "الإرسال",
       wifiOnly: "إرسال مقاطع الفيديو عبر Wi-Fi فقط",
