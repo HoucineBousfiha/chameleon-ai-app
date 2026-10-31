@@ -33,9 +33,11 @@ import {
 } from "@/lib/guidance/model";
 import { exportDocumentPdf } from "@/lib/guidance/pdf";
 import { openExternal } from "@/lib/guidance/presentation";
+import { assessSafety } from "@/lib/guidance/safety";
 import { goBack } from "@/lib/navigation";
 import { useIncidentAnalysis } from "@/lib/reports/api";
 import { evidenceName, formatClock, formatDate } from "@/lib/reports/presentation";
+import { maybeAskForReview } from "@/lib/review/ask-for-review";
 import { Sentry } from "@/lib/sentry";
 import { showToast } from "@/lib/toast";
 import { fontFamily } from "@/theme/typography";
@@ -428,6 +430,9 @@ export default function DocumentScreen() {
                 if (await persist(true)) {
                   showToast(checklist ? t("toast.checklistConfirmed") : t("toast.documentReviewed"));
                   router.back();
+                  // A document finished: a good moment to ask for a rating,
+                  // unless the report shows signs of danger.
+                  void maybeAskForReview({ calm: !report || assessSafety(report).level === "none" });
                 }
               }}
             />

@@ -12,11 +12,29 @@ import {
   INCIDENT_TYPE_ICONS,
   INCIDENT_TYPE_LABEL_KEYS,
 } from "@/lib/incidents/presentation";
+import type { IncidentState } from "@/lib/incidents/filter";
 import type { IncidentSummary } from "@/lib/incidents/repository";
 import { usePalette } from "@/theme/use-palette";
 
-/** One incident in a list (design/Home.png). Opens its details. */
-export function IncidentRow({ incident }: { incident: IncidentSummary }) {
+const STATE_LABEL_KEYS = {
+  draft: "incident.statusDraft",
+  waiting: "incident.statusWaiting",
+  ready: "incident.statusReady",
+  failed: "incident.statusFailed",
+  sent: "incident.statusRequested",
+} as const satisfies Record<IncidentState, string>;
+
+/**
+ * One incident in a list (design/Home.png). Opens its details. With
+ * `state` (the Incidents tab), the pill says where it stands.
+ */
+export function IncidentRow({
+  incident,
+  state,
+}: {
+  incident: IncidentSummary;
+  state?: IncidentState;
+}) {
   const { t } = useTranslation();
   const { palette } = usePalette();
   const { locale, rtl } = useLanguage();
@@ -32,15 +50,14 @@ export function IncidentRow({ incident }: { incident: IncidentSummary }) {
   const subtitle = [incident.city, formatDateTime(incident.occurredAt, locale)]
     .filter(Boolean)
     .join(" · ");
+  const status = t(
+    STATE_LABEL_KEYS[state ?? (incident.analysisRequestedAt ? "sent" : "draft")],
+  );
 
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${title}, ${subtitle}, ${
-        incident.analysisRequestedAt
-          ? t("incident.statusRequested")
-          : t("incident.statusDraft")
-      }`}
+      accessibilityLabel={`${title}, ${subtitle}, ${status}`}
       onPress={() => router.push(`/incident/${incident.id}`)}
       className="flex-row items-center gap-3 rounded-[16px] border border-line bg-sheet p-3 active:opacity-80 dark:border-line-dark dark:bg-sheet-dark"
     >
@@ -66,14 +83,24 @@ export function IncidentRow({ incident }: { incident: IncidentSummary }) {
         </AppText>
       </View>
 
-      <View className="rounded-full bg-canvas px-2.5 py-1 dark:bg-canvas-dark">
+      <View
+        className={`rounded-full px-2.5 py-1 ${
+          state === "ready"
+            ? "bg-select dark:bg-select-dark"
+            : "bg-canvas dark:bg-canvas-dark"
+        }`}
+      >
         <AppText
           weight="semibold"
-          className="text-[12px] text-muted dark:text-muted-dark"
+          className={`text-[12px] ${
+            state === "ready"
+              ? "text-electric dark:text-electric-dark"
+              : state === "failed"
+                ? "text-danger dark:text-danger-dark"
+                : "text-muted dark:text-muted-dark"
+          }`}
         >
-          {incident.analysisRequestedAt
-            ? t("incident.statusRequested")
-            : t("incident.statusDraft")}
+          {status}
         </AppText>
       </View>
       <ChevronForwardIcon size={16} color={palette.muted} rtl={rtl} />

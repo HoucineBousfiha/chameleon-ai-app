@@ -45,6 +45,7 @@ import {
 import { actionStatuses } from "@/lib/guidance/progress";
 import { goBack } from "@/lib/navigation";
 import { formatDate } from "@/lib/reports/presentation";
+import { maybeAskForReview } from "@/lib/review/ask-for-review";
 import { showToast } from "@/lib/toast";
 import { usePalette } from "@/theme/use-palette";
 
@@ -155,6 +156,9 @@ export default function ActionScreen() {
       if (next === "completed") {
         showToast(t("toast.markedDone"));
         goBack();
+        // A step done: a good moment to ask for a rating, unless this
+        // incident shows safety warnings.
+        void maybeAskForReview({ calm: plan?.safety.level === "none" });
       }
     };
 

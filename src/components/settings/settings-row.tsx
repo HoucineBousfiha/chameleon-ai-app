@@ -4,6 +4,7 @@ import { Pressable, View } from "react-native";
 
 import { AppText } from "@/components/ui/app-text";
 import { ChevronForwardIcon } from "@/components/ui/icons";
+import { Pulse } from "@/components/ui/skeleton";
 import { useLanguage } from "@/i18n";
 import { usePalette } from "@/theme/use-palette";
 
@@ -18,6 +19,8 @@ type SettingsRowProps = {
   /** Red label and icon, for destructive actions. */
   destructive?: boolean;
   onPress?: () => void;
+  /** The row's action is running: disabled, and its content pulses. */
+  busy?: boolean;
 };
 
 export function SettingsRow({
@@ -27,6 +30,7 @@ export function SettingsRow({
   trailing,
   destructive,
   onPress,
+  busy = false,
 }: SettingsRowProps) {
   const { palette } = usePalette();
   const { rtl } = useLanguage();
@@ -81,10 +85,14 @@ export function SettingsRow({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={value ? `${label}, ${value}` : label}
+      accessibilityState={{ busy, disabled: busy }}
+      disabled={busy}
       onPress={onPress}
       className="min-h-[54px] flex-row items-center px-4 active:bg-select dark:active:bg-select-dark"
     >
-      {content}
+      <Pulse active={busy} className="flex-1 flex-row items-center">
+        {content}
+      </Pulse>
     </Pressable>
   );
 }

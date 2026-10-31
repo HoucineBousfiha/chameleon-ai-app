@@ -45,6 +45,8 @@ export type IncidentSummary = {
   id: string;
   status: IncidentStatus;
   type: IncidentType | null;
+  /** The person's own words, for searching the list on the device. */
+  description: string | null;
   city: string | null;
   occurredAt: string;
   updatedAt: string;
@@ -717,6 +719,7 @@ type SummaryRow = {
   id: string;
   status: IncidentStatus;
   type: string | null;
+  description: string | null;
   city: string | null;
   occurred_at: string;
   updated_at: string;
@@ -730,7 +733,7 @@ export async function listIncidents(
   limit?: number,
 ): Promise<IncidentSummary[]> {
   const rows = await db.getAllAsync<SummaryRow>(
-    `SELECT i.id, i.status, i.type, i.city, i.occurred_at, i.updated_at,
+    `SELECT i.id, i.status, i.type, i.description, i.city, i.occurred_at, i.updated_at,
             i.analysis_requested_at,
             SUM(e.kind = 'video') AS video_count,
             SUM(e.kind = 'photo') AS photo_count,
@@ -746,6 +749,7 @@ export async function listIncidents(
     id: row.id,
     status: row.status,
     type: isIncidentType(row.type) ? row.type : null,
+    description: row.description,
     city: row.city,
     occurredAt: row.occurred_at,
     updatedAt: row.updated_at,

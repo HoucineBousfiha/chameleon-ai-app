@@ -13,6 +13,7 @@ import { SettingsSection } from "@/components/settings/settings-section";
 import { AppText } from "@/components/ui/app-text";
 import { Skeleton, SkeletonScreen } from "@/components/ui/skeleton";
 import { useLanguage } from "@/i18n";
+import { exportMyData, shareExport } from "@/lib/account/export-data";
 import { useReadyEmails } from "@/lib/account/preferences";
 import { useGetToken } from "@/lib/auth/use-get-token";
 import { trackAppearanceChanged } from "@/lib/events/settings";
@@ -24,6 +25,7 @@ import {
   registerForPush,
   type PushPermission,
 } from "@/lib/push/notifications";
+import { openStoreReview, storePage } from "@/lib/review/store-link";
 import { showToast } from "@/lib/toast";
 import { setWifiOnlyVideo, useWifiOnlyVideo } from "@/lib/upload-preferences";
 import { usePalette } from "@/theme/use-palette";
@@ -101,20 +103,41 @@ export default function SettingsScreen() {
 
         <UploadsSection />
 
-        <SettingsSection title={t("settings.privacy")}>
+        <SettingsSection
+          title={t("settings.privacy")}
+          footer={t("dataExport.footer")}
+        >
           <SettingsRow
             icon={{ ios: "lock.shield.fill", android: "shield_lock" }}
             label={t("vault.title")}
             onPress={() => router.push("/settings/protection")}
           />
+          <DownloadDataRow />
         </SettingsSection>
 
         <SettingsSection title={t("settings.help")}>
+          <SettingsRow
+            icon={{ ios: "questionmark.circle.fill", android: "help" }}
+            label={t("help.row")}
+            onPress={() => router.push("/settings/help")}
+          />
           <SettingsRow
             icon={{ ios: "play.circle.fill", android: "play_circle" }}
             label={t("settings.demo")}
             onPress={() => router.push("/demo")}
           />
+          {/* Only once the app is in this platform's store. */}
+          {storePage() ? (
+            <SettingsRow
+              icon={{ ios: "star.fill", android: "star" }}
+              label={t("rateApp.row")}
+              onPress={() =>
+                void openStoreReview().then(
+                  (opened) => opened || showToast(t("rateApp.failed"), "error"),
+                )
+              }
+            />
+          ) : null}
           <SettingsRow
             icon={{ ios: "exclamationmark.bubble", android: "feedback" }}
             label={t("reportProblem.settingsRow")}
@@ -235,6 +258,41 @@ function NotificationsSection() {
         />
       ) : null}
     </SettingsSection>
+  );
+}
+
+/**
+ * "Download my data": a JSON file of everything the app holds about the
+ * person (this device, and the account when signed in), to the share sheet.
+ */
+function DownloadDataRow() {
+  const { t } = useTranslation();
+  const { language } = useLanguage();
+  const getToken = useGetToken();
+  const [busy, setBusy] = useState(false);
+
+  const download = async () => {
+    setBusy(true);
+    const result = await exportMyData(getToken, language);
+    setBusy(false);
+    if (result.kind === "failed") {
+      showToast(t("dataExport.failed"), "error");
+      return;
+    }
+    try {
+      await shareExport(result.file, t("dataExport.title"));
+    } catch {
+      showToast(t("dataExport.needsUpdate"), "error");
+    }
+  };
+
+  return (
+    <SettingsRow
+      icon={{ ios: "square.and.arrow.down", android: "download" }}
+      label={t("dataExport.title")}
+      onPress={() => void download()}
+      busy={busy}
+    />
   );
 }
 

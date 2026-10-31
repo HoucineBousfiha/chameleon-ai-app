@@ -76,6 +76,9 @@ export const en = {
     untitled: "Untitled incident",
     statusDraft: "Draft",
     statusRequested: "Requested",
+    statusWaiting: "Waiting",
+    statusReady: "Report ready",
+    statusFailed: "Couldn’t finish",
     videos: "Videos: {{count}}",
     photos: "Photos: {{count}}",
   },
@@ -985,6 +988,59 @@ export const en = {
     failed: "Couldn’t send your report. Please try again.",
     settingsRow: "Report a problem",
   },
+  dataExport: {
+    title: "Download my data",
+    footer: "“Download my data” makes one file with everything the app holds about you: your incidents, reports, next steps and documents. Photos, videos and voice notes aren’t in it; save them from each incident with “Save a copy”.",
+    failed: "Couldn’t prepare your data. Check your connection and try again.",
+    needsUpdate: "Update the app to download your data.",
+  },
+  help: {
+    title: "Help & FAQ",
+    row: "Help & FAQ",
+    intro: "Answers to common questions. Still stuck? Use “Report a problem” in Settings.",
+    items: {
+      q1: {
+        q: "Who can see my evidence?",
+        a: "Only you. Photos, videos and voice notes are encrypted on your device before they’re saved, and they stay encrypted on our servers. The keys stay on your devices: we can’t open your files. When you ask for an analysis, the keys for that incident are shared for that one analysis only, then deleted.",
+      },
+      q2: {
+        q: "What if I lose my device?",
+        a: "Set a recovery passphrase in Settings → Evidence protection. On a new device, sign in and enter it to open your incidents again. Without it, nobody can open your encrypted evidence, not even us.",
+      },
+      q3: {
+        q: "What does the AI do, and not do?",
+        a: "It describes what your evidence shows: what happened, key moments, what’s confirmed and what’s uncertain. It doesn’t decide who is at fault, it isn’t legal advice, and it can make mistakes. If something looks wrong or offensive, use “Report a problem” under the report.",
+      },
+      q4: {
+        q: "Why does a source say “Requires confirmation”?",
+        a: "Next steps only show official information we could check on the official page it comes from. “Official information verified” means we found the exact passage there. “Requires confirmation” means we couldn’t fully check it (for example a scanned document or deadlines that disagree): confirm it with the office concerned. “General information” comes from a non-official source.",
+      },
+      q5: {
+        q: "Does recording work without internet?",
+        a: "Yes. Recording, your incidents and the emergency numbers all work offline. If you ask for an analysis offline, it waits on your device and is sent as soon as you’re back online. You can also keep videos for Wi-Fi only in Settings.",
+      },
+      q6: {
+        q: "Who sees my report?",
+        a: "Only you. It’s shared only if you choose to: exported as a PDF or sent by email from the report’s Share button.",
+      },
+      q7: {
+        q: "How do I reach emergency services quickly?",
+        a: "The emergency numbers are always at the top of Home and on the camera. You can also call from the home screen widgets and the app icon’s shortcuts. Change the numbers or add your own contacts in Settings → Emergency numbers.",
+      },
+      q8: {
+        q: "What do notifications say?",
+        a: "Only that something is ready, for example “Your AI report is ready”. They never show what happened, where, or who was involved.",
+      },
+      q9: {
+        q: "How do I delete my data?",
+        a: "Delete one incident from its page, or your whole account in Settings → Account. You can first get a copy of everything with “Download my data” in Settings.",
+      },
+    },
+  },
+  rateApp: {
+    row: "Rate Chameleon AI",
+    failed: "Couldn’t open the store. Please try again.",
+  },
   toast: {
     saveFailed: "Couldn’t save. Check your connection and try again.",
     notificationsOn: "Notifications are on",
@@ -1011,6 +1067,32 @@ export const en = {
     settings: "Settings",
   },
   incidents: {
+    search: "Search incidents",
+    filters: "Filters",
+    state: {
+      all: "All",
+      draft: "Drafts",
+      waiting: "Waiting",
+      ready: "Report ready",
+      failed: "Couldn’t finish",
+    },
+    type: "Type",
+    anyType: "Any type",
+    period: {
+      title: "When",
+      any: "Any time",
+      week: "Last 7 days",
+      month: "Last 30 days",
+    },
+    order: {
+      title: "Order",
+      newest: "Newest first",
+      oldest: "Oldest first",
+    },
+    noMatchTitle: "No incidents match",
+    noMatchBody: "Try other words or fewer filters.",
+    clear: "Clear filters",
+    count: "{{count}} incidents",
     title: "Incidents",
     emptyTitle: "No incidents yet",
     emptyBody: "Incidents you record will appear here, even offline.",

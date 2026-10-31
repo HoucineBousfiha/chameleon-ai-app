@@ -30,10 +30,20 @@ const easProjectId = process.env.EAS_PROJECT_ID;
 // tunnel to the dev server on this Mac, e.g. the ngrok URL.
 const apiOrigin = process.env.API_ORIGIN?.trim();
 
+// The app's store pages, for Settings → Help → "Rate Chameleon AI" (hidden
+// until set). iOS: the App Store ID Apple gives the app (digits). Android:
+// PLAY_STORE_LISTED=1 once the Play Store listing is live.
+const appStoreId = process.env.APP_STORE_ID?.trim();
+const playStoreListed = process.env.PLAY_STORE_LISTED === "1";
+
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...(config as ExpoConfig),
   ios: {
     ...config.ios,
+    ...(appStoreId &&
+      /^\d+$/.test(appStoreId) && {
+        appStoreUrl: `https://apps.apple.com/app/id${appStoreId}`,
+      }),
     entitlements: {
       ...config.ios?.entitlements,
       ...(dataProtection && {
@@ -44,6 +54,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   },
   android: {
     ...config.android,
+    ...(playStoreListed && {
+      playStoreUrl: `https://play.google.com/store/apps/details?id=${config.android?.package}`,
+    }),
     ...(existsSync(googleServices) && { googleServicesFile: googleServices }),
   },
   plugins: [
