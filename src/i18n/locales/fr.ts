@@ -142,11 +142,6 @@ export const fr: Translation = {
       or: "ou",
     },
     title: "Ajouter des détails",
-    dev: {
-      uploadVideo: "Importer une vidéo (dev)",
-      added: "Vidéo ajoutée",
-      unsupported: "Choisissez une vidéo MP4 ou MOV.",
-    },
     notFound: "Cet incident n’existe plus.",
     media: {
       play: "Lire la vidéo",
@@ -216,6 +211,20 @@ export const fr: Translation = {
     empty: "Aucune photo ni vidéo pour l’instant.",
     removeTitle: "Supprimer cet élément ?",
     removeBody: "Il sera supprimé de cet appareil. Action irréversible.",
+    fromLibrary: "Depuis la galerie",
+    undated: "Date inconnue",
+  },
+  import: {
+    button: "Ajouter depuis la galerie",
+    hint: "Ajoute des photos et vidéos déjà sur cet appareil",
+    progress: "{{done}} sur {{total}}",
+    full: "Cet incident a déjà {{count}} fichiers, le maximum qu’il peut envoyer.",
+    failed: "Impossible d’ajouter ces fichiers. Réessayez.",
+    someFailed: "Certains fichiers n’ont pas pu être ajoutés. Réessayez.",
+    tooLong: "Les vidéos de plus de {{minutes}} minutes ne peuvent pas être ajoutées.",
+    tooLarge: "Certains fichiers sont trop volumineux pour être ajoutés.",
+    unsupported: "Certains fichiers ne sont pas des photos ou vidéos prises en charge.",
+    pickerFailed: "Impossible d’ouvrir votre galerie. Réessayez.",
   },
   viewer: {
     close: "Fermer",
@@ -398,6 +407,11 @@ export const fr: Translation = {
         photo: "Photo {{index}} prise",
         voice: "Note vocale enregistrée",
       },
+      imported: {
+        video: "Vidéo {{index}} enregistrée (galerie)",
+        photo: "Photo {{index}} prise (galerie)",
+        voice: "Note vocale enregistrée",
+      },
       note: "Les heures viennent de l’horloge de votre appareil. Les moments dans les enregistrements sont approximatifs.",
     },
     findings: {
@@ -441,6 +455,7 @@ export const fr: Translation = {
     evidence: {
       title: "Preuves disponibles",
       analyzed: "Analysée",
+      undated: "Date inconnue",
       noSound: "Sans son",
       issue: {
         unsupported: "Format non pris en charge",
@@ -914,6 +929,7 @@ export const fr: Translation = {
     footer: "Les entrées ne contiennent que des empreintes et des tailles, jamais les preuves elles-mêmes.",
     actions: {
       captured: "Enregistré",
+      imported: "Ajouté depuis la galerie",
       compressed: "Réduit en 720p",
       encrypted: "Chiffré sur cet appareil",
       opened: "Ouvert sur cet appareil",

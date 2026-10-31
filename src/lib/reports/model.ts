@@ -13,7 +13,10 @@ import { isAppLanguage, type AppLanguage } from "@/i18n/languages";
 import {
   EVIDENCE_KINDS,
   INCIDENT_TYPES,
+  isDated,
+  isEvidenceOrigin,
   type EvidenceKind,
+  type EvidenceOrigin,
   type IncidentType,
 } from "@/lib/incidents/model";
 import { REGION_SOURCES, type RegionSource } from "@/lib/region/resolve";
@@ -158,11 +161,31 @@ export type EvidenceEntry = {
   /** 1-based position among evidence of its kind ("Video 2"). */
   index: number;
   capturedAt: string;
+  /** Absent in reports written before library imports: camera. */
+  origin?: EvidenceOrigin;
   durationMs: number | null;
   hasAudio: boolean | null;
   analyzed: boolean;
   issue: EvidenceIssue | null;
 };
+
+/**
+ * The clock time of a moment: a photo's time, or a recording's time plus
+ * the offset (approximate). Null when it can't be known, including for a
+ * library file that carried no date (its time is only when it was added).
+ */
+export function momentClock(
+  o: Pick<Observation, "startSec">,
+  e: Pick<EvidenceEntry, "kind" | "capturedAt" | "origin"> | undefined,
+): { iso: string; approximate: boolean } | null {
+  if (!e || !isDated(e.origin)) return null;
+  if (e.kind === "photo") return { iso: e.capturedAt, approximate: false };
+  if (o.startSec == null) return null;
+  return {
+    iso: new Date(Date.parse(e.capturedAt) + o.startSec * 1000).toISOString(),
+    approximate: true,
+  };
+}
 
 /** A capture time (device clock) or a finding, in reading order. */
 export type TimelineEntry =
@@ -321,6 +344,7 @@ function isEvidenceEntry(v: unknown): v is EvidenceEntry {
     oneOf(EVIDENCE_KINDS)(v.kind) &&
     typeof v.index === "number" &&
     isString(v.capturedAt) &&
+    (v.origin === undefined || isEvidenceOrigin(v.origin)) &&
     isNumberOrNull(v.durationMs) &&
     (v.hasAudio === null || typeof v.hasAudio === "boolean") &&
     typeof v.analyzed === "boolean" &&

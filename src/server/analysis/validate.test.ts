@@ -20,6 +20,7 @@ const video: AnalysisEvidence = {
   durationMs: 30_000,
   hasAudio: true,
   capturedAt: "2026-10-29T11:00:00.000Z",
+  origin: "camera",
 };
 const photo: AnalysisEvidence = {
   ...video,

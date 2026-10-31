@@ -189,6 +189,59 @@ describe("analysis pipeline", () => {
     );
   });
 
+  it("dates a library video by its file and tells the model where it came from", async () => {
+    const video = evidenceItem("video", {
+      origin: "library",
+      capturedAt: "2026-10-20T08:00:00.000Z",
+    });
+    const { deps, request, event } = await setup([video]);
+    const ai = fakeAi(deps.store, () =>
+      modelAnswer({ observations: [finding()] }),
+    );
+    await runAnalysisPipeline(event, direct, ai);
+    const prompt = JSON.stringify(ai.lastRequest);
+    assert.match(prompt, /added from the device's photo library, taken 2026-10-20T08:00:00\.000Z/);
+    assert.doesNotMatch(prompt, /\(device clock\)/);
+    const report = deps.store.reports.get(`${request.incidentId}:1`)!.content;
+    assert.equal(report.evidence[0].origin, "library");
+    assert.deepEqual(report.timeline, [
+      { kind: "capture", evidenceId: video.id, at: video.capturedAt },
+      {
+        kind: "observation",
+        observationId: "O1",
+        at: "2026-10-20T08:00:04.200Z",
+      },
+    ]);
+  });
+
+  it("never puts an undated library file on the clock", async () => {
+    const photo = evidenceItem("photo", { origin: "library_undated" });
+    const { deps, request, event } = await setup([photo]);
+    const ai = fakeAi(deps.store, () =>
+      modelAnswer({ observations: [finding({ startSec: null, endSec: null })] }),
+    );
+    await runAnalysisPipeline(event, direct, ai);
+    const prompt = JSON.stringify(ai.lastRequest);
+    assert.match(prompt, /date taken unknown/);
+    assert.match(prompt, /Started: unknown/);
+    const report = deps.store.reports.get(`${request.incidentId}:1`)!.content;
+    // No capture entry, and the finding has no clock time.
+    assert.deepEqual(report.timeline, [
+      { kind: "observation", observationId: "O1", at: null },
+    ]);
+  });
+
+  it("treats evidence from apps before library imports as recorded in the app", async () => {
+    const { origin: _omitted, ...legacy } = evidenceItem("video");
+    const { deps, request } = await setup([
+      legacy as ReturnType<typeof evidenceItem>,
+    ]);
+    const stored = [...deps.store.evidence.values()].find(
+      (e) => e.id === request.evidence[0].id,
+    );
+    assert.equal(stored?.origin, "camera");
+  });
+
   it("produces a report without invented findings when evidence is insufficient", async () => {
     const { deps, request, event } = await setup();
     const ai = fakeAi(deps.store, () =>

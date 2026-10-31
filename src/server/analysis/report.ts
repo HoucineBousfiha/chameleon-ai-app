@@ -1,7 +1,12 @@
 import type { AppLanguage } from "@/i18n/languages";
-import type { EvidenceKind, IncidentType } from "@/lib/incidents/model";
+import {
+  isDated,
+  type EvidenceKind,
+  type IncidentType,
+} from "@/lib/incidents/model";
 import {
   REPORT_SCHEMA_VERSION,
+  momentClock,
   type EvidenceEntry,
   type EvidenceIssue,
   type FollowUpAnswer,
@@ -60,6 +65,7 @@ function evidenceEntries(
       kind: e.kind,
       index: ++counters[e.kind],
       capturedAt: e.capturedAt,
+      origin: e.origin,
       durationMs: e.durationMs,
       hasAudio: e.hasAudio,
       analyzed: !issues[e.id],
@@ -75,7 +81,10 @@ function buildTimeline(
   type Keyed = { entry: TimelineEntry; key: number; order: number };
   const keyed: Keyed[] = [];
 
+  // A library file without a date has no place in time: no capture entry,
+  // and its findings get no clock time (they still follow its order).
   evidence.forEach((e, i) => {
+    if (!isDated(e.origin)) return;
     keyed.push({
       entry: { kind: "capture", evidenceId: e.id, at: e.capturedAt },
       key: Date.parse(e.capturedAt),
@@ -87,13 +96,7 @@ function buildTimeline(
     const source = o.evidenceId ? byId.get(o.evidenceId) : undefined;
     // Clock time = capture time + offset. Both come from the phone or the
     // checked offsets; the app shows offsets as approximate.
-    let at: string | null = null;
-    if (source) {
-      const base = Date.parse(source.capturedAt);
-      if (source.kind === "photo") at = source.capturedAt;
-      else if (o.startSec != null)
-        at = new Date(base + o.startSec * 1000).toISOString();
-    }
+    const at = source ? (momentClock(o, source)?.iso ?? null) : null;
     keyed.push({
       entry: { kind: "observation", observationId: o.id, at },
       // Undated findings follow their evidence's capture; findings without

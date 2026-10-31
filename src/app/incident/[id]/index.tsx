@@ -13,8 +13,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AnalyzeButton } from "@/components/incident/analyze-button";
 import { DescriptionField } from "@/components/incident/description-field";
 import { IncidentDetailsSkeleton } from "@/components/incident/details-skeleton";
-import { DevVideoUpload } from "@/components/incident/dev-video-upload";
 import { EvidenceHero } from "@/components/incident/evidence-hero";
+import { LibraryImportButton } from "@/components/incident/library-import-button";
 import { LocationRow } from "@/components/incident/location-row";
 import { ReportSection } from "@/components/incident/report-section";
 import { TypeChips } from "@/components/incident/type-chips";
@@ -165,7 +165,10 @@ export default function IncidentDetailsScreen() {
             }}
           >
             <EvidenceHero incidentId={incident.id} media={incident.media} />
-            {__DEV__ ? <DevVideoUpload incidentId={incident.id} /> : null}
+            <LibraryImportButton
+              incidentId={incident.id}
+              existing={incident.media.length + (incident.voiceNote ? 1 : 0)}
+            />
 
             {/* Its AI report and where to go from it, once sent. */}
             <ReportSection incident={incident} />

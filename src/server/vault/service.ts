@@ -107,6 +107,7 @@ export async function listRestorable(
         hasAudio: e.hasAudio,
         sha256: e.sha256Client,
         capturedAt: e.capturedAt,
+        origin: e.origin,
         keyId: e.keyId!,
         wrappedKey: e.wrappedKey!,
         cipherSha256: e.cipherSha256!,

@@ -14,7 +14,11 @@ import { useLanguage } from "@/i18n";
 import type { Evidence } from "@/lib/incidents/repository";
 import { useVideoThumbnail } from "@/lib/media/use-video-thumbnail";
 import { useEvidenceFile } from "@/lib/vault/vault";
-import type { EvidenceEntry, Observation } from "@/lib/reports/model";
+import {
+  momentClock,
+  type EvidenceEntry,
+  type Observation,
+} from "@/lib/reports/model";
 import {
   evidenceName,
   formatClock,
@@ -28,17 +32,6 @@ import { usePalette } from "@/theme/use-palette";
 
 const THUMB_W = 104;
 const THUMB_H = 72;
-
-/** Device clock time of a moment: capture time + offset into the recording. */
-function momentTime(o: Observation, e: EvidenceEntry | undefined) {
-  if (!e) return null;
-  if (e.kind === "photo") return { iso: e.capturedAt, approximate: false };
-  if (o.startSec == null) return null;
-  return {
-    iso: new Date(Date.parse(e.capturedAt) + o.startSec * 1000).toISOString(),
-    approximate: true,
-  };
-}
 
 function Thumb({
   media,
@@ -125,11 +118,11 @@ export function KeyMoments({
 
   // In the order they happened.
   const ordered = [...moments].sort((a, b) => {
-    const ta = momentTime(
+    const ta = momentClock(
       a,
       a.evidenceId ? evidence.get(a.evidenceId) : undefined,
     );
-    const tb = momentTime(
+    const tb = momentClock(
       b,
       b.evidenceId ? evidence.get(b.evidenceId) : undefined,
     );
@@ -144,7 +137,7 @@ export function KeyMoments({
       {ordered.map((o, i) => {
         const e = o.evidenceId ? evidence.get(o.evidenceId) : undefined;
         const local = o.evidenceId ? media.get(o.evidenceId) : undefined;
-        const time = momentTime(o, e);
+        const time = momentClock(o, e);
         const last = i === ordered.length - 1;
         const name = e ? evidenceName(t, e) : null;
         const viewLabel =

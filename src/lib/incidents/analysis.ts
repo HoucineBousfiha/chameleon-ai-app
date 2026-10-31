@@ -141,6 +141,7 @@ function manifest(
         hasAudio: e.hasAudio,
         sha256: e.sha256,
         capturedAt: e.capturedAt,
+        origin: e.origin,
         encryption: e.encryption,
         cipherSha256: e.cipherSha256,
         cipherSize: e.cipherSize,

@@ -546,9 +546,10 @@ export function ReportBody({
                           className="flex-1 text-[14px] text-ink dark:text-ink-dark"
                           style={{ textAlign: "left" }}
                         >
-                          {t(`report.timeline.captured.${e.kind}`, {
-                            index: e.index,
-                          })}
+                          {t(
+                            `report.timeline.${e.origin === "library" ? "imported" : "captured"}.${e.kind}`,
+                            { index: e.index },
+                          )}
                         </AppText>
                       </View>
                     </Row>

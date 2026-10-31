@@ -2,15 +2,17 @@ import type { TFunction } from "i18next";
 
 import { LANGUAGES, type AppLanguage } from "@/i18n/languages";
 import { markSvg, wordmarkSvg } from "@/lib/brand/logo-svg";
+import { isDated } from "@/lib/incidents/model";
 import {
   INCIDENT_TYPE_LABEL_KEYS,
   formatDuration,
 } from "@/lib/incidents/presentation";
 import { countryName, flagOf } from "@/lib/region/country-names";
-import type {
-  EvidenceEntry,
-  Observation,
-  ReportContent,
+import {
+  momentClock,
+  type EvidenceEntry,
+  type Observation,
+  type ReportContent,
 } from "@/lib/reports/model";
 import {
   evidenceName,
@@ -157,15 +159,10 @@ export function renderReportHtml(input: PdfInput): string {
 
   const momentTime = (o: Observation) => {
     const e = o.evidenceId ? evidence.get(o.evidenceId) : undefined;
-    if (!e) return null;
-    if (e.kind === "photo") return formatClock(e.capturedAt, locale);
-    if (o.startSec == null) return null;
-    return t("report.approximately", {
-      time: formatClock(
-        new Date(Date.parse(e.capturedAt) + o.startSec * 1000).toISOString(),
-        locale,
-      ),
-    });
+    const at = momentClock(o, e);
+    if (!at) return null;
+    if (!at.approximate) return formatClock(at.iso, locale);
+    return t("report.approximately", { time: formatClock(at.iso, locale) });
   };
 
   const basisPill = (o: Observation) =>
@@ -386,7 +383,8 @@ export function renderReportHtml(input: PdfInput): string {
             if (entry.kind === "capture") {
               const e = evidence.get(entry.evidenceId);
               if (!e) return "";
-              return `<tr class="avoid"><td style="width:90px"><strong>${esc(formatClock(entry.at, locale))}</strong></td><td>${esc(t(`report.timeline.captured.${e.kind}`, { index: e.index }))}</td></tr>`;
+              const what = e.origin === "library" ? "imported" : "captured";
+              return `<tr class="avoid"><td style="width:90px"><strong>${esc(formatClock(entry.at, locale))}</strong></td><td>${esc(t(`report.timeline.${what}.${e.kind}`, { index: e.index }))}</td></tr>`;
             }
             const o = observations.get(entry.observationId);
             if (!o) return "";
@@ -424,7 +422,7 @@ export function renderReportHtml(input: PdfInput): string {
             const f = files.get(e.evidenceId);
             return `<tr class="avoid">
               <td><strong>${esc(name(e))}</strong></td>
-              <td>${esc(formatDate(e.capturedAt, locale))}</td>
+              <td>${esc(isDated(e.origin) ? formatDate(e.capturedAt, locale) : t("report.evidence.undated"))}</td>
               <td>${e.durationMs != null ? esc(formatDuration(e.durationMs)) : "—"}</td>
               <td>${f ? esc(size(f.sizeBytes)) : "—"}</td>
               <td>${e.issue ? `<span class="pill warn">${esc(t(`report.evidence.issue.${e.issue}`))}</span>` : `<span class="pill blue">${esc(t("report.evidence.analyzed"))}</span>`}</td>

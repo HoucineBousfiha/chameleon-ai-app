@@ -159,6 +159,7 @@ export async function runAnalysisPipeline(
       durationMs: e.durationMs,
       hasAudio: e.hasAudio,
       capturedAt: e.capturedAt,
+      origin: e.origin,
     }));
 
   const release = () =>

@@ -31,6 +31,7 @@ import { usePalette } from "@/theme/use-palette";
 
 const ICONS: Record<CustodyAction, SymbolViewProps["name"]> = {
   captured: { ios: "record.circle", android: "fiber_manual_record" },
+  imported: { ios: "photo.on.rectangle", android: "photo_library" },
   compressed: { ios: "arrow.down.right.and.arrow.up.left", android: "compress" },
   encrypted: { ios: "lock.fill", android: "lock" },
   opened: { ios: "eye", android: "visibility" },

@@ -1,6 +1,6 @@
 import { LANGUAGES, type AppLanguage } from "@/i18n/languages";
 import type { IncidentType } from "@/lib/incidents/model";
-import type { ReportContent } from "@/lib/reports/model";
+import { momentClock, type ReportContent } from "@/lib/reports/model";
 
 // The email that carries a report (Resend). Built on the server from the
 // stored report, never from text sent by the app, so the feature can't be
@@ -236,12 +236,12 @@ export function reportEmail({
     .slice(0, 3)
     .map((o) => {
       const e = o.evidenceId ? byId.get(o.evidenceId) : undefined;
-      const at =
-        e && o.startSec != null
-          ? `≈ ${time(new Date(Date.parse(e.capturedAt) + o.startSec * 1000).toISOString())}`
-          : e
-            ? time(e.capturedAt)
-            : "";
+      const clock = momentClock(o, e);
+      const at = clock
+        ? clock.approximate
+          ? `≈ ${time(clock.iso)}`
+          : time(clock.iso)
+        : "";
       return { at, text: o.description };
     });
 

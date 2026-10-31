@@ -1,5 +1,9 @@
 import type { AppLanguage } from "@/i18n/languages";
-import type { EvidenceKind, IncidentType } from "@/lib/incidents/model";
+import type {
+  EvidenceKind,
+  EvidenceOrigin,
+  IncidentType,
+} from "@/lib/incidents/model";
 import type {
   AnalysisFailure,
   FollowUpAnswer,
@@ -49,6 +53,7 @@ export type StoredEvidence = {
   hasAudio: boolean | null;
   sha256Client: string;
   capturedAt: string;
+  origin: EvidenceOrigin;
   /** Null only for files uploaded before encryption existed. */
   encryption: "chev1" | null;
   keyId: string | null;

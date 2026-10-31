@@ -137,11 +137,6 @@ export const ary: Translation = {
       or: "ولا",
     },
     title: "زيد التفاصيل",
-    dev: {
-      uploadVideo: "رفع فيديو (للمطوّرين)",
-      added: "الفيديو تزاد",
-      unsupported: "ختار فيديو MP4 ولا MOV.",
-    },
     notFound: "هاد الحادثة ما بقاتش.",
     media: {
       play: "شغّل الفيديو",
@@ -211,6 +206,20 @@ export const ary: Translation = {
     empty: "ما كاين حتى تصويرة ولا فيديو دابا.",
     removeTitle: "تمسح هاد الحاجة؟",
     removeBody: "غادي تتمسح من هاد الجهاز. ما يمكنش ترجعها.",
+    fromLibrary: "من الگاليري",
+    undated: "التاريخ ما معروفش",
+  },
+  import: {
+    button: "زيد من الگاليري",
+    hint: "كيزيد تصاور وفيديوات اللي ديجا فهاد الجهاز",
+    progress: "{{done}} من {{total}}",
+    full: "هاد الحادثة فيها ديجا {{count}} فيشي، وهادا هو الماكسيموم اللي يمكن يتصيفط.",
+    failed: "ما قدرناش نزيدو هاد الفيشيات. عاود جرّب.",
+    someFailed: "شي فيشيات ما تزادوش. عاود جرّب.",
+    tooLong: "الفيديوات اللي فايتين {{minutes}} دقايق ما يمكنش يتزادو.",
+    tooLarge: "شي فيشيات كبار بزاف باش يتزادو.",
+    unsupported: "شي فيشيات ماشي تصاور ولا فيديوات مقبولين.",
+    pickerFailed: "ما قدرناش نحلّو الگاليري. عاود جرّب.",
   },
   viewer: {
     close: "سدّ",
@@ -387,6 +396,11 @@ export const ary: Translation = {
         photo: "تصوّرات التصويرة {{index}}",
         voice: "تسجّل الميساج الصوتي",
       },
+      imported: {
+        video: "تسجّل الفيديو {{index}} (من الگاليري)",
+        photo: "تصوّرات التصويرة {{index}} (من الگاليري)",
+        voice: "تسجّل الميساج الصوتي",
+      },
       note: "الأوقات جاية من الساعة ديال الجهاز ديالك. الأوقات وسط التسجيلات تقريبية.",
     },
     findings: {
@@ -430,6 +444,7 @@ export const ary: Translation = {
     evidence: {
       title: "الأدلة اللي كاينين",
       analyzed: "تحلّل",
+      undated: "التاريخ ما معروفش",
       noSound: "بلا صوت",
       issue: {
         unsupported: "الصيغة ما مدعوماش",
@@ -898,6 +913,7 @@ export const ary: Translation = {
     footer: "السطور فيهم غير البصمات والأحجام، عمرهم ما كيكون فيهم الأدلة براسها.",
     actions: {
       captured: "تسجّل",
+      imported: "تزاد من الگاليري",
       compressed: "تنقص لـ 720p",
       encrypted: "تشفّر فهاد الجهاز",
       opened: "تحلّ فهاد الجهاز",

@@ -1,7 +1,15 @@
 import type { AppLanguage } from "@/i18n/languages";
-import type { EvidenceKind, IncidentType } from "@/lib/incidents/model";
+import type {
+  EvidenceKind,
+  EvidenceOrigin,
+  IncidentType,
+} from "@/lib/incidents/model";
 import { isAppLanguage } from "@/i18n/languages";
-import { EVIDENCE_KINDS, INCIDENT_TYPES } from "@/lib/incidents/model";
+import {
+  EVIDENCE_KINDS,
+  INCIDENT_TYPES,
+  isEvidenceOrigin,
+} from "@/lib/incidents/model";
 
 // What a new device receives to restore a person's incidents: metadata
 // and, per file, what's needed to download and open the encrypted copy.
@@ -19,6 +27,7 @@ export type RestorableEvidence = {
   hasAudio: boolean | null;
   sha256: string;
   capturedAt: string;
+  origin: EvidenceOrigin;
   keyId: string;
   wrappedKey: string;
   cipherSha256: string;
@@ -77,5 +86,13 @@ export function parseRestorable(v: unknown): RestorableIncident[] | null {
       Array.isArray(i.evidence) &&
       i.evidence.every(isEvidence),
   );
-  return ok ? (v.incidents as RestorableIncident[]) : null;
+  if (!ok) return null;
+  // Servers before library imports don't send an origin: recorded in the app.
+  return (v.incidents as RestorableIncident[]).map((i) => ({
+    ...i,
+    evidence: i.evidence.map((e) => ({
+      ...e,
+      origin: isEvidenceOrigin(e.origin) ? e.origin : "camera",
+    })),
+  }));
 }

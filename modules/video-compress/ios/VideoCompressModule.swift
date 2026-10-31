@@ -25,6 +25,21 @@ public class VideoCompressModule: Module {
         }
       }
     }
+
+    // When a video from the photo library was recorded: the creation date
+    // stored in the file (ISO 8601, UTC), or null when it has none.
+    AsyncFunction("creationDate") { (input: URL, promise: Promise) in
+      let asset = AVURLAsset(url: input)
+      Task {
+        var iso: String? = nil
+        if let item = try? await asset.load(.creationDate),
+          let date = try? await item.load(.dateValue)
+        {
+          iso = ISO8601DateFormatter().string(from: date)
+        }
+        promise.resolve(iso)
+      }
+    }
   }
 
   /// The size the video is shown at (its track's size after rotation).

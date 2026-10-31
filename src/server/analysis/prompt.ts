@@ -1,5 +1,9 @@
 import { LANGUAGES, type AppLanguage } from "@/i18n/languages";
-import { INCIDENT_TYPES, type IncidentType } from "@/lib/incidents/model";
+import {
+  INCIDENT_TYPES,
+  isDated,
+  type IncidentType,
+} from "@/lib/incidents/model";
 import {
   CONFIDENCES,
   EVIDENCE_QUALITIES,
@@ -57,6 +61,7 @@ export function systemInstruction(
 
 EVIDENCE
 - Each file is introduced by its label (E1, E2…) with its kind, length and capture time. Refer to evidence only by these labels (evidenceRef).
+- A file "added from the device's photo library" was recorded earlier, outside this app, and chosen by the person. Analyse it like any other evidence, but don't assume it was recorded at the incident's place or time unless it shows that; when its date is unknown, say so in limitations if timing matters.
 - startSec/endSec are seconds from the start of that recording. Give them only when you can locate the moment, otherwise null. Never give a time past the end of a recording. Photos have no times.
 
 WHAT TO REPORT
@@ -265,7 +270,18 @@ function describe(e: AnalysisEvidence) {
     parts.push(`${(e.durationMs / 1000).toFixed(1)} s long`);
   if (e.kind === "video" && e.hasAudio === false)
     parts.push("recorded without sound");
-  parts.push(`captured ${e.capturedAt} (device clock)`);
+  if (e.origin === "camera") {
+    parts.push(`captured ${e.capturedAt} (device clock)`);
+  } else if (e.origin === "library") {
+    // The person chose an existing file: its date is the file's own.
+    parts.push(
+      `added from the device's photo library, taken ${e.capturedAt} (date stored in the file)`,
+    );
+  } else {
+    parts.push(
+      "added from the device's photo library, date taken unknown (do not infer when it was recorded from when it was added)",
+    );
+  }
   return parts.join(", ");
 }
 
@@ -273,7 +289,13 @@ export function buildContents(input: PromptInput): Part[] {
   const lines: string[] = [
     `Incident categories: ${INCIDENT_TYPES.join(", ")}.`,
     `Category chosen by the person (a hint): ${input.typeHint ?? "none"}.`,
-    `Started (device clock): ${input.occurredAt}.`,
+    // Only undated library files (a voice note is recorded afterwards):
+    // the incident's start is just when they were added.
+    input.evidence.some((e) => e.kind !== "voice" && isDated(e.origin))
+      ? `Started (earliest dated evidence): ${input.occurredAt}.`
+      : input.evidence.some((e) => e.origin === "library_undated")
+        ? "Started: unknown (the photos and videos came from the photo library without a date)."
+        : `Started (device clock): ${input.occurredAt}.`,
     `City given by the phone: ${input.city ?? "not given"}.`,
     "",
     "The person's description:",

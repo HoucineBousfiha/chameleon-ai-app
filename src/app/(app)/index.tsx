@@ -1,6 +1,7 @@
 // Home (design/Home.png): one fixed screen, nothing to scroll.
 // - Top: the brand header (where the every-launch splash lands).
-// - Middle: the Record eye, then either the last incidents (up to three, to
+// - Middle: the Record eye, "Add from gallery" under it (photos and videos
+//   already on the device, as a new incident), then either the last incidents (up to three, to
 //   pick one up again) or, before the first one, a line that says where
 //   recordings go. The more incidents, the more the eye shrinks and moves
 //   up; on a small phone fewer rows are shown so the eye stays a real
@@ -17,6 +18,10 @@ import { ProfileButton } from "@/components/account/profile-button";
 import { BrandLockup } from "@/components/brand/brand-lockup";
 import { EmergencyStrip } from "@/components/emergency/emergency-strip";
 import { RecordButton } from "@/components/home/record-button";
+import {
+  HOME_IMPORT_HEIGHT,
+  LibraryImportButton,
+} from "@/components/incident/library-import-button";
 import { IncidentRow } from "@/components/incidents/incident-row";
 import { incidentState } from "@/lib/incidents/filter";
 import { useIncidentStatuses, useWaitingIds } from "@/lib/incidents/statuses";
@@ -24,6 +29,7 @@ import { OrganicBackground } from "@/components/splash/organic-background";
 import { Reveal } from "@/components/splash/reveal";
 import { AppText } from "@/components/ui/app-text";
 import { useIncidents, type IncidentSummary } from "@/lib/incidents/repository";
+import { grantFreshIncident } from "@/lib/security/evidence-lock";
 import { usePalette } from "@/theme/use-palette";
 
 const MAX_RECENT = 3;
@@ -52,7 +58,9 @@ export default function HomeScreen() {
   const bottom = Platform.OS === "ios" ? insets.bottom + 12 : 16;
   // As many of the last incidents as fit with a full-size eye.
   let rows = Math.min(incidents?.length ?? 0, MAX_RECENT);
-  while (rows > 1 && middle - listHeight(rows) - EYE_GAP < MIN_EYE_HEIGHT) {
+  const eyeSpace = (rows: number) =>
+    middle - listHeight(rows) - EYE_GAP - HOME_IMPORT_HEIGHT;
+  while (rows > 1 && eyeSpace(rows) < MIN_EYE_HEIGHT) {
     rows -= 1;
   }
   const recent = incidents?.slice(0, rows) ?? [];
@@ -84,8 +92,16 @@ export default function HomeScreen() {
           {middle > 0 ? (
             <>
               <Reveal slot={0}>
-                <RecordButton
-                  maxHeight={middle - listHeight(recent.length) - EYE_GAP}
+                <RecordButton maxHeight={eyeSpace(recent.length)} />
+                <LibraryImportButton
+                  variant="home"
+                  incidentId={null}
+                  existing={0}
+                  onAdded={(id) => {
+                    // The person just chose these files: they may open it.
+                    grantFreshIncident(id);
+                    router.push(`/incident/${id}`);
+                  }}
                 />
               </Reveal>
               <Reveal slot={1}>

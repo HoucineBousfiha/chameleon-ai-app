@@ -20,7 +20,9 @@ import {
   EVIDENCE_KINDS,
   INCIDENT_FIELDS,
   INCIDENT_TYPES,
+  isEvidenceOrigin,
   type EvidenceKind,
+  type EvidenceOrigin,
   type IncidentField,
   type IncidentType,
 } from "@/lib/incidents/model";
@@ -130,6 +132,8 @@ export type AppEventData = {
     hasAudio: boolean | null;
     /** A voice note replacing the previous one. */
     replacedEvidenceId: string | null;
+    /** Absent from apps before library imports: camera. */
+    origin?: EvidenceOrigin;
   };
   "app/incident.updated": {
     incidentId: string;
@@ -241,7 +245,8 @@ const VALIDATORS: {
     isNonNegInt(d.sizeBytes) &&
     (d.durationMs === null || isNonNegInt(d.durationMs)) &&
     (d.hasAudio === null || typeof d.hasAudio === "boolean") &&
-    (d.replacedEvidenceId === null || isId(d.replacedEvidenceId)),
+    (d.replacedEvidenceId === null || isId(d.replacedEvidenceId)) &&
+    (d.origin === undefined || isEvidenceOrigin(d.origin)),
   "app/incident.updated": (d) =>
     isId(d.incidentId) &&
     isNonNegInt(d.revision) &&

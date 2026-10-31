@@ -18,7 +18,11 @@
 // Coordinates never leave the phone: only the city name and country codes.
 
 import type { AppLanguage } from "@/i18n/languages";
-import type { EvidenceKind, IncidentType } from "@/lib/incidents/model";
+import type {
+  EvidenceKind,
+  EvidenceOrigin,
+  IncidentType,
+} from "@/lib/incidents/model";
 import type { RegionHints } from "@/lib/region/resolve";
 import type { ServerIncidentStatus } from "@/lib/reports/model";
 
@@ -37,6 +41,8 @@ export type EvidenceManifestItem = {
   /** SHA-256 of the original, taken on the phone at capture (hex). */
   sha256: string;
   capturedAt: string;
+  /** Recorded in the app or added from the library (what capturedAt means). */
+  origin: EvidenceOrigin;
   encryption: "chev1";
   /** The encrypted file, as uploaded. */
   cipherSha256: string;

@@ -138,11 +138,6 @@ export const en = {
       or: "or",
     },
     title: "Add details",
-    dev: {
-      uploadVideo: "Upload video (dev)",
-      added: "Video added",
-      unsupported: "Pick an MP4 or MOV video.",
-    },
     notFound: "This incident no longer exists.",
     media: {
       play: "Play video",
@@ -212,6 +207,20 @@ export const en = {
     empty: "No photos or videos yet.",
     removeTitle: "Delete this item?",
     removeBody: "It will be removed from this device. This can’t be undone.",
+    fromLibrary: "From gallery",
+    undated: "Date unknown",
+  },
+  import: {
+    button: "Add from gallery",
+    hint: "Adds photos and videos already on this device",
+    progress: "{{done}} of {{total}}",
+    full: "This incident already has {{count}} files, the most it can send.",
+    failed: "Couldn’t add these files. Please try again.",
+    someFailed: "Some files couldn’t be added. Please try again.",
+    tooLong: "Videos longer than {{minutes}} minutes can’t be added.",
+    tooLarge: "Some files are too large to add.",
+    unsupported: "Some files aren’t a supported photo or video format.",
+    pickerFailed: "Couldn’t open your gallery. Please try again.",
   },
   viewer: {
     close: "Close",
@@ -391,6 +400,11 @@ export const en = {
         photo: "Photo {{index}} taken",
         voice: "Voice note recorded",
       },
+      imported: {
+        video: "Video {{index}} recorded (from gallery)",
+        photo: "Photo {{index}} taken (from gallery)",
+        voice: "Voice note recorded",
+      },
       note: "Times come from your device’s clock. Times inside recordings are approximate.",
     },
     findings: {
@@ -434,6 +448,7 @@ export const en = {
     evidence: {
       title: "Evidence available",
       analyzed: "Analyzed",
+      undated: "Date unknown",
       noSound: "No sound",
       issue: {
         unsupported: "Format not supported",
@@ -907,6 +922,7 @@ export const en = {
     footer: "Records hold fingerprints and sizes only, never the evidence itself.",
     actions: {
       captured: "Recorded",
+      imported: "Added from the gallery",
       compressed: "Reduced to 720p",
       encrypted: "Encrypted on this device",
       opened: "Opened on this device",

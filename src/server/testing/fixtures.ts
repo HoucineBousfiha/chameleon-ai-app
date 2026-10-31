@@ -148,6 +148,7 @@ export function evidenceItem(
     sizeBytes: 1_000_000,
     sha256: sha(1),
     capturedAt: "2026-10-29T11:00:00.000Z",
+    origin: "camera",
     durationMs: null,
     width: null,
     height: null,

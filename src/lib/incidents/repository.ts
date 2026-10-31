@@ -13,8 +13,11 @@ import type { RestorableIncident } from "@/lib/vault/restore-model";
 import { sealFile, type VaultItem } from "@/lib/vault/vault";
 import {
   DESCRIPTION_MAX_LENGTH,
+  isDated,
+  isEvidenceOrigin,
   isIncidentType,
   type EvidenceKind,
+  type EvidenceOrigin,
   type IncidentField,
   type IncidentType,
 } from "@/lib/incidents/model";
@@ -29,7 +32,7 @@ import { uuid } from "@/lib/uuid";
 // - a file is deleted only after the transaction removing its row commits;
 // - anything a crash leaves behind is cleaned by sweepOrphanFiles().
 
-export type { EvidenceKind, IncidentType };
+export type { EvidenceKind, EvidenceOrigin, IncidentType };
 export type IncidentStatus = "draft";
 
 export type IncidentLocation = {
@@ -68,6 +71,8 @@ export type Evidence = VaultItem & {
   waveform: number[] | null;
   /** The original's fingerprint, taken at capture. */
   sha256: string;
+  /** Recorded in the app or added from the library (what capturedAt means). */
+  origin: EvidenceOrigin;
   /** The stored (encrypted) file: what's uploaded. Null before migration. */
   cipherSha256: string | null;
   cipherSize: number | null;
@@ -93,14 +98,27 @@ export type Capture = {
   /** Temporary file from the camera or recorder (cache directory). */
   uri: string;
   kind: EvidenceKind;
+  /** Library files: the time stored in the file, or when it was added. */
   capturedAt: Date;
+  /** Default camera. */
+  origin?: EvidenceOrigin;
   durationMs?: number | null;
   width?: number | null;
   height?: number | null;
   /** Video only: false when recorded without microphone access. */
   hasAudio?: boolean | null;
   waveform?: number[] | null;
+  /** Refuse a file larger than this once reduced (EvidenceTooLargeError). */
+  maxBytes?: number;
 };
+
+/** The file is larger than Capture.maxBytes, even after reducing it. */
+export class EvidenceTooLargeError extends Error {
+  constructor() {
+    super("Evidence too large");
+    this.name = "EvidenceTooLargeError";
+  }
+}
 
 export type SavedEvidence = {
   incidentId: string;
@@ -124,7 +142,9 @@ const MIME: Record<string, string> = {
   jpg: "image/jpeg",
   jpeg: "image/jpeg",
   heic: "image/heic",
+  heif: "image/heif",
   png: "image/png",
+  webp: "image/webp",
   m4a: "audio/mp4",
   aac: "audio/aac",
   "3gp": "audio/3gpp",
@@ -187,6 +207,7 @@ export async function saveCapture(
 ): Promise<SavedEvidence> {
   const isNewIncident = incidentId === null;
   const id = incidentId ?? uuid();
+  const origin = capture.origin ?? "camera";
   const evidenceId = uuid();
 
   let source = new File(capture.uri);
@@ -219,6 +240,10 @@ export async function saveCapture(
       deleteQuietly(out);
     }
   }
+  if (capture.maxBytes != null && source.size > capture.maxBytes) {
+    deleteQuietly(source);
+    throw new EvidenceTooLargeError();
+  }
   const extension = (source.extension.replace(".", "") || "bin").toLowerCase();
   const mime = MIME[extension] ?? "application/octet-stream";
   const dir = evidenceDir(id);
@@ -243,9 +268,17 @@ export async function saveCapture(
           now,
         );
       } else {
+        // A dated file from the library can be older than the incident's
+        // start: the incident then started when it was taken.
         const result = await txn.runAsync(
-          "UPDATE incidents SET updated_at = ?, revision = revision + 1 WHERE id = ?",
+          `UPDATE incidents
+              SET updated_at = ?, revision = revision + 1,
+                  occurred_at = CASE WHEN ? AND ? < occurred_at THEN ? ELSE occurred_at END
+            WHERE id = ?`,
           now,
+          origin === "library" ? 1 : 0,
+          capturedAt,
+          capturedAt,
           id,
         );
         if (result.changes === 0) throw new Error(`Incident ${id} not found`);
@@ -266,8 +299,8 @@ export async function saveCapture(
         `INSERT INTO evidence_items
            (id, incident_id, kind, path, mime, size_bytes, duration_ms, width,
             height, has_audio, waveform, sha256, captured_at, encryption,
-            key_id, wrapped_key, cipher_sha256, cipher_size)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            key_id, wrapped_key, cipher_sha256, cipher_size, origin)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         evidenceId,
         id,
         capture.kind,
@@ -286,6 +319,7 @@ export async function saveCapture(
         sealed.wrappedKey,
         sealed.cipherSha256,
         sealed.cipherSize,
+        origin,
       );
     });
 
@@ -296,13 +330,23 @@ export async function saveCapture(
       deleteFileQuietly(old.path);
       await recordCustody(id, old.id, "evidence_deleted", { reason: "replaced" });
     }
-    await recordCustody(id, evidenceId, "captured", {
-      kind: capture.kind,
-      sha256: raw.sha256,
-      sizeBytes: raw.sizeBytes,
-      width: capture.width ?? null,
-      height: capture.height ?? null,
-    });
+    // Added from the library: the first entry says so, with the time the
+    // file gives (or that it gave none), never "recorded".
+    await recordCustody(
+      id,
+      evidenceId,
+      origin === "camera" ? "captured" : "imported",
+      {
+        kind: capture.kind,
+        sha256: raw.sha256,
+        sizeBytes: raw.sizeBytes,
+        width: capture.width ?? null,
+        height: capture.height ?? null,
+        ...(origin === "camera"
+          ? {}
+          : { source: "library", takenAt: isDated(origin) ? capturedAt : null }),
+      },
+    );
     if (compressed) {
       await recordCustody(id, evidenceId, "compressed", {
         width: compressed.width,
@@ -463,8 +507,8 @@ export async function importIncident(
           `INSERT INTO evidence_items
              (id, incident_id, kind, path, mime, size_bytes, duration_ms,
               width, height, has_audio, sha256, captured_at, encryption,
-              key_id, wrapped_key, cipher_sha256, cipher_size)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+              key_id, wrapped_key, cipher_sha256, cipher_size, origin)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           e.id,
           incident.id,
           e.kind,
@@ -482,6 +526,7 @@ export async function importIncident(
           e.wrappedKey,
           e.cipherSha256,
           e.cipherSize,
+          e.origin,
         );
       }
     });
@@ -790,6 +835,7 @@ type EvidenceRow = {
   waveform: string | null;
   sha256: string;
   captured_at: string;
+  origin: string;
   encryption: string | null;
   key_id: string | null;
   wrapped_key: string | null;
@@ -820,8 +866,8 @@ export async function getIncident(id: string): Promise<IncidentDetail | null> {
   const evidence = (
     await db.getAllAsync<EvidenceRow>(
       `SELECT id, kind, path, mime, size_bytes, duration_ms, width, height,
-              has_audio, waveform, sha256, captured_at, encryption, key_id,
-              wrapped_key, cipher_sha256, cipher_size
+              has_audio, waveform, sha256, captured_at, origin, encryption,
+              key_id, wrapped_key, cipher_sha256, cipher_size
          FROM evidence_items WHERE incident_id = ?
         ORDER BY captured_at ASC`,
       id,
@@ -838,6 +884,7 @@ export async function getIncident(id: string): Promise<IncidentDetail | null> {
     hasAudio: e.has_audio == null ? null : e.has_audio === 1,
     waveform: parseWaveform(e.waveform),
     sha256: e.sha256,
+    origin: isEvidenceOrigin(e.origin) ? e.origin : "camera",
     capturedAt: e.captured_at,
     encryption:
       e.encryption === ENCRYPTION_SCHEME

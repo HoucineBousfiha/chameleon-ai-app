@@ -1,0 +1,1 @@
+ALTER TABLE "evidence_items" ADD COLUMN "origin" text DEFAULT 'camera' NOT NULL;

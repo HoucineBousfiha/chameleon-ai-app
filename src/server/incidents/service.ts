@@ -7,6 +7,7 @@ import {
 import {
   DESCRIPTION_MAX_LENGTH,
   EVIDENCE_KINDS,
+  isEvidenceOrigin,
   isIncidentType,
   type EvidenceKind,
 } from "@/lib/incidents/model";
@@ -149,6 +150,8 @@ function parseEvidence(v: unknown): EvidenceManifestItem | null {
     hasAudio: e.hasAudio as boolean | null,
     sha256: e.sha256.toLowerCase(),
     capturedAt: new Date(e.capturedAt).toISOString(),
+    // Apps before library imports send none: recorded in the app.
+    origin: isEvidenceOrigin(e.origin) ? e.origin : "camera",
     encryption: ENCRYPTION_SCHEME,
     cipherSha256: e.cipherSha256.toLowerCase(),
     cipherSize: e.cipherSize as number,
@@ -350,6 +353,7 @@ export async function prepareSubmission(
         hasAudio: e.hasAudio,
         sha256Client: e.sha256,
         capturedAt: e.capturedAt,
+        origin: e.origin,
         encryption: e.encryption,
         keyId: e.keyId,
         wrappedKey: e.wrappedKey,

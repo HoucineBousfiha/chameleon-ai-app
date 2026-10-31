@@ -137,11 +137,6 @@ export const ar: Translation = {
       or: "أو",
     },
     title: "أضف التفاصيل",
-    dev: {
-      uploadVideo: "رفع فيديو (للمطوّرين)",
-      added: "تمت إضافة الفيديو",
-      unsupported: "اختر فيديو بصيغة MP4 أو MOV.",
-    },
     notFound: "هذا الحادث لم يعد موجودًا.",
     media: {
       play: "تشغيل الفيديو",
@@ -210,6 +205,20 @@ export const ar: Translation = {
     empty: "لا توجد صور أو فيديوهات بعد.",
     removeTitle: "حذف هذا العنصر؟",
     removeBody: "سيُحذف من هذا الجهاز. لا يمكن التراجع عن ذلك.",
+    fromLibrary: "من المعرض",
+    undated: "تاريخ غير معروف",
+  },
+  import: {
+    button: "إضافة من المعرض",
+    hint: "يضيف صورًا وفيديوهات موجودة على هذا الجهاز",
+    progress: "{{done}} من {{total}}",
+    full: "تحتوي هذه الحادثة على {{count}} ملفًا، وهو الحد الأقصى الذي يمكن إرساله.",
+    failed: "تعذّرت إضافة هذه الملفات. حاول مرة أخرى.",
+    someFailed: "تعذّرت إضافة بعض الملفات. حاول مرة أخرى.",
+    tooLong: "لا يمكن إضافة فيديوهات تتجاوز مدتها {{minutes}} دقائق.",
+    tooLarge: "بعض الملفات كبيرة جدًا ولا يمكن إضافتها.",
+    unsupported: "بعض الملفات ليست بصيغة صورة أو فيديو مدعومة.",
+    pickerFailed: "تعذّر فتح المعرض. حاول مرة أخرى.",
   },
   viewer: {
     close: "إغلاق",
@@ -385,6 +394,11 @@ export const ar: Translation = {
         photo: "التقاط الصورة {{index}}",
         voice: "تسجيل الملاحظة الصوتية",
       },
+      imported: {
+        video: "تسجيل الفيديو {{index}} (من المعرض)",
+        photo: "التقاط الصورة {{index}} (من المعرض)",
+        voice: "تسجيل الملاحظة الصوتية",
+      },
       note: "الأوقات مأخوذة من ساعة جهازك. الأوقات داخل التسجيلات تقريبية.",
     },
     findings: {
@@ -428,6 +442,7 @@ export const ar: Translation = {
     evidence: {
       title: "الأدلة المتاحة",
       analyzed: "تم تحليله",
+      undated: "تاريخ غير معروف",
       noSound: "بدون صوت",
       issue: {
         unsupported: "صيغة غير مدعومة",
@@ -896,6 +911,7 @@ export const ar: Translation = {
     footer: "تحتوي القيود على البصمات والأحجام فقط، وليس على الأدلة نفسها.",
     actions: {
       captured: "سُجّل",
+      imported: "أُضيف من المعرض",
       compressed: "خُفّض إلى 720p",
       encrypted: "شُفّر على هذا الجهاز",
       opened: "فُتح على هذا الجهاز",

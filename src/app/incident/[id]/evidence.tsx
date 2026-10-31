@@ -1,5 +1,5 @@
 // Manage an incident's photos and videos (the hero's "Edit"): view, delete
-// one, or record more into the same incident.
+// one, record more into the same incident, or add some from the gallery.
 import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
 import { SymbolView } from "expo-symbols";
@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next";
 import { Alert, Pressable, ScrollView, View } from "react-native";
 
 import { ScreenHeader } from "@/components/navigation/screen-header";
+import { LibraryImportButton } from "@/components/incident/library-import-button";
 import { EvidenceGate } from "@/components/security/evidence-gate";
 import { AppText } from "@/components/ui/app-text";
 import { PrimaryButton } from "@/components/ui/primary-button";
@@ -86,6 +87,12 @@ export default function IncidentEvidenceScreen() {
                 router.push({ pathname: "/record", params: { incidentId: id } })
               }
             />
+            {incident ? (
+              <LibraryImportButton
+                incidentId={id}
+                existing={media.length + (incident.voiceNote ? 1 : 0)}
+              />
+            ) : null}
           </View>
         </ScrollView>
       </EvidenceGate>
@@ -114,7 +121,11 @@ function EvidenceItem({
     item.kind === "video" && item.durationMs != null
       ? formatDuration(item.durationMs)
       : null,
-    formatDateTime(item.capturedAt, locale),
+    // From the gallery without a date: when it was added says nothing.
+    item.origin === "library_undated"
+      ? t("evidence.undated")
+      : formatDateTime(item.capturedAt, locale),
+    item.origin === "camera" ? null : t("evidence.fromLibrary"),
   ]
     .filter(Boolean)
     .join(" · ");

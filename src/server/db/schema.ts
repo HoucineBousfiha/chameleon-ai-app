@@ -13,7 +13,11 @@ import {
 
 import type { AppLanguage } from "@/i18n/languages";
 import type { EmergencyNumber } from "@/lib/emergency";
-import type { EvidenceKind, IncidentType } from "@/lib/incidents/model";
+import type {
+  EvidenceKind,
+  EvidenceOrigin,
+  IncidentType,
+} from "@/lib/incidents/model";
 import type {
   ActionProgress,
   ActionType,
@@ -235,6 +239,8 @@ export const evidenceItems = pgTable(
     cipherSha256: text("cipher_sha256"),
     cipherSize: integer("cipher_size"),
     capturedAt: timestamp("captured_at", { withTimezone: true }).notNull(),
+    /** camera / library / library_undated: what capturedAt means. */
+    origin: text("origin").$type<EvidenceOrigin>().notNull().default("camera"),
     /** pending: waiting for the phone. verified: stored file checked. */
     uploadStatus: text("upload_status", { enum: ["pending", "verified"] })
       .notNull()

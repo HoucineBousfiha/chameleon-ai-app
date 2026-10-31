@@ -73,6 +73,7 @@ function toEvidence(row: EvidenceRow): StoredEvidence {
     hasAudio: row.hasAudio,
     sha256Client: row.sha256Client,
     capturedAt: row.capturedAt.toISOString(),
+    origin: row.origin,
     encryption: row.encryption,
     keyId: row.keyId,
     wrappedKey: row.wrappedKey,

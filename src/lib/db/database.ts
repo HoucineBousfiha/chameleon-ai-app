@@ -124,6 +124,11 @@ const MIGRATIONS: string[] = [
   `
   ALTER TABLE pending_analyses ADD COLUMN expected_cost INTEGER;
   `,
+  // Evidence added from the photo library (src/lib/incidents/model.ts,
+  // EVIDENCE_ORIGINS): everything before was recorded in the app.
+  `
+  ALTER TABLE evidence_items ADD COLUMN origin TEXT NOT NULL DEFAULT 'camera';
+  `,
 ];
 
 function migrate() {

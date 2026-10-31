@@ -27,6 +27,7 @@ export function trackCaptureSaved(capture: Capture, saved: SavedEvidence) {
       capture.durationMs == null ? null : Math.round(capture.durationMs),
     hasAudio: capture.hasAudio ?? null,
     replacedEvidenceId: saved.replacedEvidenceId,
+    origin: capture.origin ?? "camera",
   });
 }
 

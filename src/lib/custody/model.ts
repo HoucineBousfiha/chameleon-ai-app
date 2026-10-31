@@ -14,6 +14,8 @@ export const GENESIS_HASH = "0".repeat(64);
 /** On the device. */
 export const DEVICE_ACTIONS = [
   "captured",
+  // Added from the device's photo library (not recorded in the app).
+  "imported",
   "compressed",
   "encrypted",
   "opened",

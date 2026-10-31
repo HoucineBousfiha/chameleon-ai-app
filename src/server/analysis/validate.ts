@@ -1,6 +1,7 @@
 import {
   INCIDENT_TYPES,
   type EvidenceKind,
+  type EvidenceOrigin,
   type IncidentType,
 } from "@/lib/incidents/model";
 import {
@@ -38,6 +39,7 @@ export type AnalysisEvidence = {
   durationMs: number | null;
   hasAudio: boolean | null;
   capturedAt: string;
+  origin: EvidenceOrigin;
 };
 
 export type AnalysisOutput = {
