@@ -238,11 +238,17 @@ const ACTIVITY_ICON = {
 function ActivityRow({ item }: { item: LedgerItem }) {
   const { t } = useTranslation();
   const format = useBillingFormat();
-  const key = item.type === "grant" ? `grant_${item.source ?? "adjustment"}` : item.type;
+  // What each spend paid for: the report, an update, Next steps, a document.
+  const key =
+    item.type === "grant"
+      ? `grant_${item.source ?? "adjustment"}`
+      : item.type === "spend"
+        ? `spend_${item.operation ?? "analysis"}`
+        : item.type;
   return (
     <SettingsRow
       icon={ACTIVITY_ICON[item.type]}
-      label={t(`billing.activityItem.${key}` as "billing.activityItem.spend")}
+      label={t(`billing.activityItem.${key}` as "billing.activityItem.spend_analysis")}
       value={`${item.amount !== 0 ? `${format.signed(item.amount)} · ` : ""}${format.date(item.at)}`}
     />
   );

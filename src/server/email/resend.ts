@@ -29,6 +29,16 @@ export class EmailError extends Error {
   }
 }
 
+/**
+ * The status of a refusal that won't change on retry (unverified sender, bad
+ * address), or null. Rate limits (429), outages and timeouts are retried.
+ */
+export function permanentRefusal(error: unknown): number | null {
+  return error instanceof EmailError && error.status >= 400 && error.status < 500 && error.status !== 429
+    ? error.status
+    : null;
+}
+
 export async function sendEmail(email: OutgoingEmail): Promise<{ id: string }> {
   const response = await fetch(API, {
     method: "POST",

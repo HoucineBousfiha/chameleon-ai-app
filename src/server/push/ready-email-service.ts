@@ -1,7 +1,7 @@
 import type { AppLanguage } from "@/i18n/languages";
 import { pushUrl, type PushKind } from "@/lib/push/model";
 import { READY_EMAIL_KINDS, readyEmail, type ReadyEmailKind } from "@/server/email/ready-email";
-import type { OutgoingEmail } from "@/server/email/resend";
+import { permanentRefusal, type OutgoingEmail } from "@/server/email/resend";
 import type { IncidentStore } from "@/server/incidents/store";
 
 // The email fallback for notifications: a report that's ready (or couldn't
@@ -18,6 +18,12 @@ export type ReadyEmailDeps = {
   assetsEndpoint: string;
   /** An https link that opens the app on a screen, or null (no button). */
   openLink(path: string, language: AppLanguage): string | null;
+  /**
+   * Development: every ready email goes to this address instead
+   * (EMAIL_TEST_RECIPIENT), e.g. the Resend account's own address while no
+   * sending domain is verified. Never set in production.
+   */
+  testRecipient?: string | null;
 };
 
 export type ReadyEmailOutcome =
@@ -26,7 +32,10 @@ export type ReadyEmailOutcome =
   | "not_emailed_kind"
   | "incident_gone"
   | "turned_off"
-  | "no_verified_email";
+  | "no_verified_email"
+  | "sent_to_test_inbox"
+  /** Resend refused it (e.g. 403: sender domain not verified). Not retried. */
+  | `rejected_${number}`;
 
 const emailed = (kind: PushKind): kind is ReadyEmailKind =>
   (READY_EMAIL_KINDS as readonly string[]).includes(kind);
@@ -59,6 +68,13 @@ export async function emailIfUnreached(
     // "Open my report": the same screen the notification would open.
     link: deps.openLink(pushUrl(request.kind, { incidentId: incident.id }), incident.language),
   });
-  await deps.mailer.send({ to, ...email, idempotencyKey: request.idempotencyKey });
-  return "sent";
+  const recipient = deps.testRecipient || to;
+  try {
+    await deps.mailer.send({ to: recipient, ...email, idempotencyKey: request.idempotencyKey });
+  } catch (error) {
+    const status = permanentRefusal(error);
+    if (status !== null) return `rejected_${status}`;
+    throw error;
+  }
+  return recipient === to ? "sent" : "sent_to_test_inbox";
 }

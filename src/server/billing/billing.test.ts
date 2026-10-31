@@ -4,8 +4,8 @@ import { after, before, beforeEach, describe, it } from "node:test";
 
 import { sql } from "drizzle-orm";
 
-import { analysisCost, videoSecondsOf } from "@/lib/billing/model";
-import { PRICING } from "@/server/billing/config";
+import { mediaOf, reportCost, videoSecondsOf } from "@/lib/billing/model";
+import { PRICING, packOf, planInfo } from "@/server/billing/config";
 import { parseSubscriber, type SubscriberSnapshot } from "@/server/billing/revenuecat";
 import {
   authorizeOperation,
@@ -38,6 +38,10 @@ import {
   submission,
   submitAndStart,
 } from "@/server/testing/fixtures";
+
+const WEEKLY = planInfo("weekly").allowance;
+const YEARLY = planInfo("yearly").allowance;
+const SMALL = packOf("credits_small")!.credits;
 
 // The billing rules against a real Postgres (PGlite) with the real
 // migrations, so the SQL functions that move credits are what's tested.
@@ -147,20 +151,39 @@ function subscribed(
 }
 
 let incidentSeq = 0;
-function op(
-  overrides: Partial<AuthorizeInput> = {},
-): AuthorizeInput {
+type OpOverrides = Partial<{
+  userId: string;
+  incidentId: string;
+  version: number;
+  operation: "analysis" | "update";
+  videoSeconds: number;
+  photos: number;
+  voiceNotes: number;
+  expectedCost: number | null;
+}>;
+/** A report run; 30 s of video unless said otherwise. */
+function op({
+  videoSeconds = 30,
+  photos = 0,
+  voiceNotes = 0,
+  operation = "analysis",
+  ...overrides
+}: OpOverrides = {}): AuthorizeInput {
   incidentSeq++;
   return {
     userId: ALICE,
     incidentId: `incident-${incidentSeq}`,
     version: 1,
-    operation: "analysis",
-    videoSeconds: 30,
     expectedCost: null,
     ...overrides,
+    operation,
+    media: { videoSeconds, photos, voiceNotes },
   };
 }
+
+/** What a report of this media costs under the configured pricing. */
+const costOf = (videoSeconds: number, kind: "analysis" | "update" = "analysis") =>
+  reportCost(PRICING, { videoSeconds, photos: 0, voiceNotes: 0 }, kind).total;
 
 async function balance(d: Fake, userId = ALICE) {
   return (await getBillingStatus(d, userId)).credits;
@@ -210,7 +233,7 @@ describe("free analysis", () => {
     const d = deps();
     const result = await authorizeOperation(d, op({ videoSeconds: 900 }));
     assert.equal(result.kind === "ok" && result.funding, "trial");
-    assert.equal(result.kind === "ok" && result.cost, 3);
+    assert.equal(result.kind === "ok" && result.cost, costOf(900));
   });
 
   it("can't be claimed twice by requests at the same moment", async () => {
@@ -398,7 +421,7 @@ describe("free analysis per email address", () => {
 });
 
 describe("subscriptions", () => {
-  it("weekly: unlocks access and grants 10 credits once per billing period", async () => {
+  it("weekly: unlocks access and grants its allowance once per billing period", async () => {
     const d = deps();
     d.records.set(ALICE, subscribed("chameleon_weekly", T0, new Date(T0.getTime() + 7 * DAY)));
     await syncCustomer(d, ALICE);
@@ -406,8 +429,8 @@ describe("subscriptions", () => {
     const status = await getBillingStatus(d, ALICE);
     assert.equal(status.subscription?.plan, "weekly");
     assert.equal(status.subscription?.active, true);
-    assert.equal(status.credits.subscription, 10);
-    assert.deepEqual(status.allowance, { amount: 10, period: "week" });
+    assert.equal(status.credits.subscription, WEEKLY);
+    assert.deepEqual(status.allowance, { amount: WEEKLY, period: "week" });
     assert.equal(status.nextResetAt, iso(new Date(T0.getTime() + 7 * DAY)));
 
     // Renewal: a new period, 10 new credits; the unused ones expired.
@@ -416,18 +439,18 @@ describe("subscriptions", () => {
     d.records.set(ALICE, subscribed("chameleon_weekly", renewed, new Date(renewed.getTime() + 7 * DAY)));
     await syncCustomer(d, ALICE);
     await syncCustomer(d, ALICE);
-    assert.equal((await balance(d)).subscription, 10);
+    assert.equal((await balance(d)).subscription, WEEKLY);
     await consistent(d);
   });
 
-  it("yearly: 30 credits a month (never 360 at once), each month once", async () => {
+  it("yearly: a monthly allowance (never a year at once), each month once", async () => {
     const d = deps();
     const yearEnd = addMonths(T0, 12);
     d.records.set(ALICE, subscribed("chameleon_yearly", T0, yearEnd));
     await syncCustomer(d, ALICE);
     let status = await getBillingStatus(d, ALICE);
-    assert.equal(status.credits.subscription, 30);
-    assert.deepEqual(status.allowance, { amount: 30, period: "month" });
+    assert.equal(status.credits.subscription, YEARLY);
+    assert.deepEqual(status.allowance, { amount: YEARLY, period: "month" });
     assert.equal(status.nextResetAt, iso(addMonths(T0, 1)));
 
     // Spend some; nothing rolls over into the next month.
@@ -439,7 +462,7 @@ describe("subscriptions", () => {
     d.clock.now = new Date(addMonths(T0, 1).getTime() + 1000);
     await getBillingStatus(d, ALICE);
     status = await getBillingStatus(d, ALICE);
-    assert.equal(status.credits.subscription, 30);
+    assert.equal(status.credits.subscription, YEARLY);
     assert.equal(status.nextResetAt, iso(addMonths(T0, 2)));
     const grants = (await d.store.recentLedger(ALICE, 50)).filter((r) => r.type === "grant");
     assert.equal(grants.length, 2);
@@ -480,7 +503,7 @@ describe("subscriptions", () => {
     assert.equal(status.subscription?.active, true);
     assert.equal(status.subscription?.willRenew, false);
     assert.equal(status.nextResetAt, null);
-    assert.equal(status.credits.subscription, 10);
+    assert.equal(status.credits.subscription, WEEKLY);
 
     d.clock.now = new Date(end.getTime() + 1000);
     d.records.set(ALICE, subscribed("chameleon_weekly", T0, end, { entitled: false }));
@@ -543,7 +566,7 @@ describe("subscriptions", () => {
     const bob = await getBillingStatus(d, BOB);
     assert.equal(bob.subscription, null);
     assert.equal(bob.credits.available, 0);
-    assert.equal((await balance(d)).available, 10);
+    assert.equal((await balance(d)).available, WEEKLY);
   });
 });
 
@@ -557,11 +580,38 @@ describe("credits", () => {
     await settleOperation(d, trial.chargeId, { success: true });
   }
 
-  it("charges the configured cost per run, by video length", async () => {
-    assert.equal(analysisCost(PRICING.analysis, 30), 1);
-    assert.equal(analysisCost(PRICING.analysis, 120), 1);
-    assert.equal(analysisCost(PRICING.analysis, 240), 2);
-    assert.equal(analysisCost(PRICING.analysis, 1200), 3);
+  it("prices a report by what the AI reads: base, video, photos, voice note", async () => {
+    const media = (videoSeconds: number, photos = 0, voiceNotes = 0) => ({
+      videoSeconds,
+      photos,
+      voiceNotes,
+    });
+    // Text only: the base.
+    assert.deepEqual(reportCost(PRICING, media(0), "analysis"), {
+      base: 2, video: 0, photos: 0, voice: 0, total: 2,
+    });
+    // 1 per started 30 s of video, all clips together.
+    assert.equal(reportCost(PRICING, media(30), "analysis").total, 3);
+    assert.equal(reportCost(PRICING, media(31), "analysis").total, 4);
+    assert.equal(reportCost(PRICING, media(120), "analysis").total, 6);
+    // 1 per started 4 photos; 1 for a voice note.
+    assert.equal(reportCost(PRICING, media(0, 1), "analysis").total, 3);
+    assert.equal(reportCost(PRICING, media(0, 4), "analysis").total, 3);
+    assert.equal(reportCost(PRICING, media(0, 5), "analysis").total, 4);
+    assert.equal(reportCost(PRICING, media(0, 0, 1), "analysis").total, 3);
+    // The typical incident: a minute of video, 3 photos, a voice note.
+    assert.equal(reportCost(PRICING, media(60, 3, 1), "analysis").total, 6);
+    // An update reads it all again, with a smaller base.
+    assert.equal(reportCost(PRICING, media(60, 3, 1), "update").total, 5);
+    assert.deepEqual(
+      mediaOf([
+        { kind: "video", durationMs: 60_000 },
+        { kind: "photo", durationMs: null },
+        { kind: "video", durationMs: 59_500 },
+        { kind: "voice", durationMs: 30_000 },
+      ]),
+      { videoSeconds: 120, photos: 1, voiceNotes: 1 },
+    );
     assert.equal(
       videoSecondsOf([
         { kind: "video", durationMs: 60_000 },
@@ -570,32 +620,121 @@ describe("credits", () => {
       ]),
       120,
     );
+  });
+
+  it("charges the configured cost per run", async () => {
     const d = deps();
     await weekly(d);
+    const allowance = (await balance(d)).available;
     const standard = await authorizeOperation(d, op());
-    assert.equal(standard.kind === "ok" && standard.cost, 1);
-    assert.equal((await balance(d)).available, 9);
-    const long = await authorizeOperation(d, op({ videoSeconds: 400 }));
-    assert.equal(long.kind === "ok" && long.cost, 3);
-    assert.equal((await balance(d)).available, 6);
-    const update = await authorizeOperation(d, op({ operation: "update", videoSeconds: 400 }));
-    assert.equal(update.kind === "ok" && update.cost, PRICING.update);
-    assert.equal((await balance(d)).available, 5);
+    assert.equal(standard.kind === "ok" && standard.cost, costOf(30));
+    const long = await authorizeOperation(d, op({ videoSeconds: 120 }));
+    assert.equal(long.kind === "ok" && long.cost, costOf(120));
+    const update = await authorizeOperation(d, op({ operation: "update", videoSeconds: 120 }));
+    assert.equal(update.kind === "ok" && update.cost, costOf(120, "update"));
+    assert.equal(
+      (await balance(d)).available,
+      allowance - costOf(30) - costOf(120) - costOf(120, "update"),
+    );
+    await consistent(d);
+  });
+
+  it("charges Next steps and documents as their own features", async () => {
+    const d = deps();
+    await weekly(d);
+    const start = (await balance(d)).available;
+    const guidance = (withSources: boolean, version: number) =>
+      authorizeOperation(d, {
+        userId: ALICE,
+        incidentId: "paid-incident",
+        version,
+        operation: "guidance",
+        withSources,
+        firstPlan: version === 1,
+        expectedCost: null,
+      });
+    const sourced = await guidance(true, 1);
+    assert.ok(sourced.kind === "ok" && sourced.funding === "credits");
+    assert.equal(sourced.cost, PRICING.guidance.withSources);
+    assert.equal(sourced.chargeId, "guidance:paid-incident:g1");
+    const basic = await guidance(false, 2);
+    assert.equal(basic.kind === "ok" && basic.cost, PRICING.guidance.basic);
+    const doc = await authorizeOperation(d, {
+      userId: ALICE,
+      incidentId: "paid-incident",
+      version: 1,
+      operation: "document",
+      documentKind: "statement",
+      expectedCost: null,
+    });
+    assert.ok(doc.kind === "ok" && doc.cost === PRICING.document);
+    assert.equal(doc.chargeId, "document:paid-incident:statement:g1");
+    assert.equal(
+      (await balance(d)).available,
+      start - PRICING.guidance.withSources - PRICING.guidance.basic - PRICING.document,
+    );
+    // Their ledger entries say what they paid for.
+    const spends = (await getBillingStatus(d, ALICE)).recent.filter((i) => i.type === "spend");
+    assert.deepEqual(
+      spends.map((i) => i.operation).sort(),
+      ["document", "guidance", "guidance"],
+    );
+    await consistent(d);
+  });
+
+  it("gives the free analysis's incident its first Next steps plan free, and only that", async () => {
+    const d = deps();
+    const trial = await authorizeOperation(d, op({ incidentId: "first" }));
+    assert.ok(trial.kind === "ok" && trial.funding === "trial");
+    await settleOperation(d, trial.chargeId, { success: true });
+    assert.equal((await getBillingStatus(d, ALICE)).freePlanIncidentId, "first");
+
+    const plan = (incidentId: string, firstPlan: boolean) =>
+      authorizeOperation(d, {
+        userId: ALICE,
+        incidentId,
+        version: 1,
+        operation: "guidance",
+        withSources: true,
+        firstPlan,
+        expectedCost: 0,
+      });
+    const free = await plan("first", true);
+    assert.deepEqual(free, {
+      kind: "ok",
+      chargeId: "guidance:first:g1",
+      funding: "trial",
+      cost: 0,
+    });
+    // A refresh of that plan, or another incident's plan, is paid: without a
+    // plan or credits, the paywall.
+    const refresh = await plan("first", false);
+    assert.equal(refresh.kind, "cost_changed");
+    const other = await authorizeOperation(d, {
+      userId: ALICE,
+      incidentId: "second",
+      version: 1,
+      operation: "guidance",
+      withSources: true,
+      firstPlan: true,
+      expectedCost: null,
+    });
+    assert.ok(other.kind === "payment_required" && other.body.reason === "subscription_required");
     await consistent(d);
   });
 
   it("never charges more than the person was shown", async () => {
     const d = deps();
     await weekly(d);
-    const result = await authorizeOperation(d, op({ videoSeconds: 400, expectedCost: 1 }));
-    assert.deepEqual(result, { kind: "cost_changed", body: { error: "cost_changed", cost: 3 } });
-    assert.equal((await balance(d)).available, 10);
+    const result = await authorizeOperation(d, op({ videoSeconds: 400, expectedCost: costOf(30) }));
+    assert.deepEqual(result, { kind: "cost_changed", body: { error: "cost_changed", cost: costOf(400) } });
+    assert.equal((await balance(d)).available, WEEKLY);
   });
 
   it("refuses paid work without enough credits, and says when they come back", async () => {
     const d = deps();
     await weekly(d);
-    for (let i = 0; i < 10; i++) {
+    for (let i = 0; i < Math.floor(WEEKLY / costOf(30)); i++) {
       const r = await authorizeOperation(d, op());
       assert.ok(r.kind === "ok");
       await settleOperation(d, r.chargeId, { success: true });
@@ -603,7 +742,7 @@ describe("credits", () => {
     const blocked = await authorizeOperation(d, op());
     assert.ok(blocked.kind === "payment_required");
     assert.equal(blocked.body.reason, "insufficient_credits");
-    assert.equal(blocked.body.available, 0);
+    assert.equal(blocked.body.available, WEEKLY % costOf(30));
     assert.equal(blocked.body.nextResetAt, iso(new Date(T0.getTime() + 7 * DAY)));
     await consistent(d);
   });
@@ -615,13 +754,13 @@ describe("credits", () => {
     const first = await authorizeOperation(d, input);
     const retry = await authorizeOperation(d, input);
     assert.deepEqual(first, retry);
-    assert.equal((await balance(d)).available, 9);
+    assert.equal((await balance(d)).available, WEEKLY - costOf(30));
     assert.ok(first.kind === "ok");
     await settleOperation(d, first.chargeId, { success: false, reason: "ai_unavailable" });
-    assert.equal((await balance(d)).available, 10);
+    assert.equal((await balance(d)).available, WEEKLY);
     // A late "success" for a released run doesn't take them again.
     assert.equal(await settleOperation(d, first.chargeId, { success: true }), false);
-    assert.equal((await balance(d)).available, 10);
+    assert.equal((await balance(d)).available, WEEKLY);
     await consistent(d);
   });
 
@@ -638,20 +777,20 @@ describe("credits", () => {
       }),
     );
     let credits = await balance(d);
-    assert.equal(credits.subscription, 10);
-    assert.equal(credits.topUp, 5);
+    assert.equal(credits.subscription, WEEKLY);
+    assert.equal(credits.topUp, SMALL);
     const r = await authorizeOperation(d, op({ videoSeconds: 400 }));
     assert.ok(r.kind === "ok");
     credits = await balance(d);
-    assert.equal(credits.subscription, 7);
-    assert.equal(credits.topUp, 5);
+    assert.equal(credits.subscription, WEEKLY - costOf(400));
+    assert.equal(credits.topUp, SMALL);
 
     // Two years on, subscription long gone: the pack is still there.
     d.clock.now = new Date(T0.getTime() + 730 * DAY);
     await sweepBilling(d, async () => "completed");
     credits = await balance(d);
     assert.equal(credits.subscription, 0);
-    assert.equal(credits.topUp, 5);
+    assert.equal(credits.topUp, SMALL);
     await consistent(d);
   });
 
@@ -662,8 +801,8 @@ describe("credits", () => {
     const lost = await authorizeOperation(d, op({ incidentId: "lost" }));
     assert.ok(done.kind === "ok" && lost.kind === "ok");
     d.clock.now = new Date(T0.getTime() + DAY);
-    const result = await sweepBilling(d, async (incidentId) =>
-      incidentId === "done" ? "completed" : "other",
+    const result = await sweepBilling(d, async (run) =>
+      run.incidentId === "done" ? "completed" : "other",
     );
     assert.equal(result.settled, 2);
     assert.equal((await d.store.getCharge(done.chargeId))?.status, "captured");
@@ -673,9 +812,9 @@ describe("credits", () => {
 
 describe("credit packs", () => {
   for (const [product, credits] of [
-    ["credits_small", 5],
-    ["credits_medium", 15],
-    ["credits_large", 40],
+    ["credits_small", packOf("credits_small")!.credits],
+    ["credits_medium", packOf("credits_medium")!.credits],
+    ["credits_large", packOf("credits_large")!.credits],
   ] as const) {
     it(`${product} grants ${credits} credits, once per transaction`, async () => {
       const d = deps();
@@ -742,13 +881,13 @@ describe("credit packs", () => {
     const trial = await authorizeOperation(d, op());
     assert.ok(trial.kind === "ok");
     const spent = await authorizeOperation(d, op({ videoSeconds: 200 }));
-    assert.ok(spent.kind === "ok" && spent.cost === 2);
+    assert.ok(spent.kind === "ok" && spent.cost === costOf(200));
     await settleOperation(d, spent.chargeId, { success: true });
 
     const refund = webhook("CANCELLATION", { ...purchase, cancel_reason: "CUSTOMER_SUPPORT" });
     assert.deepEqual(await processEvent(d, refund), {
       status: "processed",
-      outcome: "top_up_refund:3",
+      outcome: `top_up_refund:${SMALL - costOf(200)}`,
     });
     assert.deepEqual(await processEvent(d, refund), {
       status: "processed",
@@ -848,7 +987,7 @@ describe("analysis access", () => {
       ...startBody(request.evidence),
       isPremium: true,
       credits: 999,
-      expectedCost: 1,
+      expectedCost: reportCost(PRICING, { videoSeconds: 0, photos: 1, voiceNotes: 0 }, "analysis").total,
     });
     assert.equal(started.status, 402);
     assert.equal(incidents.sent.length, 1);

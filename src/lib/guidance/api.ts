@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import type { AppLanguage } from "@/i18n/languages";
 import { apiFetch } from "@/lib/api";
+import { paymentAnswer, type PaidOutcome } from "@/lib/billing/payment";
 import { useServerChanges } from "@/lib/live-updates";
 import {
   parseGuidanceView,
@@ -115,21 +116,36 @@ export function useGuidance(incidentId: string) {
   return { state: current, refresh, update };
 }
 
+/**
+ * Asks for the plan (or a new one). Paid (PLAN.md Phase 11): sends the
+ * cost the person was shown; the server answers 402 when it isn't paid
+ * for and 409 `cost_changed` when it costs more (src/lib/billing/payment.ts).
+ */
 export async function requestPlan(
   getToken: GetToken,
   incidentId: string,
   language: AppLanguage,
   country?: string,
-): Promise<"requested" | "no-report" | "failed"> {
+  expectedCost: number | null = null,
+): Promise<PaidOutcome<"requested" | "no-report">> {
   try {
     const response = await call(getToken, `/api/incidents/${incidentId}/guidance`, {
       method: "POST",
-      body: JSON.stringify({ language, ...(country ? { country } : {}) }),
+      body: JSON.stringify({
+        language,
+        ...(country ? { country } : {}),
+        ...(expectedCost !== null ? { expectedCost } : {}),
+      }),
     });
-    if (response?.status === 409) return "no-report";
-    return response?.ok ? "requested" : "failed";
+    if (!response) return { result: "failed", status: null };
+    const paid = await paymentAnswer(response);
+    if (paid) return paid;
+    if (response.status === 409) return { result: "ok", value: "no-report" };
+    return response.ok
+      ? { result: "ok", value: "requested" }
+      : { result: "failed", status: response.status };
   } catch {
-    return "failed";
+    return { result: "failed", status: null };
   }
 }
 
@@ -236,20 +252,31 @@ export function useIncidentDocument(incidentId: string, kind: DocumentKind) {
   return { state, refresh, replace };
 }
 
+/**
+ * Prepares a document (again). Checklists are free; written documents are
+ * paid like a plan (402 / 409 `cost_changed`).
+ */
 export async function prepareDocument(
   getToken: GetToken,
   incidentId: string,
   kind: DocumentKind,
   language: AppLanguage,
-): Promise<IncidentDocument | null> {
+  expectedCost: number | null = null,
+): Promise<PaidOutcome<IncidentDocument>> {
   try {
     const response = await call(getToken, documentPath(incidentId, kind), {
       method: "POST",
-      body: JSON.stringify({ language }),
+      body: JSON.stringify({ language, ...(expectedCost !== null ? { expectedCost } : {}) }),
     });
-    return await readDocument(response);
+    if (!response) return { result: "failed", status: null };
+    const paid = await paymentAnswer(response);
+    if (paid) return paid;
+    const document = await readDocument(response);
+    return document
+      ? { result: "ok", value: document }
+      : { result: "failed", status: response.status };
   } catch {
-    return null;
+    return { result: "failed", status: null };
   }
 }
 

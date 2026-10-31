@@ -1,4 +1,4 @@
-import { useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
@@ -6,15 +6,16 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { GuidanceSkeleton, QuestionsCard } from "@/components/guidance/guidance-parts";
 import { ScreenHeader } from "@/components/navigation/screen-header";
-import { ReportLanguageProvider, StatusPanel } from "@/components/report/report-parts";
+import { CostNote, ReportLanguageProvider, StatusPanel } from "@/components/report/report-parts";
 import { EvidenceGate } from "@/components/security/evidence-gate";
 import { AppText } from "@/components/ui/app-text";
 import { KeyboardAwareScrollView } from "@/components/ui/keyboard-aware";
 import { KeyboardStickyFooter } from "@/components/ui/keyboard-sticky-footer";
 import { PrimaryButton } from "@/components/ui/primary-button";
-import { useLanguage } from "@/i18n";
 import { useGetToken } from "@/lib/auth/use-get-token";
-import { requestPlan, saveGuidanceAnswers, useGuidance } from "@/lib/guidance/api";
+import { guidanceEstimate } from "@/lib/billing/estimate";
+import { saveGuidanceAnswers, useGuidance } from "@/lib/guidance/api";
+import { planCostInput, useCostLine, usePlanRequest } from "@/lib/guidance/use-paid-guidance";
 import { goBack } from "@/lib/navigation";
 import { showToast } from "@/lib/toast";
 
@@ -24,7 +25,6 @@ import { showToast } from "@/lib/toast";
  */
 export default function QuestionsScreen() {
   const { t } = useTranslation();
-  const { language } = useLanguage();
   const insets = useSafeAreaInsets();
   const getToken = useGetToken();
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -32,7 +32,11 @@ export default function QuestionsScreen() {
   const [typed, setTyped] = useState<Record<string, string> | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const plan = state.kind === "loaded" ? state.view.plan : null;
+  const view = state.kind === "loaded" ? state.view : null;
+  const plan = view?.plan ?? null;
+  const askForPlan = usePlanRequest(id);
+  // The answers rebuild the plan: that costs credits, said before the tap.
+  const cost = useCostLine((status) => guidanceEstimate(status, id, planCostInput(view)));
   const saved = Object.fromEntries(
     (state.kind === "loaded" ? state.view.answers : []).map((a) => [a.questionId, a.answer]),
   );
@@ -54,10 +58,12 @@ export default function QuestionsScreen() {
       return;
     }
     // The answers change what to do: the plan is prepared again with them.
-    const result = await requestPlan(getToken, id, language);
+    const outcome = await askForPlan(view);
     setBusy(false);
-    showToast(result === "requested" ? t("toast.planRequested") : t("toast.answersSaved"));
-    goBack();
+    const requested = outcome.result === "ok" && outcome.value === "requested";
+    showToast(requested ? t("toast.planRequested") : t("toast.answersSaved"));
+    // Not paid for: the paywall or the credits screen is open over this one.
+    if (outcome.result !== "stopped") goBack();
   };
 
   return (
@@ -105,6 +111,9 @@ export default function QuestionsScreen() {
               busy={busy}
               disabled={!anyAnswer}
             />
+            {cost.text ? (
+              <CostNote text={cost.text} onPress={() => router.push("/credits-info")} />
+            ) : null}
           </KeyboardStickyFooter>
         ) : null}
       </EvidenceGate>

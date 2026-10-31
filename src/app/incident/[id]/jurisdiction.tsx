@@ -2,7 +2,6 @@
 // incident, when it's unknown or the guess is wrong. It's the incident's
 // country, never where the person is now. Choosing one rebuilds the plan
 // for it (the report itself keeps its own region).
-import { useAuth } from "@clerk/expo";
 import { router, useLocalSearchParams } from "expo-router";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -13,7 +12,9 @@ import { AppText } from "@/components/ui/app-text";
 import { CheckIcon } from "@/components/ui/icons";
 import { Pulse } from "@/components/ui/skeleton";
 import { useLanguage } from "@/i18n";
-import { requestPlan } from "@/lib/guidance/api";
+import { guidanceEstimate } from "@/lib/billing/estimate";
+import { useGuidance } from "@/lib/guidance/api";
+import { useCostLine, usePlanRequest } from "@/lib/guidance/use-paid-guidance";
 import { normalizeText } from "@/lib/guidance/safety";
 import { countryCodes, countryName, flagOf } from "@/lib/region/country-names";
 import { showToast } from "@/lib/toast";
@@ -26,9 +27,17 @@ export default function JurisdictionSheet() {
   const { language, script, rtl } = useLanguage();
   const { palette } = usePalette();
   const insets = useSafeAreaInsets();
-  const { getToken } = useAuth();
   const [query, setQuery] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
+  const guidance = useGuidance(id);
+  const askForPlan = usePlanRequest(id);
+  // A chosen country means official sources are searched: that price.
+  const cost = useCostLine((status) =>
+    guidanceEstimate(status, id, {
+      withSources: true,
+      firstPlan: !(guidance.state.kind === "loaded" && guidance.state.view.plan),
+    }),
+  );
 
   const all = useMemo(() => countryCodes(language), [language]);
   const q = normalizeText(query.trim());
@@ -43,9 +52,10 @@ export default function JurisdictionSheet() {
 
   const choose = async (country: string) => {
     setBusy(country);
-    const result = await requestPlan(() => getToken(), id, language, country);
+    const outcome = await askForPlan(guidance.state.kind === "loaded" ? guidance.state.view : null, country);
     setBusy(null);
-    if (result === "requested") {
+    if (outcome.result === "stopped") return;
+    if (outcome.result === "ok" && outcome.value === "requested") {
       showToast(
         t("guidance.jurisdiction.updating", { country: countryName(country, language) }),
       );
@@ -69,6 +79,12 @@ export default function JurisdictionSheet() {
         <AppText className="text-[14px] leading-[20px] text-muted dark:text-muted-dark" style={{ textAlign: "left" }}>
           {t("guidance.jurisdiction.pickerNote")}
         </AppText>
+        {/* Choosing a country prepares the plan again: what it costs. */}
+        {cost.text ? (
+          <AppText className="text-[13px] text-muted dark:text-muted-dark" style={{ textAlign: "left" }}>
+            {cost.text}
+          </AppText>
+        ) : null}
         <TextInput
           accessibilityLabel={t("guidance.jurisdiction.search")}
           value={query}

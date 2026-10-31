@@ -8,6 +8,7 @@ import { accountEmail, readyEmailsEnabled } from "@/server/account";
 import { openLink } from "@/server/app-links";
 import { sendEmail } from "@/server/email/resend";
 import { serverEnv } from "@/server/env";
+import { Sentry } from "@/server/sentry";
 import { drizzleStore } from "@/server/incidents/drizzle-store";
 import { inngest } from "@/server/inngest/client";
 import { pushRequested } from "@/server/inngest/push-events";
@@ -48,10 +49,18 @@ export const sendPush = inngest.createFunction(
             mailer: { send: sendEmail },
             assetsEndpoint: serverEnv("IMAGEKIT_URL_ENDPOINT"),
             openLink,
+            // Development only (unset in production): all ready emails go here.
+            testRecipient: process.env.EMAIL_TEST_RECIPIENT?.trim() || null,
           },
           { userId, kind, incidentId, sent: 0, idempotencyKey: `ready-email-${event.id}` },
         ),
       );
+      if (email.startsWith("rejected_")) {
+        Sentry.captureMessage(`Ready email refused by Resend (${email})`, {
+          level: "warning",
+          tags: { feature: "ready-email" },
+        });
+      }
       return { sent: 0, removed: result.removed, email };
     }
     // Receipts are ready after a while (Expo recommends ~15 minutes).

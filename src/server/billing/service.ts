@@ -2,9 +2,11 @@ import type {
   BillingStatus,
   CostChanged,
   LedgerItem,
+  MediaSummary,
+  Operation,
   PaymentRequired,
 } from "@/lib/billing/model";
-import { analysisCost } from "@/lib/billing/model";
+import { guidanceCost, reportCost } from "@/lib/billing/model";
 import {
   CREDIT_PACKS,
   OFFERINGS,
@@ -22,7 +24,7 @@ import {
   isActive,
   type SubscriptionState,
 } from "@/server/billing/state";
-import type { BillingStore, Funding, Operation, StoredAccount } from "@/server/billing/store";
+import type { BillingStore, Funding, StoredAccount } from "@/server/billing/store";
 import type { CreditLedgerRow } from "@/server/db/schema";
 
 // The rules behind billing (PLAN.md Phase 11), apart from HTTP so they can
@@ -46,6 +48,30 @@ export type BillingDeps = {
 /** One charge per analysis run: retries and repeats find the same one. */
 export const chargeIdOf = (incidentId: string, version: number) =>
   `analysis:${incidentId}:v${version}`;
+
+/** One charge per Next steps plan version. */
+export const guidanceChargeIdOf = (incidentId: string, version: number) =>
+  `guidance:${incidentId}:g${version}`;
+
+/** One charge per written document generation. */
+export const documentChargeIdOf = (incidentId: string, kind: string, generation: number) =>
+  `document:${incidentId}:${kind}:g${generation}`;
+
+/** The run a charge paid for, read back from its id (for the sweep). */
+export type ChargeRun =
+  | { kind: "analysis"; incidentId: string; version: number }
+  | { kind: "guidance"; incidentId: string; version: number }
+  | { kind: "document"; incidentId: string; documentKind: string; version: number };
+
+export function parseChargeId(id: string): ChargeRun | null {
+  let m = /^analysis:([^:]+):v(\d+)$/.exec(id);
+  if (m) return { kind: "analysis", incidentId: m[1], version: Number(m[2]) };
+  m = /^guidance:([^:]+):g(\d+)$/.exec(id);
+  if (m) return { kind: "guidance", incidentId: m[1], version: Number(m[2]) };
+  m = /^document:([^:]+):([a-z_]+):g(\d+)$/.exec(id);
+  if (m) return { kind: "document", incidentId: m[1], documentKind: m[2], version: Number(m[3]) };
+  return null;
+}
 
 /**
  * Brings the account up to date with the clock: writes off expired
@@ -83,24 +109,39 @@ function nextReset(userId: string, s: SubscriptionState, now: Date): string | nu
   return isActive(s, now) ? (allowanceWindow(userId, s, now)?.nextResetAt ?? null) : null;
 }
 
+const OPERATIONS: Operation[] = ["analysis", "update", "guidance", "document"];
+
+/** What a charge paid for, from its ledger detail. */
+function operationOf(detail: unknown): Operation | null {
+  const value = (detail as { operation?: unknown } | null)?.operation;
+  return OPERATIONS.includes(value as Operation) ? (value as Operation) : null;
+}
+
 function ledgerItem(row: CreditLedgerRow): LedgerItem | null {
   const at = row.createdAt.toISOString();
   const source = (row.source as LedgerItem["source"]) ?? null;
   switch (row.type) {
     case "grant":
-      return { type: "grant", amount: row.amount, source, incidentId: null, at };
+      return { type: "grant", amount: row.amount, source, operation: null, incidentId: null, at };
     case "reserve":
-      return { type: "spend", amount: row.amount, source: null, incidentId: row.incidentId, at };
+      return {
+        type: "spend",
+        amount: row.amount,
+        source: null,
+        operation: operationOf(row.detail),
+        incidentId: row.incidentId,
+        at,
+      };
     case "release":
       return row.amount > 0
-        ? { type: "refund", amount: row.amount, source: null, incidentId: row.incidentId, at }
+        ? { type: "refund", amount: row.amount, source: null, operation: null, incidentId: row.incidentId, at }
         : null;
     case "expire":
-      return { type: "expire", amount: row.amount, source, incidentId: null, at };
+      return { type: "expire", amount: row.amount, source, operation: null, incidentId: null, at };
     case "revoke":
-      return { type: "revoke", amount: row.amount, source, incidentId: null, at };
+      return { type: "revoke", amount: row.amount, source, operation: null, incidentId: null, at };
     case "trial_consume":
-      return { type: "trial", amount: 0, source: "trial", incidentId: row.incidentId, at };
+      return { type: "trial", amount: 0, source: "trial", operation: "analysis", incidentId: row.incidentId, at };
     default:
       // Captures and trial holds change nothing the person needs to see.
       return null;
@@ -156,6 +197,7 @@ export async function getBillingStatus(
     allowance: active && plan ? { amount: plan.allowance, period: plan.period } : null,
     nextResetAt: nextReset(userId, account, now),
     trial: await trialView(deps, account),
+    freePlanIncidentId: account.trialStatus === "consumed" ? account.trialIncidentId : null,
     pricing: PRICING,
     plans: PLANS,
     packs: CREDIT_PACKS,
@@ -231,37 +273,79 @@ export async function syncCustomer(deps: BillingDeps, userId: string) {
 export type AuthorizeInput = {
   userId: string;
   incidentId: string;
+  /** The run's version (analysis, plan) or generation (document). */
   version: number;
-  operation: Operation;
-  videoSeconds: number;
-  /** What the app showed the person; null from older app versions. */
+  /** What the person was shown; null from older app versions. */
   expectedCost: number | null;
-};
+} & (
+  | {
+      operation: "analysis" | "update";
+      /** What the AI reads: decides the cost. */
+      media: MediaSummary;
+    }
+  | {
+      operation: "guidance";
+      /** A country is known: official sources are searched and checked. */
+      withSources: boolean;
+      /** No plan is ready yet for this incident. */
+      firstPlan: boolean;
+    }
+  | { operation: "document"; documentKind: string }
+);
 
 export type AuthorizeResult =
   | { kind: "ok"; chargeId: string; funding: Funding; cost: number }
   | { kind: "payment_required"; body: PaymentRequired }
   | { kind: "cost_changed"; body: CostChanged };
 
-export function operationCost(operation: Operation, videoSeconds: number) {
-  return operation === "update" ? PRICING.update : analysisCost(PRICING.analysis, videoSeconds);
+export function operationCost(input: AuthorizeInput): number {
+  switch (input.operation) {
+    case "analysis":
+    case "update":
+      return reportCost(PRICING, input.media, input.operation).total;
+    case "guidance":
+      return guidanceCost(PRICING, input.withSources);
+    case "document":
+      return PRICING.document;
+  }
+}
+
+function chargeIdFor(input: AuthorizeInput): string {
+  switch (input.operation) {
+    case "analysis":
+    case "update":
+      return chargeIdOf(input.incidentId, input.version);
+    case "guidance":
+      return guidanceChargeIdOf(input.incidentId, input.version);
+    case "document":
+      return documentChargeIdOf(input.incidentId, input.documentKind, input.version);
+  }
 }
 
 /**
- * Pays for one analysis run before it's queued: the free analysis (first
- * analysis of an incident only), else credits. Never more than the cost
- * the person was shown.
+ * Pays for one AI run before it's queued, never more than the cost the
+ * person was shown. The free analysis pays for the first report of an
+ * incident; that incident's first Next steps plan is free too (the whole
+ * first incident is the free trial). Everything else is paid in credits.
  */
 export async function authorizeOperation(
   deps: BillingDeps,
   input: AuthorizeInput,
 ): Promise<AuthorizeResult> {
-  const cost = operationCost(input.operation, input.videoSeconds);
+  const chargeId = chargeIdFor(input);
+  const account = await refreshAccount(deps, input.userId);
+  const freePlan =
+    input.operation === "guidance" &&
+    input.firstPlan &&
+    account.trialStatus === "consumed" &&
+    account.trialIncidentId === input.incidentId;
+  // Nothing to reserve: no charge row, so settling it later does nothing.
+  if (freePlan) return { kind: "ok", chargeId, funding: "trial", cost: 0 };
+
+  const cost = operationCost(input);
   if (input.expectedCost !== null && cost > input.expectedCost) {
     return { kind: "cost_changed", body: { error: "cost_changed", cost } };
   }
-  const account = await refreshAccount(deps, input.userId);
-  const chargeId = chargeIdOf(input.incidentId, input.version);
   // The free analysis is one per account and one per email address: it's
   // only offered with the account's verified addresses, read fresh.
   const useTrial = input.operation === "analysis" && account.trialStatus !== "consumed";
@@ -307,17 +391,18 @@ export async function settleOperation(
 /**
  * Daily (and safe to run any time): settles reservations a crashed or lost
  * run left open, writes off expired credits and grants due allowances.
- * `runStatus` tells whether the run behind a charge finished with a report.
+ * `runStatus` tells whether the run behind a charge (a report, a plan, a
+ * document) delivered what it was paid for.
  */
 export async function sweepBilling(
   deps: BillingDeps,
-  runStatus: (incidentId: string, version: number) => Promise<"completed" | "running" | "other">,
+  runStatus: (run: ChargeRun) => Promise<"completed" | "running" | "other">,
 ) {
   const now = deps.now();
   let settled = 0;
   for (const charge of await deps.store.staleCharges(new Date(now.getTime() - STALE_CHARGE_MS))) {
-    const match = /^analysis:(.+):v(\d+)$/.exec(charge.id);
-    const status = match ? await runStatus(match[1], Number(match[2])) : "other";
+    const run = parseChargeId(charge.id);
+    const status = run ? await runStatus(run) : "other";
     if (status === "running") continue;
     await settleOperation(
       deps,

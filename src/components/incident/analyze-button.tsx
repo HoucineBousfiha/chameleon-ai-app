@@ -5,6 +5,7 @@ import { useCallback, useEffect, type ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, View } from "react-native";
 
+import { CostNote } from "@/components/report/report-parts";
 import { AppText } from "@/components/ui/app-text";
 import { ChevronForwardIcon } from "@/components/ui/icons";
 import { StatusChange } from "@/components/ui/status-change";
@@ -15,7 +16,7 @@ import {
 } from "@/lib/auth/pending-analysis";
 import { useGetToken } from "@/lib/auth/use-get-token";
 import { useBilling } from "@/lib/billing/api";
-import { estimateCost } from "@/lib/billing/estimate";
+import { reportEstimate } from "@/lib/billing/estimate";
 import { useBillingFormat } from "@/lib/billing/format";
 import { usePendingAnalysis } from "@/lib/incidents/analysis-queue";
 import type { IncidentDetail } from "@/lib/incidents/repository";
@@ -151,7 +152,7 @@ export function AnalyzeButton({ incident }: { incident: IncidentDetail }) {
 
   const estimate =
     billing.state.kind === "loaded" && hasEvidence
-      ? estimateCost(
+      ? reportEstimate(
           billing.state.status,
           [...incident.media, ...(incident.voiceNote ? [incident.voiceNote] : [])],
           "analysis",
@@ -193,12 +194,8 @@ export function AnalyzeButton({ incident }: { incident: IncidentDetail }) {
   return (
     <View>
       {button}
-      <AppText
-        importantForAccessibility="no"
-        className="mt-2 text-center text-[13px] text-muted dark:text-muted-dark"
-      >
-        {cost}
-      </AppText>
+      {/* Tapping the cost explains what a credit buys. */}
+      <CostNote text={cost} onPress={() => router.push("/credits-info")} />
     </View>
   );
 }

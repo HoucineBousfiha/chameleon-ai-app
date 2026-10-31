@@ -183,6 +183,14 @@ function RootLayout() {
                   contentStyle: { backgroundColor: palette.sheet },
                 }}
               />
+              {/* How AI credits work: from the paywall and every cost line. */}
+              <Stack.Screen
+                name="credits-info"
+                options={{
+                  presentation: "modal",
+                  contentStyle: { backgroundColor: palette.sheet },
+                }}
+              />
               <Stack.Screen
                 name="delete-account"
                 options={{

@@ -24,12 +24,14 @@ import { ReportLink } from "@/components/feedback/report-link";
 import { QuietEmergency, SafetyBlock } from "@/components/guidance/safety-block";
 import { ScreenHeader } from "@/components/navigation/screen-header";
 import { AnalyzingView, type AnalysisStep } from "@/components/report/analyzing-view";
-import { ReportLanguageProvider, StatusPanel } from "@/components/report/report-parts";
+import { CostNote, ReportLanguageProvider, StatusPanel } from "@/components/report/report-parts";
 import { EvidenceGate } from "@/components/security/evidence-gate";
 import { AppText } from "@/components/ui/app-text";
 import { PrimaryButton } from "@/components/ui/primary-button";
 import { useLanguage } from "@/i18n";
-import { requestPlan, useGuidance } from "@/lib/guidance/api";
+import { guidanceEstimate } from "@/lib/billing/estimate";
+import { useGuidance } from "@/lib/guidance/api";
+import { planCostInput, useCostLine, usePlanRequest } from "@/lib/guidance/use-paid-guidance";
 import type { Safety } from "@/lib/guidance/model";
 import {
   actionStatuses,
@@ -55,7 +57,7 @@ function Banner({
   tone?: "neutral" | "danger";
   icon: Parameters<typeof SymbolView>[0]["name"];
   text: string;
-  action?: { label: string; onPress: () => void; busy?: boolean };
+  action?: { label: string; onPress: () => void; busy?: boolean; note?: string | null };
 }) {
   const { palette } = usePalette();
   return (
@@ -67,11 +69,16 @@ function Banner({
         </AppText>
       </View>
       {action ? (
-        <PrimaryButton label={action.label} onPress={action.onPress} busy={action.busy} />
+        <View>
+          <PrimaryButton label={action.label} onPress={action.onPress} busy={action.busy} />
+          {action.note ? <CostNote text={action.note} onPress={explainCredits} /> : null}
+        </View>
       ) : null}
     </View>
   );
 }
+
+const explainCredits = () => router.push("/credits-info");
 
 export default function GuidanceScreen() {
   const { t } = useTranslation();
@@ -83,6 +90,7 @@ export default function GuidanceScreen() {
   const { getToken } = useAuth();
   const { palette } = usePalette();
   const { state, refresh } = useGuidance(id);
+  const askForPlan = usePlanRequest(id);
   const { state: analysis } = useIncidentAnalysis(id);
   const [requesting, setRequesting] = useState(false);
   const changeCountry = () =>
@@ -102,12 +110,18 @@ export default function GuidanceScreen() {
 
   const report = analysis.kind === "loaded" ? analysis.view.report : null;
   const view = state.kind === "loaded" ? state.view : null;
+  // What the plan (or a new one) costs, said before the tap.
+  const cost = useCostLine((status) => guidanceEstimate(status, id, planCostInput(view)));
+  const costNote = cost.text;
 
   const start = useCallback(
     async (country?: string) => {
       setRequesting(true);
-      const result = await requestPlan(() => getToken(), id, language, country);
+      const outcome = await askForPlan(view, country);
       setRequesting(false);
+      // Not paid for, or the person kept their credits: nothing to say.
+      if (outcome.result === "stopped") return;
+      const result = outcome.result === "ok" ? outcome.value : "failed";
       if (result === "requested") {
         showToast(t("toast.planRequested"));
         refresh();
@@ -120,18 +134,24 @@ export default function GuidanceScreen() {
         showToast(t("guidance.status.failure.queue_unavailable"), "error");
       }
     },
-    [getToken, id, language, refresh, t],
+    [askForPlan, getToken, language, refresh, t, view],
   );
 
-  // First visit with a report and no plan: prepare it once, by itself.
+  // First visit with a report and no plan: prepared by itself only when
+  // it's free (the free analysis's incident). Otherwise it costs credits,
+  // so the person asks for it, with the cost in front of them.
+  const freePlan = !!cost.estimate?.free;
   const autoStarted = useRef(false);
   useEffect(() => {
-    if (!view || autoStarted.current) return;
+    if (!view || autoStarted.current || !freePlan) return;
     if (view.status === null && view.reportVersion !== null) {
       autoStarted.current = true;
       queueMicrotask(() => void start());
     }
-  }, [start, view]);
+  }, [freePlan, start, view]);
+  const notStarted = !!view && view.status === null && view.reportVersion !== null && !requesting;
+  const waitingForCost = notStarted && cost.loading;
+  const askFirst = notStarted && !cost.loading && !freePlan;
 
   // Safety from the report on this device, plus what the plan found.
   let safety: Safety | null = report ? assessSafety(report) : null;
@@ -148,7 +168,7 @@ export default function GuidanceScreen() {
 
   // What the screen shows, for its transition (null: still loading).
   const phase: string | null =
-    state.kind === "loading"
+    state.kind === "loading" || waitingForCost
       ? null
       : state.kind !== "loaded"
         ? state.kind
@@ -156,12 +176,14 @@ export default function GuidanceScreen() {
           ? `plan:${plan.version}`
           : view?.reportVersion === null
             ? "no-report"
-            : running || requesting || view?.status === null
+            : askFirst
+              ? "ask"
+              : running || requesting || view?.status === null
               ? "preparing"
               : "failed";
 
   let body: ReactNode = null;
-  if (state.kind === "loading") {
+  if (state.kind === "loading" || waitingForCost) {
     body = <GuidanceSkeleton />;
   } else if (state.kind === "signed-out") {
     body = (
@@ -198,6 +220,16 @@ export default function GuidanceScreen() {
           body={t("guidance.status.noReportBody")}
         />
       );
+    } else if (askFirst) {
+      body = (
+        <StatusPanel
+          icon={{ ios: "list.bullet.clipboard", android: "checklist" }}
+          title={t("guidance.entry.title")}
+          body={t("guidance.entry.body")}
+          action={{ label: t("guidance.entry.prepare"), onPress: () => void start(), busy: requesting }}
+          note={costNote ? { text: costNote, onPress: explainCredits } : null}
+        />
+      );
     } else if (running || requesting || view.status === null) {
       const stage = view.stage ?? "sources";
       const steps: AnalysisStep[] = (["safety", "sources", "plan"] as const).map((key) => ({
@@ -230,6 +262,7 @@ export default function GuidanceScreen() {
           detail={t(`guidance.status.failure.${view.failure ?? "unknown"}`)}
           body={t("guidance.status.failedBody")}
           action={{ label: t("guidance.status.retry"), onPress: () => void start(), disabled: requesting }}
+          note={costNote ? { text: costNote, onPress: explainCredits } : null}
         />
       );
     }
@@ -270,13 +303,13 @@ export default function GuidanceScreen() {
             tone="danger"
             icon={{ ios: "exclamationmark.triangle", android: "warning" }}
             text={`${t("guidance.status.failedTitle")}. ${t("guidance.status.keptPrevious")}`}
-            action={{ label: t("guidance.status.retry"), onPress: () => void start(), busy: requesting }}
+            action={{ label: t("guidance.status.retry"), onPress: () => void start(), busy: requesting, note: costNote }}
           />
         ) : reportChanged ? (
           <Banner
             icon={{ ios: "arrow.triangle.2.circlepath", android: "sync" }}
             text={t("guidance.refresh.reportUpdated")}
-            action={{ label: t("guidance.refresh.button"), onPress: () => void start(), busy: requesting }}
+            action={{ label: t("guidance.refresh.button"), onPress: () => void start(), busy: requesting, note: costNote }}
           />
         ) : null}
         </StatusChange>

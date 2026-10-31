@@ -17,33 +17,47 @@ export const ENTITLEMENT_ID = "premium";
 /** Offerings the app shows: the paywall, and the credit packs. */
 export const OFFERINGS = { subscriptions: "default", credits: "credits" } as const;
 
+// Credits are small, whole units priced from what each AI feature really
+// costs to run (measured token use on gemini-3.8-flash: a report with a
+// minute of video reads ~8k tokens; a Next steps plan with live official
+// research reads ~85–110k plus its searches; a document ~1k). Allowances
+// and packs are sized so the AI cost stays at or under ~40% of what a
+// product earns after the store's cut, even if every credit is used
+// (estimated ~$0.028 of AI cost per credit; check the Google Cloud bill).
+// Plans are the cheapest credits (~$0.083 each); packs cost more per
+// credit because they never expire. A typical incident (a minute of video, a few
+// photos, a voice note, then Next steps) uses about 12.
+
 export const PLANS: PlanInfo[] = [
-  // 10 credits per weekly billing period.
-  { plan: "weekly", productIds: ["chameleon_weekly"], allowance: 10, period: "week" },
+  // 24 credits per weekly billing period.
+  { plan: "weekly", productIds: ["chameleon_weekly"], allowance: 24, period: "week" },
   // Billed yearly, 30 credits per month: never 360 at once.
   { plan: "yearly", productIds: ["chameleon_yearly"], allowance: 30, period: "month" },
 ];
 
 /** One-time credit packs (consumables). Bought credits don't expire. */
 export const CREDIT_PACKS: CreditPack[] = [
-  { productId: "credits_small", credits: 5 },
-  { productId: "credits_medium", credits: 15 },
-  { productId: "credits_large", credits: 40 },
+  { productId: "credits_small", credits: 15 },
+  { productId: "credits_medium", credits: 45 },
+  { productId: "credits_large", credits: 110 },
 ];
 
 /**
- * What one operation costs. One standard analysis covers Step 4 (analysis),
- * Step 5 (report and evidence timeline) and Steps 6–7 (Next steps and its
- * documents) for that incident: internal stages are never charged apart.
- * Up to 2 min of video (two full clips): 1 credit; up to 5 min: 2; more: 3.
+ * What each AI feature costs. The report covers Steps 4–5 (analysis,
+ * report, evidence timeline); Next steps (Step 6) and each written
+ * document (Step 7) are their own features, charged when the person asks
+ * for them. Checklists, PDF export, places nearby and everything without
+ * AI cost nothing. A run that fails gives its credits back.
+ *
+ * Report: 2 + 1 per started 30 s of video + 1 per started 4 photos + 1 for
+ * a voice note. A minute of video, 3 photos and a voice note: 2+2+1+1 = 6.
+ * Update: the same media part with a base of 1 (the AI reads it all again).
  */
 export const PRICING: BillingPricing = {
-  analysis: [
-    { maxVideoSeconds: 120, credits: 1 },
-    { maxVideoSeconds: 300, credits: 2 },
-    { maxVideoSeconds: null, credits: 3 },
-  ],
-  update: 1,
+  report: { base: 2, videoSecondsPerCredit: 30, photosPerCredit: 4, voiceNote: 1 },
+  updateBase: 1,
+  guidance: { withSources: 6, basic: 2 },
+  document: 1,
 };
 
 /** A reservation still open after this long is settled by the sweep. */

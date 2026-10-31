@@ -25,6 +25,7 @@ import {
   type CreditLedgerRow,
 } from "@/server/db/schema";
 import type { AppLanguage } from "@/i18n/languages";
+import type { Operation as BillingOperation } from "@/lib/billing/model";
 import { NO_SUBSCRIPTION, type SubscriptionState } from "@/server/billing/state";
 
 // Billing storage on Postgres. Everything that changes a balance calls the
@@ -36,7 +37,7 @@ export type Database = PgDatabase<PgQueryResultHKT, typeof import("@/server/db/s
 
 export type TrialStatus = BillingAccountRow["trialStatus"];
 export type Funding = "trial" | "credits";
-export type Operation = "analysis" | "update";
+export type Operation = BillingOperation;
 
 export type StoredAccount = SubscriptionState & {
   userId: string;

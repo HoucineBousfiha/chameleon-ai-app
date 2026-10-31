@@ -7,7 +7,7 @@ The spec is in [writing-block.md](writing-block.md). The plan checklist is PLAN.
 
 - RevenueCat handles purchases and paywalls. **Our backend is the only authority** for the free analysis, credit balances, charges and refunds.
 - The app never decides access or credits. It shows what `GET /api/billing` returns. After a purchase it calls `POST /api/billing/sync`, and the server re-reads the customer from RevenueCat's REST API with the secret key.
-- Recording, saved evidence, existing reports, Next steps for an analysed incident, and emergency numbers **never need credits**.
+- Recording, saved evidence, existing reports (reading them), checklists, PDF export, places nearby and emergency numbers **never need credits**. Every AI feature does: the report, its updates, Next steps and each written document.
 - Prices always come from the store, in the person's currency. The app never hardcodes a price.
 
 ## Products and rules
@@ -16,11 +16,11 @@ All rules live in `src/server/billing/config.ts` and change with a deploy, not a
 
 | What | Product id | Store type | Gives |
 | --- | --- | --- | --- |
-| Weekly plan (target $1.99/week) | `chameleon_weekly` | Auto-renewing subscription, 1 week | 10 credits per weekly billing period |
+| Weekly plan (target $1.99/week) | `chameleon_weekly` | Auto-renewing subscription, 1 week | 24 credits per weekly billing period |
 | Yearly plan (target $29.99/year) | `chameleon_yearly` | Auto-renewing subscription, 1 year | 30 credits per month of the paid year |
-| Small pack (target $1.99) | `credits_small` | Consumable | 5 credits |
-| Medium pack (target $4.99) | `credits_medium` | Consumable | 15 credits |
-| Large pack (target $9.99) | `credits_large` | Consumable | 40 credits |
+| Small pack (target $1.99) | `credits_small` | Consumable | 15 credits |
+| Medium pack (target $4.99) | `credits_medium` | Consumable | 45 credits |
+| Large pack (target $9.99) | `credits_large` | Consumable | 110 credits |
 
 - Entitlement: `premium`. Both plans unlock it. It means subscription access, not a balance.
 - Offerings: `default` (weekly + annual packages, shown by the paywall) and `credits` (the three packs, shown on the credits screen).
@@ -28,19 +28,24 @@ All rules live in `src/server/billing/config.ts` and change with a deploy, not a
 
 ### What costs credits
 
-| Operation | Cost |
-| --- | --- |
-| First analysis of an incident, up to 2 min of video in total | 1 |
-| First analysis, up to 5 min of video | 2 |
-| First analysis, more than 5 min of video | 3 |
-| "Update report" (the analysis run again with answers or new evidence) | 1 |
+Credits are small whole units (a balance never shows a fraction), priced per AI feature from what it really costs to run. Measured on the dev database with `gemini-3.8-flash`: a report with 74 s of video reads ~7.8k tokens and writes ~1.2–2.1k; each photo adds ~1.1k; a Next steps plan with live official research reads ~85–110k and writes ~6–13k, plus its Google Search grounding queries; a written document reads and writes ~1k each. Next steps is by far the most expensive step.
 
-One charge covers the whole standard experience for that run: Step 4 (analysis), Step 5 (report and evidence timeline), and Steps 6–7 (Next steps and its documents). Internal AI stages are never charged separately. The cost is shown before the tap: under "Analyze with AI" and in the "Update report" strip. The app sends it as `expectedCost`. If the server's cost is higher, it answers `409 cost_changed` and the app asks the person to confirm. The server never charges more than was shown.
+| Feature | Cost | Charge id |
+| --- | --- | --- |
+| AI report (first analysis of an incident) | 2 + 1 per started 30 s of video (all clips together) + 1 per started 4 photos + 1 for a voice note | `analysis:<incident>:v<n>` |
+| "Update report" (the AI reads all the evidence again with the answers or new evidence) | 1 + the same media part | `analysis:<incident>:v<n>` |
+| Next steps plan (each plan version: first plan, a refresh after new answers, a new country, an updated report) | 6 with a known country (official sources searched and checked); 2 without (no research) | `guidance:<incident>:g<n>` |
+| Written document (statement, timeline, complaint), each time it's written | 1 | `document:<incident>:<kind>:g<n>` |
+| Checklists, PDF export, places nearby | free | — |
+
+A typical incident (a minute of video, 3 photos, a voice note, then Next steps) uses 6 + 6 = 12. Sizing rule: AI cost at or under ~40% of a product's revenue after the store's 15% cut, even if every credit is used. With assumed Gemini prices (~$0.50/M input, ~$3/M output, ~$14 per 1,000 search queries) a typical incident costs ~$0.33, so ~$0.028 per credit. Plans give the cheapest credits (~$0.083 each); packs cost $0.13 → $0.09 per credit since they never expire. Check the real cost per credit against the Google Cloud bill and tune `PLANS`, `CREDIT_PACKS` and `PRICING` in `src/server/billing/config.ts` (a deploy, no app release).
+
+The cost is shown before every tap: under "Analyze with AI", in the "Update report" strip, on the Next steps screen ("Prepare my plan", "Update the plan", "Try again"), under "Save and update the plan" for its questions, in the country picker, and on written documents ("Write it", "Update with these details"). Tapping a cost line opens **How credits work** (`/credits-info`), also linked from the paywall ("What does a credit buy?") and the credits screen: every number on it comes from `GET /api/billing`. Because Next steps and documents cost credits, they no longer start by themselves: the person asks, with the cost in front of them (a checklist, and the free plan below, still start by themselves). The app sends the cost as `expectedCost`. If the server's cost is higher, it answers `409 cost_changed` and the app asks the person to confirm. The server never charges more than was shown. `402` opens the paywall or the credits screen; nothing is queued. A run that fails, is superseded or is abandoned gives its credits back (the plan and document Inngest jobs settle their charge; the hourly sweep settles any left open, by charge kind).
 
 ### The free analysis
 
 - One per account (the Clerk user id) **and one per email address**, controlled on the server (`billing_accounts.trial_*`, `trial_redemptions`). It is not a store trial and never converts into a subscription. No payment details are needed.
-- It covers the first analysis of one incident, whatever its cost tier. A report update is never free.
+- It covers the first report of one incident, whatever it would cost, **and that incident's first Next steps plan** (free until one plan is ready for it; `freePlanIncidentId` in `GET /api/billing`). A report update, a plan refresh and written documents are never free.
 - It is **reserved** when the analysis is queued and **consumed** only when the report is ready. A failed, abandoned or deleted run gives it back. Concurrent requests from several devices can't take it twice (per-account lock in SQL).
 - Restoring purchases never recreates it.
 
@@ -87,7 +92,7 @@ Migrations: `drizzle/0012_billing.sql` (tables), `drizzle/0013_billing_functions
 | --- | --- |
 | `billing_accounts` | Per account: free analysis state, and our copy of the subscription (plan, period, expiry, grace, renewal, refund, management URL) |
 | `credit_grants` | Credits given: one row per allowance period or pack, with `remaining` and `expires_at` |
-| `credit_charges` | One per analysis run (`analysis:<incident>:v<version>`): reserved → captured or released, with the grants that paid |
+| `credit_charges` | One per paid AI run (`analysis:<incident>:v<n>`, `guidance:<incident>:g<n>`, `document:<incident>:<kind>:g<n>`): reserved → captured or released, with the grants that paid |
 | `credit_ledger` | Append-only history of every change (grant, reserve, capture, release, expire, revoke, trial_*), with the balance after it |
 | `billing_events` | RevenueCat webhook deliveries by event id (dedupe), without prices |
 | `trial_redemptions` | One row per keyed email fingerprint that took the free analysis (`reserved` while its run goes, then `consumed`). Kept after account deletion, without the account id |
@@ -134,7 +139,7 @@ None of this has been done from the code. Check each item:
 6. Create the entitlement `premium` and attach **only** the two subscriptions (not the packs).
 7. Create the offering `default` (set as current) with packages Weekly → `chameleon_weekly` and Annual → `chameleon_yearly`.
 8. Create the offering `credits` with three custom packages, one per pack.
-9. Paywalls: design the paywall for `default`. Headline "Be ready for whatever happens.", supporting text "Document incidents, understand the evidence, and get clear guidance on what to do next." For each plan, show the localized price, billing period, auto-renewal, credits included (10 per week / 30 per month), that credits reset each period, and that packs exist. Show yearly as the better value only when real prices support it. No fake discounts, no countdowns. Add a close button and Restore. Localize it in English, French and Arabic (Darija screens get Arabic). Configure a dark-mode variant: the RevenueCat paywall follows the **device** appearance, not the app's own Light/Dark setting.
+9. Paywalls: design the paywall for `default`. Headline "Be ready for whatever happens.", supporting text "Document incidents, understand the evidence, and get clear guidance on what to do next." For each plan, show the localized price, billing period, auto-renewal, credits included (24 per week / 30 per month), that credits reset each period, and that packs exist. Show yearly as the better value only when real prices support it. No fake discounts, no countdowns. Add a close button and Restore. Localize it in English, French and Arabic (Darija screens get Arabic). Configure a dark-mode variant: the RevenueCat paywall follows the **device** appearance, not the app's own Light/Dark setting.
 10. Integrations → Webhooks: URL `https://<api host>/api/webhooks/revenuecat`. Development uses the ngrok tunnel. Set the Authorization header value to `REVENUECAT_WEBHOOK_AUTH`, and optionally the signing secret. Send all events, for both sandbox and production.
 11. Set up App Store Server Notifications and Google Real-time developer notifications to RevenueCat (faster cancellations and expirations).
 12. Set localized prices in both stores (Morocco: MAD where available).

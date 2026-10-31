@@ -19,7 +19,12 @@ import {
 import { normalizeCountry } from "@/lib/region/resolve";
 import { AI_DOCUMENTS, buildChecklist } from "@/server/guidance/documents";
 import type { GuidanceStore } from "@/server/guidance/store";
-import type { ServiceResult } from "@/server/incidents/service";
+import type { AuthorizeInput, AuthorizeResult } from "@/server/billing/service";
+import {
+  documentChargeIdOf,
+  guidanceChargeIdOf,
+} from "@/server/billing/service";
+import { parseExpectedCost, type ServiceResult } from "@/server/incidents/service";
 import type { IncidentStore, StoredIncident } from "@/server/incidents/store";
 import { searchPlaces, type PlacesProvider } from "@/server/places/provider";
 import type { RoutingProvider } from "@/server/places/routing";
@@ -49,8 +54,20 @@ export type GuidanceServiceDeps = {
   places: PlacesProvider;
   /** Travel times for nearby places; none without a routing provider. */
   routing?: RoutingProvider | null;
+  /** Pays for a plan or a document before it's queued (src/server/billing). */
+  billing: {
+    authorize(input: AuthorizeInput): Promise<AuthorizeResult>;
+    release(chargeId: string, reason: string): Promise<void>;
+  };
   now(): Date;
 };
+
+/** A refused payment, as the API answers it. */
+function refused(payment: Exclude<AuthorizeResult, { kind: "ok" }>) {
+  return payment.kind === "payment_required"
+    ? { status: 402 as const, body: payment.body }
+    : { status: 409 as const, body: payment.body };
+}
 
 export type Result<T> = ServiceResult<T>;
 
@@ -144,7 +161,11 @@ export function resolveJurisdiction(
   };
 }
 
-/** POST /api/incidents/:id/guidance: build (or refresh) the plan. */
+/**
+ * POST /api/incidents/:id/guidance: build (or refresh) the plan. Paid in
+ * credits (the free trial's incident gets its first plan free): 402 when
+ * it isn't paid for, 409 `cost_changed` when it costs more than shown.
+ */
 export async function requestGuidance(
   deps: GuidanceServiceDeps,
   userId: string,
@@ -168,21 +189,66 @@ export async function requestGuidance(
   );
 
   const now = deps.now();
+  const staleBefore = new Date(now.getTime() - PLAN_STALL_AFTER_MS).toISOString();
+  const state = await deps.store.planState(incident.id);
+  const runningAnswer = (current: typeof state) => ({
+    status: 202 as const,
+    body: {
+      status: current?.status === "processing" ? ("processing" as const) : ("queued" as const),
+      version: current?.version ?? 0,
+    },
+  });
+  // Already being prepared: asking again changes nothing, costs nothing.
+  if (
+    (state?.status === "queued" || state?.status === "processing") &&
+    !!state.statusChangedAt &&
+    Date.parse(state.statusChangedAt) >= Date.parse(staleBefore)
+  ) {
+    return runningAnswer(state);
+  }
+
+  // Paid before it's queued, given back if it fails (src/server/billing).
+  // Official research only runs with a country, so it costs less without.
+  const payFor = (version: number) =>
+    deps.billing.authorize({
+      userId,
+      incidentId: incident.id,
+      version,
+      operation: "guidance",
+      withSources: !!jurisdiction.country,
+      firstPlan: !previous,
+      expectedCost: parseExpectedCost(body),
+    });
+  const expected = (state?.version ?? 0) + 1;
+  let payment = await payFor(expected);
+  if (payment.kind !== "ok") return refused(payment);
+
   const version = await deps.store.beginPlan(
     incident.id,
     { reportVersion: report.version, language: b.language, jurisdiction },
-    new Date(now.getTime() - PLAN_STALL_AFTER_MS).toISOString(),
+    staleBefore,
     now.toISOString(),
   );
-  if (version === null) {
-    const state = await deps.store.planState(incident.id);
-    return {
-      status: 202,
-      body: {
-        status: state?.status === "processing" ? "processing" : "queued",
-        version: state?.version ?? 0,
-      },
-    };
+  if (version !== expected) {
+    await deps.billing.release(payment.chargeId, "not_started");
+    // Another request started it meanwhile: that one is paid for.
+    if (version === null) return runningAnswer(await deps.store.planState(incident.id));
+    payment = await payFor(version);
+    if (payment.kind !== "ok") {
+      const at = deps.now().toISOString();
+      await deps.store.failPlan(incident.id, version, "queue_unavailable", at);
+      await deps.store.setPlanStatus(
+        incident.id,
+        version,
+        { status: "failed", stage: null, failure: "queue_unavailable" },
+        at,
+      );
+      return refused(payment);
+    }
+  }
+  // A stalled plan this one replaces gives its credits back.
+  if (version > 1) {
+    await deps.billing.release(guidanceChargeIdOf(incident.id, version - 1), "superseded");
   }
   try {
     await deps.queue.send({
@@ -197,6 +263,7 @@ export async function requestGuidance(
     });
   } catch {
     const at = deps.now().toISOString();
+    await deps.billing.release(payment.chargeId, "queue_unavailable");
     await deps.store.failPlan(incident.id, version, "queue_unavailable", at);
     await deps.store.setPlanStatus(
       incident.id,
@@ -324,7 +391,8 @@ export async function getDocument(
 
 /**
  * POST /api/incidents/:id/documents/:kind: prepare it (again). Checklists
- * are built at once (no AI); written documents are queued.
+ * are built at once (no AI, free); written documents are paid in credits
+ * and queued (402 / 409 `cost_changed` like an analysis).
  */
 export async function requestDocument(
   deps: GuidanceServiceDeps,
@@ -367,7 +435,41 @@ export async function requestDocument(
     now.getTime() - Date.parse(existing.updatedAt) < PLAN_STALL_AFTER_MS) {
     return { status: 202, body: documentView(existing) };
   }
+  // Each written version is paid (credits), and given back if it fails.
+  const payFor = (generation: number) =>
+    deps.billing.authorize({
+      userId,
+      incidentId: incident.id,
+      version: generation,
+      operation: "document",
+      documentKind: kind,
+      expectedCost: parseExpectedCost(body),
+    });
+  const expected = (existing?.generation ?? 0) + 1;
+  let payment = await payFor(expected);
+  if (payment.kind !== "ok") return refused(payment);
   const generation = await deps.store.beginDocument(incident.id, kind, now.toISOString());
+  if (generation !== expected) {
+    await deps.billing.release(payment.chargeId, "not_started");
+    payment = await payFor(generation);
+    if (payment.kind !== "ok") {
+      await deps.store.saveDocument(
+        incident.id,
+        kind,
+        generation,
+        { status: "failed", failure: "ai_unavailable" },
+        deps.now().toISOString(),
+      );
+      return refused(payment);
+    }
+  }
+  // A stalled generation this one replaces gives its credits back.
+  if (generation > 1) {
+    await deps.billing.release(
+      documentChargeIdOf(incident.id, kind, generation - 1),
+      "superseded",
+    );
+  }
   try {
     await deps.queue.send({
       id: `document-${incident.id}-${kind}-g${generation}`,
@@ -382,6 +484,7 @@ export async function requestDocument(
       },
     });
   } catch {
+    await deps.billing.release(payment.chargeId, "queue_unavailable");
     await deps.store.saveDocument(
       incident.id,
       kind,

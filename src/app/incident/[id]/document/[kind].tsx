@@ -15,7 +15,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ReportLink } from "@/components/feedback/report-link";
 import { VerificationBadge } from "@/components/guidance/guidance-parts";
 import { ScreenHeader } from "@/components/navigation/screen-header";
-import { ReportLanguageProvider, StatusPanel } from "@/components/report/report-parts";
+import { CostNote, ReportLanguageProvider, StatusPanel } from "@/components/report/report-parts";
 import { EvidenceGate } from "@/components/security/evidence-gate";
 import { AppText } from "@/components/ui/app-text";
 import { CheckIcon } from "@/components/ui/icons";
@@ -26,7 +26,9 @@ import { Pulse, Skeleton, SkeletonScreen, SkeletonText } from "@/components/ui/s
 import { LANGUAGES } from "@/i18n/languages";
 import { useLanguage } from "@/i18n";
 import { useGetToken } from "@/lib/auth/use-get-token";
-import { prepareDocument, saveDocument, useIncidentDocument } from "@/lib/guidance/api";
+import { documentEstimate } from "@/lib/billing/estimate";
+import { saveDocument, useIncidentDocument } from "@/lib/guidance/api";
+import { useCostLine, useDocumentRequest } from "@/lib/guidance/use-paid-guidance";
 import {
   CHECKLIST_GROUPS,
   isDocumentKind,
@@ -95,18 +97,26 @@ export default function DocumentScreen() {
   const report = analysis.kind === "loaded" ? analysis.view.report : null;
   const [edits, setEdits] = useState<Edits>(EMPTY);
   const [busy, setBusy] = useState<"save" | "review" | "regenerate" | "export" | null>(null);
+  const checklist = kind === "evidence_checklist" || kind === "insurance_checklist";
+  // Written documents are written by the AI and cost credits; checklists
+  // are built from the report on the server, free.
+  const paid = !checklist;
+  const prepare = useDocumentRequest(id, kind, paid);
+  const cost = useCostLine(documentEstimate);
+  const costNote = paid && cost.text ? cost.text : null;
+  const explainCredits = () => router.push("/credits-info");
 
-  // First visit: prepare it (the person tapped "Prepare").
+  // First visit: a checklist is prepared by itself; a written document
+  // waits for the person to ask (it costs credits, shown on the button).
   const asked = useRef(false);
   useEffect(() => {
-    if (state.kind !== "missing" || asked.current) return;
+    if (state.kind !== "missing" || asked.current || paid) return;
     asked.current = true;
-    void prepareDocument(() => getToken(), id, kind, language).then((doc) => {
-      if (doc) replace(doc);
-      else showToast(t("guidance.documents.saveFailed"), "error");
-      if (doc?.status === "generating") refresh();
+    void prepare().then((outcome) => {
+      if (outcome.result === "ok") replace(outcome.value);
+      else if (outcome.result === "failed") showToast(t("guidance.documents.saveFailed"), "error");
     });
-  }, [getToken, id, kind, language, refresh, replace, state.kind, t]);
+  }, [paid, prepare, replace, state.kind, t]);
 
   const persist = async (review: boolean): Promise<IncidentDocument | null> => {
     setBusy(review ? "review" : "save");
@@ -146,17 +156,19 @@ export default function DocumentScreen() {
 
   const doc = state.kind === "loaded" ? state.document : null;
   const content: DocumentContent | null = doc?.content ?? null;
-  const checklist = kind === "evidence_checklist" || kind === "insurance_checklist";
 
   const regenerate = async () => {
     if (dirty && !(await persist(false))) return;
     setBusy("regenerate");
-    const next = await prepareDocument(() => getToken(), id, kind, language);
+    const outcome = await prepare();
     setBusy(null);
-    if (!next) {
+    // Not paid for (paywall open) or the person kept their credits.
+    if (outcome.result === "stopped") return;
+    if (outcome.result === "failed") {
       showToast(t("guidance.documents.saveFailed"), "error");
       return;
     }
+    const next = outcome.value;
     replace(next);
     if (next.status === "generating") {
       showToast(t("toast.draftRequested"));
@@ -177,8 +189,11 @@ export default function DocumentScreen() {
     }
   };
 
-  const phase: string | null =
-    state.kind === "loading" || state.kind === "missing" || doc?.status === "generating"
+  // A written document nobody asked for yet: the person decides.
+  const askFirst = state.kind === "missing" && paid && !cost.loading && busy !== "regenerate";
+  const phase: string | null = askFirst
+    ? "ask"
+    : state.kind === "loading" || state.kind === "missing" || doc?.status === "generating"
       ? null
       : state.kind === "unavailable"
         ? "unavailable"
@@ -187,7 +202,21 @@ export default function DocumentScreen() {
           : "document";
 
   let body;
-  if (state.kind === "loading" || state.kind === "missing" || doc?.status === "generating") {
+  if (askFirst) {
+    body = (
+      <StatusPanel
+        icon={{ ios: "doc.text", android: "description" }}
+        title={t(`guidance.documents.names.${kind}`)}
+        body={t(`guidance.documents.hints.${kind}`)}
+        action={{
+          label: t("guidance.documents.write"),
+          onPress: () => void regenerate(),
+          disabled: busy !== null,
+        }}
+        note={costNote ? { text: costNote, onPress: explainCredits } : null}
+      />
+    );
+  } else if (state.kind === "loading" || state.kind === "missing" || doc?.status === "generating") {
     body = (
       <>
         {doc?.status === "generating" ? (
@@ -222,6 +251,7 @@ export default function DocumentScreen() {
         title={t("guidance.documents.failedTitle")}
         detail={t(`guidance.documents.failure.${doc.failure ?? "ai_unavailable"}`)}
         action={{ label: t("guidance.documents.retry"), onPress: () => void regenerate(), disabled: busy !== null }}
+        note={costNote ? { text: costNote, onPress: explainCredits } : null}
       />
     );
   } else if (doc && content) {
@@ -365,6 +395,7 @@ export default function DocumentScreen() {
                 </AppText>
               </Pulse>
             </Pressable>
+            {costNote ? <CostNote text={costNote} onPress={explainCredits} /> : null}
           </View>
         ) : null}
 

@@ -2,7 +2,7 @@ import type { AppLanguage } from "@/i18n/languages";
 import { packOf, planInfo, planOf } from "@/server/billing/config";
 import { accountOf, type ProcessOutcome, type RcEvent } from "@/server/billing/webhook";
 import { billingEmail, type BillingEmailKind } from "@/server/email/billing-email";
-import { EmailError, type OutgoingEmail } from "@/server/email/resend";
+import { permanentRefusal, type OutgoingEmail } from "@/server/email/resend";
 
 // Which RevenueCat events get an email, and sending it. Only verified,
 // processed events (src/server/billing/webhook.ts): never what the app says.
@@ -95,9 +95,8 @@ export async function sendBillingEmail(
   } catch (error) {
     // A refusal won't change on retry (unverified sender, bad address):
     // reported, not retried. Rate limits and outages are retried.
-    if (error instanceof EmailError && error.status >= 400 && error.status < 500 && error.status !== 429) {
-      return `rejected_${error.status}`;
-    }
+    const status = permanentRefusal(error);
+    if (status !== null) return `rejected_${status}`;
     throw error;
   }
   return recipient === to ? "sent" : "sent_to_test_inbox";

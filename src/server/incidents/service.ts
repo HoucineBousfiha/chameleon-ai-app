@@ -1,6 +1,6 @@
 import { isAppLanguage } from "@/i18n/languages";
 import {
-  videoSecondsOf,
+  mediaOf,
   type CostChanged,
   type PaymentRequired,
 } from "@/lib/billing/model";
@@ -475,7 +475,7 @@ function parseKeys(
 }
 
 /** The cost the app showed for this run (credits), or null if it didn't say. */
-function parseExpectedCost(body: unknown): number | null {
+export function parseExpectedCost(body: unknown): number | null {
   const v = (typeof body === "object" && body !== null ? body : {}) as Record<string, unknown>;
   return typeof v.expectedCost === "number" &&
     Number.isInteger(v.expectedCost) &&
@@ -539,7 +539,7 @@ export async function startAnalysis(
       incidentId: incident.id,
       version,
       operation: hasReport ? "update" : "analysis",
-      videoSeconds: videoSecondsOf(evidence),
+      media: mediaOf(evidence),
       expectedCost: parseExpectedCost(body),
     });
   const expected = incident.analysisVersion + 1;

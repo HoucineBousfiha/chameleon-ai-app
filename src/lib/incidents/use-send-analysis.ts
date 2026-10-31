@@ -1,14 +1,11 @@
 import { useAuth } from "@clerk/expo";
-import { router } from "expo-router";
 import { useCallback, useState } from "react";
-import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
-import { Alert } from "react-native";
 
 import { useLanguage } from "@/i18n";
 import { refreshBilling } from "@/lib/billing/api";
-import { estimateCost } from "@/lib/billing/estimate";
-import type { PaymentRequired } from "@/lib/billing/model";
+import { reportEstimate } from "@/lib/billing/estimate";
+import { confirmCost, openPayment } from "@/lib/billing/payment";
 import {
   requestAnalysis,
   type AnalysisProgress,
@@ -24,27 +21,6 @@ import {
 import { currentConnection } from "@/lib/network";
 import { Sentry } from "@/lib/sentry";
 import { showToast } from "@/lib/toast";
-
-/** No plan: the paywall. Subscribed but out of credits: wait or buy a pack. */
-function openPayment(reason: PaymentRequired["reason"]) {
-  if (reason === "subscription_required") router.push("/paywall");
-  else router.push("/credits?reason=out");
-}
-
-/** A decision, so a native dialog (AGENTS.md rule 6). */
-function confirmCost(t: TFunction, cost: number) {
-  return new Promise<boolean>((resolve) =>
-    Alert.alert(
-      t("billing.cost.changedTitle"),
-      t("billing.cost.changedBody", { cost }),
-      [
-        { text: t("common.cancel"), style: "cancel", onPress: () => resolve(false) },
-        { text: t("billing.cost.continue"), onPress: () => resolve(true) },
-      ],
-      { cancelable: true, onDismiss: () => resolve(false) },
-    ),
-  );
-}
 
 /**
  * Sends an incident for analysis (first report, retry or update) and
@@ -91,7 +67,7 @@ export function useSendAnalysis() {
         let expectedCost: number | null = null;
         if (status) {
           const evidence = [...incident.media, ...(incident.voiceNote ? [incident.voiceNote] : [])];
-          const estimate = estimateCost(status, evidence, options.kind ?? "analysis");
+          const estimate = reportEstimate(status, evidence, options.kind ?? "analysis");
           if (!estimate.affordable) {
             openPayment(status.subscription?.active ? "insufficient_credits" : "subscription_required");
             return { result: "payment-required", version: null };

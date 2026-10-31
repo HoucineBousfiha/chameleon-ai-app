@@ -30,9 +30,9 @@ type Product = {
 const PRODUCTS: Product[] = [
   { storeIdentifier: "chameleon_weekly", type: "subscription", displayName: "Weekly", title: "Chameleon AI Weekly", duration: "P1W" },
   { storeIdentifier: "chameleon_yearly", type: "subscription", displayName: "Yearly", title: "Chameleon AI Yearly", duration: "P1Y" },
-  { storeIdentifier: "credits_small", type: "consumable", displayName: "5 AI credits", title: "5 AI credits" },
-  { storeIdentifier: "credits_medium", type: "consumable", displayName: "15 AI credits", title: "15 AI credits" },
-  { storeIdentifier: "credits_large", type: "consumable", displayName: "40 AI credits", title: "40 AI credits" },
+  { storeIdentifier: "credits_small", type: "consumable", displayName: "15 AI credits", title: "15 AI credits" },
+  { storeIdentifier: "credits_medium", type: "consumable", displayName: "45 AI credits", title: "45 AI credits" },
+  { storeIdentifier: "credits_large", type: "consumable", displayName: "110 AI credits", title: "110 AI credits" },
 ];
 const ENTITLEMENT = { lookupKey: "premium", displayName: "Premium", products: ["chameleon_weekly", "chameleon_yearly"] };
 const OFFERINGS = [
@@ -50,9 +50,9 @@ const OFFERINGS = [
     displayName: "AI credit packs",
     current: false,
     packages: [
-      { lookupKey: "credits_small", displayName: "5 AI credits", product: "credits_small" },
-      { lookupKey: "credits_medium", displayName: "15 AI credits", product: "credits_medium" },
-      { lookupKey: "credits_large", displayName: "40 AI credits", product: "credits_large" },
+      { lookupKey: "credits_small", displayName: "15 AI credits", product: "credits_small" },
+      { lookupKey: "credits_medium", displayName: "45 AI credits", product: "credits_medium" },
+      { lookupKey: "credits_large", displayName: "110 AI credits", product: "credits_large" },
     ],
   },
 ];

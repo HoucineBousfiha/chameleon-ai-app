@@ -229,6 +229,17 @@ export default function CreditsScreen() {
         >
           {t("billing.credits.note")}
         </AppText>
+        <Pressable
+          accessibilityRole="button"
+          hitSlop={6}
+          onPress={() => router.push("/credits-info")}
+          className="mt-3 flex-row items-center gap-1.5 self-start px-1 active:opacity-60"
+        >
+          <SymbolView name={{ ios: "info.circle", android: "info" }} size={14} tintColor={palette.electric} />
+          <AppText weight="semibold" className="text-[14px] text-electric dark:text-electric-dark">
+            {t("billing.explain.open")}
+          </AppText>
+        </Pressable>
       </>
     );
   }

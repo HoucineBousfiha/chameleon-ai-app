@@ -49,6 +49,7 @@ import {
   type FetchedPage,
   type RawClaim,
 } from "@/server/guidance/verify";
+import type { AuthorizeInput, AuthorizeResult } from "@/server/billing/service";
 import type { StoredIncident } from "@/server/incidents/store";
 import { fromGoogle } from "@/server/places/google";
 import { toPlace } from "@/server/places/osm";
@@ -185,12 +186,41 @@ function serviceDeps(
 ) {
   const sent: { id: string; name: string; data: Record<string, unknown> }[] = [];
   const calls: unknown[] = [];
-  const deps: GuidanceServiceDeps & { sent: typeof sent; placeCalls: unknown[]; queueDown: boolean } = {
+  // Billing stand-in: records what's charged and given back (the rules
+  // themselves are tested in src/server/billing/billing.test.ts).
+  const charged: AuthorizeInput[] = [];
+  const released: { chargeId: string; reason: string }[] = [];
+  const deps: GuidanceServiceDeps & {
+    sent: typeof sent;
+    placeCalls: unknown[];
+    queueDown: boolean;
+    charged: AuthorizeInput[];
+    released: typeof released;
+    /** The next authorization's answer, instead of "paid". */
+    refuse: Exclude<AuthorizeResult, { kind: "ok" }> | null;
+  } = {
     store,
     incidents,
     sent,
     placeCalls: calls,
     queueDown: false,
+    charged,
+    released,
+    refuse: null,
+    billing: {
+      async authorize(input) {
+        if (deps.refuse) return deps.refuse;
+        charged.push(input);
+        const id =
+          input.operation === "document"
+            ? `document:${input.incidentId}:${input.documentKind}:g${input.version}`
+            : `${input.operation}:${input.incidentId}:g${input.version}`;
+        return { kind: "ok", chargeId: id, funding: "credits", cost: 1 };
+      },
+      async release(chargeId, reason) {
+        released.push({ chargeId, reason });
+      },
+    },
     queue: {
       async send(event) {
         if (deps.queueDown) throw new Error("queue down");
@@ -1112,6 +1142,21 @@ describe("documents", () => {
     assert.equal(deps.sent.length, 0, "a checklist is built without the AI and sent nowhere");
   });
 
+  it("writes no document without payment", async () => {
+    const incidents = memoryStore();
+    const store = memoryGuidanceStore();
+    await seed(incidents);
+    const deps = serviceDeps(incidents, store);
+    deps.refuse = {
+      kind: "payment_required",
+      body: { error: "payment_required", reason: "subscription_required", cost: 1, available: 0, nextResetAt: null },
+    };
+    const refused = await requestDocument(deps, ALICE, INCIDENT_ID, "complaint", { language: "en" });
+    assert.equal(refused.status, 402);
+    assert.equal(deps.sent.length, 0);
+    assert.equal(await store.getDocument(INCIDENT_ID, "complaint"), null);
+  });
+
   it("queues written drafts once per generation and writes them from the report only", async () => {
     const incidents = memoryStore();
     const store = memoryGuidanceStore();
@@ -1123,6 +1168,13 @@ describe("documents", () => {
     assert.equal(again.status, 202);
     assert.equal(deps.sent.length, 1);
     assert.equal(deps.sent[0].data.runKey, `${INCIDENT_ID}:statement:1`);
+    // Paid once, for that generation; a checklist is never charged.
+    assert.deepEqual(
+      deps.charged.map((c) => c.operation === "document" && `${c.documentKind}:${c.version}`),
+      ["statement:1"],
+    );
+    await requestDocument(deps, ALICE, INCIDENT_ID, "evidence_checklist", { language: "en" });
+    assert.equal(deps.charged.length, 1);
 
     let prompt = "";
     const result = await runDocumentPipeline(
@@ -1202,7 +1254,7 @@ describe("guidance requests", () => {
     assert.equal((await getGuidanceView(deps, MALLORY, INCIDENT_ID)).status, 404);
   });
 
-  it("marks the plan failed when the queue is down, never stuck", async () => {
+  it("marks the plan failed when the queue is down, never stuck, and gives the credits back", async () => {
     const incidents = memoryStore();
     const store = memoryGuidanceStore();
     await seed(incidents);
@@ -1212,6 +1264,46 @@ describe("guidance requests", () => {
     const view = (await getGuidanceView(deps, ALICE, INCIDENT_ID)).body as { status: string; failure: string };
     assert.equal(view.status, "failed");
     assert.equal(view.failure, "queue_unavailable");
+    assert.deepEqual(deps.released, [
+      { chargeId: `guidance:${INCIDENT_ID}:g1`, reason: "queue_unavailable" },
+    ]);
+  });
+
+  it("pays for a plan before it's queued, once per run, and never while one runs", async () => {
+    const incidents = memoryStore();
+    const store = memoryGuidanceStore();
+    await seed(incidents);
+    const deps = serviceDeps(incidents, store);
+    await requestGuidance(deps, ALICE, INCIDENT_ID, { language: "en", expectedCost: 6 });
+    // Asking again while it runs: no second charge.
+    await requestGuidance(deps, ALICE, INCIDENT_ID, { language: "en", expectedCost: 6 });
+    assert.equal(deps.charged.length, 1);
+    const [charge] = deps.charged;
+    assert.equal(charge.operation, "guidance");
+    assert.equal(charge.version, 1);
+    assert.equal(charge.expectedCost, 6);
+    assert.ok(charge.operation === "guidance" && charge.firstPlan);
+    assert.ok(charge.operation === "guidance" && charge.withSources, "the incident's country is known");
+  });
+
+  it("queues nothing without payment, and says why", async () => {
+    const incidents = memoryStore();
+    const store = memoryGuidanceStore();
+    await seed(incidents);
+    const deps = serviceDeps(incidents, store);
+    deps.refuse = {
+      kind: "payment_required",
+      body: { error: "payment_required", reason: "insufficient_credits", cost: 6, available: 2, nextResetAt: null },
+    };
+    const refused = await requestGuidance(deps, ALICE, INCIDENT_ID, { language: "en" });
+    assert.equal(refused.status, 402);
+    deps.refuse = { kind: "cost_changed", body: { error: "cost_changed", cost: 6 } };
+    const changed = await requestGuidance(deps, ALICE, INCIDENT_ID, { language: "en", expectedCost: 2 });
+    assert.equal(changed.status, 409);
+    assert.deepEqual(changed.body, { error: "cost_changed", cost: 6 });
+    assert.equal(deps.sent.length, 0);
+    const view = (await getGuidanceView(deps, ALICE, INCIDENT_ID)).body as { status: string | null };
+    assert.equal(view.status, null, "a refused plan leaves nothing behind");
   });
 
   it("still builds a plan when the source search fails", async () => {

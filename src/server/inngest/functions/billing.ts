@@ -4,7 +4,7 @@
 // reservations of lost runs settled). Each step is idempotent, so retries
 // never grant or charge twice.
 
-import { analysisRunStatus, billingDeps } from "@/server/billing/live";
+import { billingDeps, chargeRunStatus } from "@/server/billing/live";
 import { sweepBilling } from "@/server/billing/service";
 import { receiptKind, sendBillingEmail } from "@/server/billing/receipts";
 import { eventFromRecord, processEvent, type RcEvent } from "@/server/billing/webhook";
@@ -85,7 +85,7 @@ export const billingSweep = inngest.createFunction(
     triggers: [{ cron: "15 * * * *" }],
   },
   async ({ step }) =>
-    step.run("sweep", () => sweepBilling(billingDeps(), analysisRunStatus)),
+    step.run("sweep", () => sweepBilling(billingDeps(), chargeRunStatus)),
 );
 
 export const billingFunctions = [revenueCatEvent, billingSweep];

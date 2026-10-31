@@ -1,5 +1,6 @@
 import { SymbolView, type SymbolViewProps } from "expo-symbols";
 import { createContext, useContext, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 import { Pressable, View } from "react-native";
 
 import { AppText } from "@/components/ui/app-text";
@@ -180,6 +181,7 @@ export function StatusPanel({
   busy,
   tone = "neutral",
   action,
+  note,
 }: {
   icon: SymbolViewProps["name"];
   title: string;
@@ -187,7 +189,9 @@ export function StatusPanel({
   detail?: string | null;
   busy?: boolean;
   tone?: "neutral" | "danger";
-  action?: { label: string; onPress: () => void; disabled?: boolean };
+  action?: { label: string; onPress: () => void; disabled?: boolean; busy?: boolean };
+  /** Under the button: what the action costs, for instance. */
+  note?: { text: string; onPress?: () => void } | null;
 }) {
   const { palette } = usePalette();
   return (
@@ -222,9 +226,37 @@ export function StatusPanel({
             label={action.label}
             onPress={action.onPress}
             disabled={action.disabled}
+            busy={action.busy}
           />
+          {note ? <CostNote text={note.text} onPress={note.onPress} /> : null}
         </View>
       ) : null}
     </View>
+  );
+}
+
+/**
+ * What a paid action costs, under its button. Tapping it explains credits
+ * (the "How credits work" screen) when `onPress` is given.
+ */
+export function CostNote({ text, onPress }: { text: string; onPress?: () => void }) {
+  const { t } = useTranslation();
+  const { palette } = usePalette();
+  if (!onPress) {
+    return (
+      <AppText className="mt-2 text-center text-[13px] text-muted dark:text-muted-dark">{text}</AppText>
+    );
+  }
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${text}. ${t("billing.explain.open")}`}
+      hitSlop={6}
+      onPress={onPress}
+      className="mt-2 flex-row items-center justify-center gap-1 self-center active:opacity-60"
+    >
+      <AppText className="text-center text-[13px] text-muted dark:text-muted-dark">{text}</AppText>
+      <SymbolView name={{ ios: "info.circle", android: "info" }} size={13} tintColor={palette.muted} />
+    </Pressable>
   );
 }

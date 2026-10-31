@@ -253,6 +253,7 @@ export default function PaywallScreen() {
               {shown ? (
                 <PlanCard option={shown} plans={plans} current={shown.info.plan === current} />
               ) : null}
+              <CreditsInfoButton />
               <ContinueButton
                 disabled={!choice || busy === "restore"}
                 busy={busy === "buy"}
@@ -680,6 +681,26 @@ function PlanCard({
         </View>
       </View>
     </View>
+  );
+}
+
+/** What a credit buys, feature by feature (the "How credits work" screen). */
+function CreditsInfoButton() {
+  const { t } = useTranslation();
+  const { palette } = usePalette();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={t("billing.explain.paywallButton")}
+      hitSlop={8}
+      onPress={() => router.push("/credits-info")}
+      className="mt-2.5 flex-row items-center justify-center gap-1.5 self-center rounded-full px-3 py-1.5 active:bg-select dark:active:bg-select-dark"
+    >
+      <SymbolView name={{ ios: "info.circle", android: "info" }} size={15} tintColor={palette.electric} />
+      <AppText weight="semibold" className="text-[14px] text-electric dark:text-electric-dark">
+        {t("billing.explain.paywallButton")}
+      </AppText>
+    </Pressable>
   );
 }
 

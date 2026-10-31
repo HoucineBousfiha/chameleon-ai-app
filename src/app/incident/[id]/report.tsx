@@ -38,6 +38,7 @@ import { KeyboardStickyFooter } from "@/components/ui/keyboard-sticky-footer";
 import { useLanguage } from "@/i18n";
 import { useGetToken } from "@/lib/auth/use-get-token";
 import { useBilling } from "@/lib/billing/api";
+import { reportEstimate } from "@/lib/billing/estimate";
 import { useBillingFormat } from "@/lib/billing/format";
 import { assessSafety } from "@/lib/guidance/safety";
 import { sentInputs, type AnalysisProgress } from "@/lib/incidents/analysis";
@@ -398,9 +399,19 @@ export default function IncidentReportScreen() {
         };
         updateAction = {
           summary: t("report.changes.title", { changes: updateSummary }),
-          cost: billingStatus
-            ? t("billing.cost.short", { cost: format.count(billingStatus.pricing.update) })
-            : undefined,
+          // The update reads all the evidence again: priced like the report.
+          cost:
+            billingStatus && incident
+              ? t("billing.cost.short", {
+                  cost: format.count(
+                    reportEstimate(
+                      billingStatus,
+                      [...incident.media, ...(incident.voiceNote ? [incident.voiceNote] : [])],
+                      "update",
+                    ).cost,
+                  ),
+                })
+              : undefined,
           onPress: () => void update(),
           busy: busy || savingAnswers,
         };

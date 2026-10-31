@@ -2,13 +2,13 @@ import { and, eq } from "drizzle-orm";
 
 import { trialIdentity, type TrialIdentity } from "@/server/billing/email-identity";
 import { revenueCatApi } from "@/server/billing/revenuecat";
-import type { BillingDeps } from "@/server/billing/service";
+import type { BillingDeps, ChargeRun } from "@/server/billing/service";
 import { billingStore, type Database } from "@/server/billing/store";
 import { clerk } from "@/server/clerk";
 import { db } from "@/server/db/client";
 import { fromBase64 } from "@/lib/vault/format";
 import { serverEnv } from "@/server/env";
-import { analyses } from "@/server/db/schema";
+import { analyses, guidancePlans, incidentDocuments } from "@/server/db/schema";
 
 // Billing's real dependencies: Neon and RevenueCat's REST API.
 
@@ -68,16 +68,37 @@ export function billingDeps(): BillingDeps {
   };
 }
 
-/** Whether the analysis run behind a charge produced its report. */
-export async function analysisRunStatus(
-  incidentId: string,
-  version: number,
-): Promise<"completed" | "running" | "other"> {
+/**
+ * Whether the run behind a charge delivered what it was paid for: the
+ * report, the plan, or that generation of the document.
+ */
+export async function chargeRunStatus(run: ChargeRun): Promise<"completed" | "running" | "other"> {
+  if (run.kind === "analysis") {
+    const [row] = await db()
+      .select({ status: analyses.status })
+      .from(analyses)
+      .where(and(eq(analyses.incidentId, run.incidentId), eq(analyses.version, run.version)));
+    if (row?.status === "completed") return "completed";
+    if (row?.status === "queued" || row?.status === "processing") return "running";
+    return "other";
+  }
+  if (run.kind === "guidance") {
+    const [row] = await db()
+      .select({ status: guidancePlans.status })
+      .from(guidancePlans)
+      .where(
+        and(eq(guidancePlans.incidentId, run.incidentId), eq(guidancePlans.version, run.version)),
+      );
+    if (row?.status === "ready") return "completed";
+    if (row?.status === "queued" || row?.status === "processing") return "running";
+    return "other";
+  }
   const [row] = await db()
-    .select({ status: analyses.status })
-    .from(analyses)
-    .where(and(eq(analyses.incidentId, incidentId), eq(analyses.version, version)));
-  if (row?.status === "completed") return "completed";
-  if (row?.status === "queued" || row?.status === "processing") return "running";
-  return "other";
+    .select({ status: incidentDocuments.status, generation: incidentDocuments.generation })
+    .from(incidentDocuments)
+    .where(eq(incidentDocuments.id, `${run.incidentId}:${run.documentKind}`));
+  // A later generation replaced it before it was written: not delivered.
+  if (!row || row.generation !== run.version) return "other";
+  if (row.status === "generating") return "running";
+  return row.status === "failed" ? "other" : "completed";
 }

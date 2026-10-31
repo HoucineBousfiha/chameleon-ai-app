@@ -6,6 +6,8 @@ import type { GuidanceDeps } from "@/server/guidance/pipeline";
 import { GUIDANCE_RESPONSE_SCHEMA } from "@/server/guidance/prompt";
 import { researchTopic } from "@/server/guidance/research";
 import type { GuidanceServiceDeps } from "@/server/guidance/service";
+import { billingDeps } from "@/server/billing/live";
+import { authorizeOperation, settleOperation } from "@/server/billing/service";
 import { fetchPage } from "@/server/guidance/verify";
 import { drizzleStore } from "@/server/incidents/drizzle-store";
 import { inngest } from "@/server/inngest/client";
@@ -95,6 +97,12 @@ export function guidanceServiceDeps(): GuidanceServiceDeps {
     },
     places: placesProvider(),
     routing: routingProvider(),
+    billing: {
+      authorize: (input) => authorizeOperation(billingDeps(), input),
+      async release(chargeId, reason) {
+        await settleOperation(billingDeps(), chargeId, { success: false, reason });
+      },
+    },
     now: () => new Date(),
   };
 }

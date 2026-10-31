@@ -1,12 +1,20 @@
 // Steps 6–7 in the background: the guidance plan (one run per incident and
 // plan version) and written documents (one run per document generation).
 // Retries go step by step; a run that fails leaves a reason, never a
-// spinner: the previous plan or document stays usable.
+// spinner: the previous plan or document stays usable. Each run's payment
+// (reserved when it was queued) is captured once it's delivered and given
+// back if it fails or is superseded (src/server/billing).
 
 import { runDocumentPipeline } from "@/server/guidance/documents";
 import { drizzleGuidanceStore } from "@/server/guidance/drizzle-store";
 import { documentDeps, guidanceDeps } from "@/server/guidance/live";
 import { runGuidancePipeline } from "@/server/guidance/pipeline";
+import { billingDeps } from "@/server/billing/live";
+import {
+  documentChargeIdOf,
+  guidanceChargeIdOf,
+  settleOperation,
+} from "@/server/billing/service";
 import { inngest } from "@/server/inngest/client";
 import {
   documentRequested,
@@ -23,6 +31,12 @@ export const incidentGuidanceRequested = inngest.createFunction(
     retries: 2,
     onFailure: async ({ event, step }) => {
       const { incidentId, version } = event.data.event.data;
+      await step.run("release-payment", () =>
+        settleOperation(billingDeps(), guidanceChargeIdOf(incidentId, version), {
+          success: false,
+          reason: "failed",
+        }),
+      );
       await step.run("mark-failed", async () => {
         const now = new Date().toISOString();
         await drizzleGuidanceStore.failPlan(incidentId, version, "unknown", now);
@@ -42,6 +56,21 @@ export const incidentGuidanceRequested = inngest.createFunction(
       (id, fn) => step.run(id, fn) as never,
       guidanceDeps(),
     );
+    // Paid only for a delivered plan. A run that finished earlier was settled then.
+    if (!(result.outcome === "skipped" && result.reason === "already-finished")) {
+      await step.run("settle-payment", () =>
+        settleOperation(
+          billingDeps(),
+          guidanceChargeIdOf(incidentId, version),
+          result.outcome === "ready"
+            ? { success: true }
+            : {
+                success: false,
+                reason: result.outcome === "failed" ? result.failure : result.reason,
+              },
+        ),
+      );
+    }
     logger.info("Incident guidance", { incidentId, version, ...result });
     if (result.outcome !== "skipped") {
       const kind = result.outcome === "ready" ? "plan_ready" : "plan_failed";
@@ -65,6 +94,12 @@ export const incidentDocumentRequested = inngest.createFunction(
     retries: 2,
     onFailure: async ({ event, step }) => {
       const { incidentId, kind, generation } = event.data.event.data;
+      await step.run("release-payment", () =>
+        settleOperation(billingDeps(), documentChargeIdOf(incidentId, kind, generation), {
+          success: false,
+          reason: "failed",
+        }),
+      );
       await step.run("mark-failed", () =>
         drizzleGuidanceStore.saveDocument(
           incidentId,
@@ -82,6 +117,17 @@ export const incidentDocumentRequested = inngest.createFunction(
       { userId, incidentId, kind, generation, language },
       (id, fn) => step.run(id, fn) as never,
       documentDeps(),
+    );
+    // Paid only for a written document; a skipped one (replaced by a newer
+    // request, or its incident gone) gives its credits back.
+    await step.run("settle-payment", () =>
+      settleOperation(
+        billingDeps(),
+        documentChargeIdOf(incidentId, kind, generation),
+        result.outcome === "ready"
+          ? { success: true }
+          : { success: false, reason: result.outcome },
+      ),
     );
     logger.info("Incident document", { incidentId, kind, ...result });
     if (result.outcome !== "skipped") {

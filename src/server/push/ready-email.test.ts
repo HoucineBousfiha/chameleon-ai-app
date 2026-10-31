@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import type { OutgoingEmail } from "@/server/email/resend";
+import { EmailError, type OutgoingEmail } from "@/server/email/resend";
 import { READY_EMAIL_KINDS, readyEmail } from "@/server/email/ready-email";
 import { emailIfUnreached, type ReadyEmailDeps } from "@/server/push/ready-email-service";
 import { evidenceItem, serviceDeps, submission, submitAndStart } from "@/server/testing/fixtures";
@@ -81,6 +81,28 @@ describe("report ready email", () => {
     assert.equal(await emailIfUnreached(email, ask(incidentId, { userId: MALLORY })), "incident_gone");
     assert.equal(await emailIfUnreached(email, ask(crypto.randomUUID())), "incident_gone");
     assert.equal(sent.length, 0);
+  });
+
+  it("sends to the test inbox when one is set", async () => {
+    const { email, sent, incidentId } = await setup();
+    const outcome = await emailIfUnreached({ ...email, testRecipient: "dev@example.com" }, ask(incidentId));
+    assert.equal(outcome, "sent_to_test_inbox");
+    assert.equal(sent[0].to, "dev@example.com");
+  });
+
+  it("reports a refusal instead of retrying it, but retries outages", async () => {
+    const { email, incidentId } = await setup();
+    const failing = (status: number) => ({
+      ...email,
+      mailer: {
+        async send(): Promise<{ id: string }> {
+          throw new EmailError(`Resend ${status}`, status);
+        },
+      },
+    });
+    assert.equal(await emailIfUnreached(failing(403), ask(incidentId)), "rejected_403");
+    await assert.rejects(emailIfUnreached(failing(429), ask(incidentId)), EmailError);
+    await assert.rejects(emailIfUnreached(failing(500), ask(incidentId)), EmailError);
   });
 
   it("says nothing about the incident", async () => {

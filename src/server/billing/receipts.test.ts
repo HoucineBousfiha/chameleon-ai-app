@@ -91,7 +91,7 @@ describe("purchase emails", () => {
       "Chameleon AI Weekly",
       "$1.99",
       "Weekly, renews automatically",
-      "10 AI credits every week",
+      "24 AI credits every week",
       "November 1, 2026",
       "Next renewal: November 8, 2026",
       "App Store",
@@ -113,7 +113,7 @@ describe("purchase emails", () => {
     );
     const [email] = sent;
     assert.equal(email.subject, "Vos crédits IA ont été ajoutés");
-    assert.ok(email.text.includes("15 crédits IA ajoutés, sans expiration"));
+    assert.ok(email.text.includes("45 crédits IA ajoutés, sans expiration"));
     assert.ok(email.text.includes("Achat unique"));
     assert.ok(/49[,.]00\s?MAD|MAD\s?49/.test(email.text), email.text);
   });
