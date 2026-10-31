@@ -6,7 +6,6 @@ import { Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { BrandLockup } from "@/components/brand/brand-lockup";
-import { EmergencyCallButton } from "@/components/onboarding/emergency-call-button";
 import {
   ILLUSTRATION_ASPECT,
   OnboardingIllustration,
@@ -165,27 +164,23 @@ function TopBar({ paddingTop }: { paddingTop: number }) {
 
   return (
     <View style={{ paddingTop }} className="flex-row items-start px-5">
-      {/* Equal side slots keep the logo centred. */}
-      <View className="w-[76px] items-start">
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t("common.back")}
-          hitSlop={8}
-          onPress={goBackInOnboarding}
-          className="h-11 w-11 items-center justify-center rounded-full border border-line bg-surface active:opacity-80 dark:border-line-dark dark:bg-surface-dark"
-        >
-          <ChevronBackIcon color={palette.ink} rtl={rtl} size={20} />
-        </Pressable>
-      </View>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t("common.back")}
+        hitSlop={8}
+        onPress={goBackInOnboarding}
+        className="h-11 w-11 items-center justify-center rounded-full border border-line bg-surface active:opacity-80 dark:border-line-dark dark:bg-surface-dark"
+      >
+        <ChevronBackIcon color={palette.ink} rtl={rtl} size={20} />
+      </Pressable>
 
       <View className="flex-1 items-center">
         {/* Same stacked logo as the language picker. */}
         <BrandLockup variant="stacked" />
       </View>
 
-      <View className="w-[76px] items-end">
-        <EmergencyCallButton />
-      </View>
+      {/* Balances the back button so the logo stays centred. */}
+      <View className="h-11 w-11" />
     </View>
   );
 }

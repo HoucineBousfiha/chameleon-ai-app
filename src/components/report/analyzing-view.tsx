@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { useWindowDimensions, View } from "react-native";
+import { Pressable, useWindowDimensions, View } from "react-native";
 
 import { AppText } from "@/components/ui/app-text";
 import { CheckIcon } from "@/components/ui/icons";
@@ -67,12 +67,15 @@ function StepMarker({ state }: { state: StepState }) {
 export function AnalyzingView({
   steps,
   note,
+  noteAction,
   title,
   subtitle,
 }: {
   steps: AnalysisStep[];
   /** Under the list, e.g. "You can leave this screen". */
   note?: string;
+  /** A link under the note, e.g. "Turn on notifications". */
+  noteAction?: { label: string; onPress: () => void };
   /** Defaults to the analysis wording (the guidance plan has its own). */
   title?: string;
   subtitle?: string;
@@ -137,6 +140,17 @@ export function AnalyzingView({
         <AppText className="mt-8 px-6 text-center text-[13px] leading-[19px] text-muted dark:text-muted-dark">
           {note}
         </AppText>
+      ) : null}
+      {noteAction ? (
+        <Pressable
+          accessibilityRole="button"
+          onPress={noteAction.onPress}
+          className="mt-3 h-11 items-center justify-center rounded-full bg-select px-5 active:opacity-70 dark:bg-select-dark"
+        >
+          <AppText weight="semibold" className="text-[15px] text-electric dark:text-electric-dark">
+            {noteAction.label}
+          </AppText>
+        </Pressable>
       ) : null}
     </View>
   );

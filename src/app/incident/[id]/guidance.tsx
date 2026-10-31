@@ -19,6 +19,7 @@ import {
   ProgressOverview,
   QuestionsCard,
 } from "@/components/guidance/guidance-parts";
+import { ReportLink } from "@/components/feedback/report-link";
 import { QuietEmergency, SafetyBlock } from "@/components/guidance/safety-block";
 import { ScreenHeader } from "@/components/navigation/screen-header";
 import { AnalyzingView, type AnalysisStep } from "@/components/report/analyzing-view";
@@ -47,6 +48,7 @@ import {
 } from "@/lib/guidance/progress";
 import { assessSafety, mergeSafety } from "@/lib/guidance/safety";
 import { goBack } from "@/lib/navigation";
+import { useReadyNotice } from "@/lib/push/use-ready-notice";
 import { useIncidentAnalysis } from "@/lib/reports/api";
 import { countryName, flagOf } from "@/lib/region/country-names";
 import { offerNotifications, registerForPush } from "@/lib/push/notifications";
@@ -145,6 +147,8 @@ function Banner({
 export default function GuidanceScreen() {
   const { t } = useTranslation();
   const { language } = useLanguage();
+  // "You can leave: we'll notify you" (or how to turn notifications on).
+  const readyNotice = useReadyNotice("plan");
   const { id } = useLocalSearchParams<{ id: string }>();
   const insets = useSafeAreaInsets();
   const { getToken } = useAuth();
@@ -270,7 +274,8 @@ export default function GuidanceScreen() {
           title={t("guidance.title")}
           subtitle={t("guidance.entry.body")}
           steps={steps}
-          note={t("guidance.preparing.leave")}
+          note={readyNotice.text}
+          noteAction={readyNotice.action}
         />
       );
     } else {
@@ -342,7 +347,8 @@ export default function GuidanceScreen() {
             icon={{ ios: "sparkles", android: "auto_awesome" }}
             busy
             title={t("toast.planRequested")}
-            body={t("guidance.preparing.leave")}
+            body={readyNotice.text}
+            action={readyNotice.action}
           />
         ) : failed ? (
           <Banner
@@ -496,6 +502,9 @@ export default function GuidanceScreen() {
         {/* Outside the evidence lock: help never waits for Face ID. */}
         {safety ? <SafetyBlock safety={safety} /> : null}
         <EvidenceGate incidentId={id}>{body}</EvidenceGate>
+        {plan ? (
+          <ReportLink target="ai_plan" refs={{ incidentId: id, version: String(plan.version) }} />
+        ) : null}
         {!safety || safety.level === "none" ? <QuietEmergency /> : null}
       </ScrollView>
     </View>

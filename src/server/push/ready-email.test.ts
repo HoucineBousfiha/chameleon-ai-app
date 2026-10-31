@@ -33,6 +33,7 @@ async function setup(options: { enabled?: boolean; email?: string | null; descri
       },
     },
     assetsEndpoint: "https://ik.test/app",
+    openLink: (path, language) => `https://app.test/open?to=${encodeURIComponent(path)}&l=${language}`,
   };
   return { email, sent, incidentId: request.incidentId };
 }
@@ -54,6 +55,10 @@ describe("report ready email", () => {
     assert.equal(sent[0].to, "alice@example.com");
     assert.equal(sent[0].subject, "Votre rapport IA est prêt");
     assert.equal(sent[0].idempotencyKey, "ready-email-evt_1");
+    // A button that opens this report in the app, in the email's language.
+    const link = `https://app.test/open?to=${encodeURIComponent(`/incident/${incidentId}/report`)}&amp;l=fr`;
+    assert.ok(sent[0].html.includes(link));
+    assert.ok(sent[0].html.includes("Ouvrir mon rapport"));
   });
 
   it("stays quiet when a notification got through, or for other notifications", async () => {
@@ -83,15 +88,17 @@ describe("report ready email", () => {
     const { email, sent, incidentId } = await setup({ description });
     await emailIfUnreached(email, ask(incidentId));
     const all = `${sent[0].subject}\n${sent[0].html}\n${sent[0].text}`;
-    for (const word of ["Atlas", "taxi", "Collision", "Casablanca", incidentId]) {
+    for (const word of ["Atlas", "taxi", "Collision", "Casablanca"]) {
       assert.equal(all.includes(word), false, word);
     }
+    // The incident's id appears only inside the link that opens it.
+    assert.equal(all.replace(/https:\/\/app\.test\/open\?to=[^"\s&]+/g, "").includes(incidentId), false);
   });
 
   it("has every text in all four languages, right-to-left for Arabic", () => {
     for (const kind of READY_EMAIL_KINDS) {
       for (const language of ["en", "fr", "ar", "ary"] as const) {
-        const message = readyEmail({ kind, language, assetsEndpoint: "https://ik.test" });
+        const message = readyEmail({ kind, language, assetsEndpoint: "https://ik.test", link: null });
         assert.ok(message.subject.length > 0 && message.text.length > 0, `${kind} ${language}`);
         assert.equal(message.html.includes('dir="rtl"'), language === "ar" || language === "ary");
       }

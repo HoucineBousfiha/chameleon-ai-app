@@ -12,6 +12,7 @@ import { useTranslation } from "react-i18next";
 import { Alert, Pressable, ScrollView, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { ReportLink } from "@/components/feedback/report-link";
 import { VerificationBadge } from "@/components/guidance/guidance-parts";
 import { ScreenHeader } from "@/components/navigation/screen-header";
 import { ReportLanguageProvider, StatusPanel } from "@/components/report/report-parts";
@@ -475,6 +476,12 @@ export default function DocumentScreen() {
           contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 48 + insets.bottom }}
         >
           {body}
+          {doc?.content ? (
+            <ReportLink
+              target="ai_document"
+              refs={{ incidentId: id, documentKind: kind, version: doc.updatedAt }}
+            />
+          ) : null}
         </ScrollView>
       </EvidenceGate>
     </View>

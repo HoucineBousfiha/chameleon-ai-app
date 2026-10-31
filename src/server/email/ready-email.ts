@@ -18,7 +18,10 @@ const C = {
   muted: "#4A5878",
 };
 
-type Strings = Record<ReadyEmailKind, { subject: string; title: string; body: string }> & {
+type Strings = Record<
+  ReadyEmailKind,
+  { subject: string; title: string; body: string; button: string }
+> & {
   how: string;
   footer: string;
 };
@@ -29,11 +32,13 @@ const STRINGS: Record<AppLanguage, Strings> = {
       subject: "Your AI report is ready",
       title: "Your AI report is ready",
       body: "The analysis of the incident you recorded is finished.",
+      button: "Open my report",
     },
     report_failed: {
       subject: "Your AI report couldn’t be finished",
       title: "Your AI report couldn’t be finished",
       body: "Something went wrong while analysing the incident you recorded. Your evidence is safe on your device, and you can send it again.",
+      button: "Open and try again",
     },
     how: "Open Chameleon AI on your device to see it.",
     footer:
@@ -44,11 +49,13 @@ const STRINGS: Record<AppLanguage, Strings> = {
       subject: "Votre rapport IA est prêt",
       title: "Votre rapport IA est prêt",
       body: "L’analyse de l’incident que vous avez enregistré est terminée.",
+      button: "Ouvrir mon rapport",
     },
     report_failed: {
       subject: "Votre rapport IA n’a pas pu être terminé",
       title: "Votre rapport IA n’a pas pu être terminé",
       body: "Un problème est survenu pendant l’analyse de l’incident que vous avez enregistré. Vos preuves sont en sécurité sur votre appareil, et vous pouvez les renvoyer.",
+      button: "Ouvrir et réessayer",
     },
     how: "Ouvrez Chameleon AI sur votre appareil pour le voir.",
     footer:
@@ -59,11 +66,13 @@ const STRINGS: Record<AppLanguage, Strings> = {
       subject: "تقريرك بالذكاء الاصطناعي جاهز",
       title: "تقريرك بالذكاء الاصطناعي جاهز",
       body: "اكتمل تحليل الحادث الذي سجّلته.",
+      button: "افتح تقريري",
     },
     report_failed: {
       subject: "تعذّر إكمال تقريرك بالذكاء الاصطناعي",
       title: "تعذّر إكمال تقريرك بالذكاء الاصطناعي",
       body: "حدث خطأ أثناء تحليل الحادث الذي سجّلته. أدلتك محفوظة بأمان على جهازك، ويمكنك إرسالها مرة أخرى.",
+      button: "افتح وأعد المحاولة",
     },
     how: "افتح Chameleon AI على جهازك للاطلاع عليه.",
     footer:
@@ -74,11 +83,13 @@ const STRINGS: Record<AppLanguage, Strings> = {
       subject: "التقرير ديالك بالذكاء الاصطناعي واجد",
       title: "التقرير ديالك بالذكاء الاصطناعي واجد",
       body: "التحليل ديال الحادث اللي سجّلتي سالا.",
+      button: "حلّ التقرير ديالي",
     },
     report_failed: {
       subject: "ما قدّيناش نكمّلو التقرير ديالك",
       title: "ما قدّيناش نكمّلو التقرير ديالك",
       body: "وقع مشكل فاش كنا كنحلّلو الحادث اللي سجّلتي. الأدلة ديالك محفوظة مزيان فالجهاز ديالك، وتقدر تعاود تصيفطها.",
+      button: "حلّ وعاود جرّب",
     },
     how: "حلّ Chameleon AI فالجهاز ديالك باش تشوفو.",
     footer:
@@ -97,11 +108,14 @@ export function readyEmail({
   kind,
   language,
   assetsEndpoint,
+  link,
 }: {
   kind: ReadyEmailKind;
   language: AppLanguage;
   /** Public ImageKit endpoint, for the hosted logo. */
   assetsEndpoint: string;
+  /** Opens the app on the right screen (src/server/app-links.ts); null: no button. */
+  link: string | null;
 }) {
   const s = STRINGS[language] ?? STRINGS.en;
   const m = s[kind];
@@ -123,7 +137,13 @@ export function readyEmail({
         <tr><td style="padding:24px;text-align:${align}">
           <h1 style="margin:0 0 10px;font-size:22px;line-height:28px;color:${C.ink}">${esc(m.title)}</h1>
           <p style="margin:0 0 10px;font-size:15px;line-height:22px;color:${C.ink}">${esc(m.body)}</p>
-          <p style="margin:0;font-size:15px;line-height:22px;color:${C.muted}">${esc(s.how)}</p>
+          ${
+            link
+              ? `<table role="presentation" cellspacing="0" cellpadding="0" style="margin:18px 0 6px"><tr><td style="background:${C.electric};border-radius:999px">
+            <a href="${esc(link)}" style="display:inline-block;padding:14px 28px;font-size:16px;font-weight:700;color:#FFFFFF;text-decoration:none;border-radius:999px">${esc(m.button)}</a>
+          </td></tr></table>`
+              : `<p style="margin:0;font-size:15px;line-height:22px;color:${C.muted}">${esc(s.how)}</p>`
+          }
         </td></tr>
         <tr><td style="background:${C.canvas};padding:16px 24px;text-align:${align};font-size:12px;line-height:18px;color:${C.muted}">
           <strong style="color:${C.ink}">Chameleon AI</strong> · Incident Guide<br>${esc(s.footer)}
@@ -134,6 +154,6 @@ export function readyEmail({
 </body>
 </html>`;
 
-  const text = [m.title, "", m.body, s.how, "", s.footer].join("\n");
+  const text = [m.title, "", m.body, link ? `${m.button}: ${link}` : s.how, "", s.footer].join("\n");
   return { subject: m.subject, html, text };
 }
