@@ -9,6 +9,7 @@ import { Alert, ScrollView, View } from "react-native";
 import { Avatar } from "@/components/account/avatar";
 import { PlanSummaryCard } from "@/components/billing/plan-summary-card";
 import { ScreenHeader } from "@/components/navigation/screen-header";
+import { AppVersion } from "@/components/settings/app-version";
 import { RegionSection } from "@/components/settings/region-section";
 import { SettingsRow } from "@/components/settings/settings-row";
 import { SettingsSection } from "@/components/settings/settings-section";
@@ -70,7 +71,10 @@ export default function ProfileScreen() {
   const confirmSignOut = () => {
     Alert.alert(t("account.signOutTitle"), t("account.signOutChoiceBody"), [
       { text: t("common.cancel"), style: "cancel" },
-      { text: t("account.signOutKeep"), onPress: () => void finishSignOut(false) },
+      {
+        text: t("account.signOutKeep"),
+        onPress: () => void finishSignOut(false),
+      },
       {
         text: t("account.signOutRemove"),
         style: "destructive",
@@ -127,6 +131,20 @@ export default function ProfileScreen() {
 
         <RegionSection />
 
+        {email ? (
+          <SettingsSection>
+            <SettingsRow
+              icon={{ ios: "key", android: "key" }}
+              label={
+                user?.passwordEnabled
+                  ? t("profile.password.change")
+                  : t("profile.password.set")
+              }
+              onPress={() => router.push("/change-password")}
+            />
+          </SettingsSection>
+        ) : null}
+
         <SettingsSection>
           <SettingsRow
             icon={{
@@ -146,6 +164,8 @@ export default function ProfileScreen() {
             onPress={() => router.push("/delete-account")}
           />
         </SettingsSection>
+
+        <AppVersion />
       </ScrollView>
     </View>
   );

@@ -1,5 +1,4 @@
 import { useAuth, useUser } from "@clerk/expo";
-import Constants from "expo-constants";
 import { router, useFocusEffect } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { useCallback, useEffect, useState, type ComponentProps } from "react";
@@ -9,9 +8,9 @@ import { AppState, Platform, ScrollView, Switch, View } from "react-native";
 import { ScreenHeader } from "@/components/navigation/screen-header";
 import { AppearancePicker } from "@/components/settings/appearance-picker";
 import { RegionSection } from "@/components/settings/region-section";
+import { AppVersion } from "@/components/settings/app-version";
 import { SettingsRow } from "@/components/settings/settings-row";
 import { SettingsSection } from "@/components/settings/settings-section";
-import { AppText } from "@/components/ui/app-text";
 import { CountBadge } from "@/components/ui/count-badge";
 import { ChevronForwardIcon } from "@/components/ui/icons";
 import { Skeleton, SkeletonScreen } from "@/components/ui/skeleton";
@@ -45,8 +44,6 @@ export default function SettingsScreen() {
   const { t } = useTranslation();
   const { endonym } = useLanguage();
   const appearance = useAppearance();
-
-  const version = Constants.expoConfig?.version ?? "–";
 
   const changeAppearance = (next: AppearanceSetting) => {
     trackAppearanceChanged(appearance, next);
@@ -145,7 +142,10 @@ export default function SettingsScreen() {
             icon={{ ios: "exclamationmark.bubble", android: "feedback" }}
             label={t("reportProblem.settingsRow")}
             onPress={() =>
-              router.push({ pathname: "/report-problem", params: { target: "app" } })
+              router.push({
+                pathname: "/report-problem",
+                params: { target: "app" },
+              })
             }
           />
           <WebsitePageRow
@@ -178,17 +178,7 @@ export default function SettingsScreen() {
           </SettingsSection>
         ) : null}
 
-        <View className="items-center pt-2">
-          <AppText
-            weight="semibold"
-            className="text-[13px] text-muted dark:text-muted-dark"
-          >
-            {t("brand.name")}
-          </AppText>
-          <AppText className="mt-0.5 text-[13px] text-muted dark:text-muted-dark">
-            {t("settings.version", { version })}
-          </AppText>
-        </View>
+        <AppVersion />
       </ScrollView>
     </View>
   );
@@ -275,7 +265,9 @@ function NotificationsSection() {
   const [permission, setPermission] = useState<PushPermission | null>(null);
 
   const read = useCallback(() => {
-    void pushPermission().then(setPermission, () => setPermission("unavailable"));
+    void pushPermission().then(setPermission, () =>
+      setPermission("unavailable"),
+    );
   }, []);
   useFocusEffect(read);
   useEffect(() => {
@@ -300,11 +292,15 @@ function NotificationsSection() {
     });
 
   const unavailable = permission === "unavailable";
-  const footer = unavailable ? t("notifications.needsUpdate") : t("notifications.footer");
+  const footer = unavailable
+    ? t("notifications.needsUpdate")
+    : t("notifications.footer");
   return (
     <SettingsSection
       title={t("notifications.title")}
-      footer={isSignedIn ? `${footer}\n\n${t("notifications.emailsFooter")}` : footer}
+      footer={
+        isSignedIn ? `${footer}\n\n${t("notifications.emailsFooter")}` : footer
+      }
     >
       {isSignedIn ? (
         <SettingsRow
@@ -341,7 +337,9 @@ function NotificationsSection() {
                 value={emails.state.on}
                 onValueChange={toggleEmails}
                 trackColor={{ true: palette.electric, false: palette.control }}
-                thumbColor={Platform.OS === "android" ? palette.onElectric : undefined}
+                thumbColor={
+                  Platform.OS === "android" ? palette.onElectric : undefined
+                }
               />
             )
           }
@@ -413,7 +411,9 @@ function UploadsSection() {
             value={wifiOnly}
             onValueChange={setWifiOnlyVideo}
             trackColor={{ true: palette.electric, false: palette.control }}
-            thumbColor={Platform.OS === "android" ? palette.onElectric : undefined}
+            thumbColor={
+              Platform.OS === "android" ? palette.onElectric : undefined
+            }
           />
         }
       />

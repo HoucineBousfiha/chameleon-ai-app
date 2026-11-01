@@ -260,7 +260,7 @@ export const fr: Translation = {
     footer: "Vous pouvez toujours enregistrer un incident sans compte.",
     close: "Fermer",
     emailTitle: "Continuer avec l’e-mail",
-    emailBody: "Nous enverrons un code à 6 chiffres à votre adresse e-mail.",
+    emailBody: "Connectez-vous ou créez un compte avec votre adresse e-mail.",
     emailLabel: "Adresse e-mail",
     emailPlaceholder: "vous@exemple.com",
     sendCode: "Envoyer le code",
@@ -271,14 +271,40 @@ export const fr: Translation = {
     resend: "Renvoyer le code",
     resendIn: "Renvoyer dans {{seconds}} s",
     changeEmail: "Utiliser une autre adresse",
+    continue: "Continuer",
+    passwordTitle: "Saisissez votre mot de passe",
+    passwordBody: "Connexion en tant que {{email}}.",
+    passwordLabel: "Mot de passe",
+    showPassword: "Afficher le mot de passe",
+    hidePassword: "Masquer le mot de passe",
+    forgotPassword: "Mot de passe oublié ?",
+    signIn: "Se connecter",
+    createPasswordTitle: "Créez un mot de passe",
+    createPasswordBody:
+      "Votre e-mail est vérifié. Choisissez un mot de passe pour vos prochaines connexions.",
+    resetPasswordTitle: "Nouveau mot de passe",
+    resetPasswordBody:
+      "Votre e-mail est vérifié. Choisissez un nouveau mot de passe pour {{email}}.",
+    newPasswordLabel: "Nouveau mot de passe",
+    confirmPasswordLabel: "Répétez le mot de passe",
+    passwordHint: "Au moins {{min}} caractères.",
+    savePassword: "Enregistrer le mot de passe",
+    createAccount: "Créer le compte",
     errors: {
       emailInvalid: "Saisissez une adresse e-mail valide.",
       codeIncorrect: "Ce code n’est pas correct. Vérifiez-le et réessayez.",
       codeExpired: "Ce code a expiré. Demandez-en un nouveau.",
-      tooManyAttempts: "Trop de tentatives. Patientez un instant et réessayez.",
+      tooManyAttempts:
+        "Trop de tentatives. Patientez quelques minutes, puis réessayez.",
       network: "Pas de connexion. Vérifiez votre internet et réessayez.",
       generic: "Une erreur s’est produite. Réessayez.",
       incomplete: "La connexion n’a pas pu aboutir. Essayez une autre option.",
+      passwordIncorrect:
+        "Ce mot de passe n’est pas correct. Réessayez ou réinitialisez-le.",
+      passwordTooShort: "Utilisez au moins {{min}} caractères.",
+      passwordMismatch: "Les mots de passe ne correspondent pas.",
+      passwordPwned:
+        "Ce mot de passe figure dans une fuite de données et ne peut pas être utilisé. Choisissez-en un autre.",
     },
   },
   analysis: {
@@ -537,6 +563,13 @@ export const fr: Translation = {
     title: "Profil",
     open: "Ouvrir votre profil",
     memberSince: "Membre depuis le {{date}}",
+    password: {
+      change: "Changer le mot de passe",
+      set: "Définir un mot de passe",
+      verifyTitle: "D’abord, vérifiez votre e-mail",
+      verifyBody:
+        "Nous enverrons un code à 6 chiffres à {{email}}. Une fois le nouveau mot de passe choisi, les autres appareils connectés à votre compte seront déconnectés.",
+    },
     delete: {
       button: "Supprimer le compte",
       title: "Supprimer votre compte ?",
@@ -1226,6 +1259,7 @@ export const fr: Translation = {
     dismiss: "Touchez pour fermer",
     signedIn: "Vous êtes connecté",
     signedOut: "Vous êtes déconnecté",
+    passwordSaved: "Mot de passe enregistré",
     draftSaved: "Brouillon enregistré",
     draftDeleted: "Brouillon supprimé",
     evidenceDeleted: "Supprimé",

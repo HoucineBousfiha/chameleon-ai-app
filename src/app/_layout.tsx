@@ -168,6 +168,8 @@ function RootLayout() {
                 options={{ presentation: "modal", gestureEnabled: true }}
               />
               <Stack.Screen name="profile" />
+              {/* Over Profile: verify the email with a code, then a new password. */}
+              <Stack.Screen name="change-password" />
               {/* Plan & credits over Profile (same screen as in Settings). */}
               <Stack.Screen name="plan" />
               {/* Plans (RevenueCat paywall) and AI credit packs: opened by a

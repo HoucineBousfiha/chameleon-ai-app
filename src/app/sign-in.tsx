@@ -1,7 +1,9 @@
 // Sign in (design/auth-screen-ui.png). Opened when an action needs an account
 // (Analyze, Settings → Sign in); recording never does. One combined flow for
 // new and existing accounts: Apple and Google through Clerk's browser sign-in,
-// email with a 6-digit code. Closes itself once signed in. `reason=report`
+// or email + password (a new address is verified with a 6-digit code before
+// its password is chosen; a forgotten password is reset the same way; see
+// use-email-auth.ts). Closes itself once signed in. `reason=report`
 // (View report while signed out) adds a notice saying why an account is
 // needed; the report opens by itself after sign-in.
 import { useAuth, useSSO } from "@clerk/expo";
@@ -9,16 +11,20 @@ import { router, useLocalSearchParams } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  Platform,
-  Pressable,
-  ScrollView,
-  TextInput,
-  View,
-  type TextInputProps,
-} from "react-native";
+import { Platform, Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import {
+  AuthError,
+  AuthField,
+  AuthHeading,
+  CodeField,
+  NewPasswordFields,
+  PasswordField,
+  ResendButton,
+  TextLink,
+  useResendTimer,
+} from "@/components/auth/auth-form";
 import { AppleMark, GoogleMark } from "@/components/auth/brand-icons";
 import { LegalNotice } from "@/components/auth/legal-notice";
 import { ProviderButton } from "@/components/auth/provider-button";
@@ -26,18 +32,18 @@ import { BrandLockup } from "@/components/brand/brand-lockup";
 import { OrganicBackground } from "@/components/splash/organic-background";
 import { AppText } from "@/components/ui/app-text";
 import { PrimaryButton } from "@/components/ui/primary-button";
-import { useLanguage } from "@/i18n";
 import { signInMethods, type SignInMethod } from "@/lib/auth/config";
 import { authErrorKey, type AuthErrorKey } from "@/lib/auth/errors";
-import { useEmailCode } from "@/lib/auth/use-email-code";
+import { newPasswordProblem } from "@/lib/auth/password";
+import { useEmailAuth, type EmailAuthResult } from "@/lib/auth/use-email-auth";
 import { track } from "@/lib/events/track";
 import { Sentry } from "@/lib/sentry";
-import { fontFamily } from "@/theme/typography";
 import { usePalette } from "@/theme/use-palette";
 import { showToast } from "@/lib/toast";
 
-type Step = "options" | "email" | "code";
-const RESEND_SECONDS = 30;
+type Step = "options" | "email" | "password" | "code" | "newPassword";
+type Busy =
+  SignInMethod | "continue" | "password" | "forgot" | "verify" | "newPassword";
 // Provider marks share one optical size (design: all icons the same size).
 const ICON_SIZE = 20;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -49,29 +55,27 @@ export default function SignInScreen() {
   const { isSignedIn } = useAuth();
   const { reason } = useLocalSearchParams<{ reason?: string }>();
   const { startSSOFlow } = useSSO();
-  const emailFlow = useEmailCode();
+  const emailFlow = useEmailAuth();
 
   const [step, setStep] = useState<Step>("options");
-  const [busy, setBusy] = useState<SignInMethod | "send" | "verify" | null>(
-    null,
-  );
+  const [busy, setBusy] = useState<Busy | null>(null);
   const [errorKey, setErrorKey] = useState<
     AuthErrorKey | "auth.errors.incomplete" | null
   >(null);
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
-  const [resendIn, setResendIn] = useState(0);
+  const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
+  // The address a code was last sent to, while that attempt is still open:
+  // continuing with it again goes back to the code instead of sending another
+  // (Clerk limits how many codes one address can get).
+  const [codeSentTo, setCodeSentTo] = useState<string | null>(null);
+  const resendTimer = useResendTimer();
 
   // Signed in (here or elsewhere): this screen's job is done.
   useEffect(() => {
     if (isSignedIn && router.canGoBack()) router.back();
   }, [isSignedIn]);
-
-  useEffect(() => {
-    if (resendIn <= 0) return;
-    const id = setTimeout(() => setResendIn((s) => s - 1), 1000);
-    return () => clearTimeout(id);
-  }, [resendIn]);
 
   const succeeded = (method: SignInMethod, newAccount: boolean) => {
     track("app/auth.signed-in", { method, newAccount });
@@ -106,60 +110,95 @@ export default function SignInScreen() {
     }
   };
 
-  const sendCode = async () => {
+  // Every email step goes through here: run it, then show what's next.
+  const run = async (kind: Busy, action: () => Promise<EmailAuthResult>) => {
+    setErrorKey(null);
+    setBusy(kind);
+    try {
+      const result = await action();
+      if (!result.ok) return fail(result.error, result.incomplete);
+      if (result.next === "done") return succeeded("email", result.newAccount);
+      if (result.next === "code") {
+        setCode("");
+        setCodeSentTo(email.trim().toLowerCase());
+        resendTimer.restart();
+      }
+      if (result.next === "newPassword") {
+        setPassword("");
+        setConfirm("");
+      }
+      setStep(result.next);
+    } catch (error) {
+      fail(error);
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const continueWithEmail = () => {
     const address = email.trim().toLowerCase();
     if (!EMAIL.test(address)) {
       setErrorKey("auth.errors.emailInvalid");
       return;
     }
-    setErrorKey(null);
-    setBusy("send");
-    try {
-      const result = await emailFlow.sendCode(address);
-      if (!result.ok) return fail(result.error);
-      setEmail(address);
-      setCode("");
-      setResendIn(RESEND_SECONDS);
+    setEmail(address);
+    setPassword("");
+    if (codeSentTo === address) {
+      setErrorKey(null);
       setStep("code");
-    } catch (error) {
-      fail(error);
-    } finally {
-      setBusy(null);
+      return;
     }
+    if (codeSentTo) {
+      emailFlow.reset();
+      setCodeSentTo(null);
+    }
+    void run("continue", () => emailFlow.start(address));
   };
 
-  const verify = async (value: string) => {
+  const verify = (value: string) => {
     if (value.length !== 6 || busy) return;
-    setErrorKey(null);
-    setBusy("verify");
-    try {
-      const result = await emailFlow.verifyCode(value);
-      if (result.ok) succeeded("email", result.newAccount);
-      else fail(result.error, result.incomplete);
-    } catch (error) {
-      fail(error);
-    } finally {
-      setBusy(null);
+    void run("verify", () => emailFlow.verifyCode(value));
+  };
+
+  const submitPassword = () => {
+    if (!password || busy) return;
+    void run("password", () => emailFlow.signInWithPassword(password));
+  };
+
+  const submitNewPassword = () => {
+    if (busy) return;
+    const problem = newPasswordProblem(password, confirm);
+    if (problem) {
+      setErrorKey(problem);
+      return;
     }
+    void run("newPassword", () => emailFlow.setNewPassword(password));
   };
 
   const resend = async () => {
     setErrorKey(null);
     const result = await emailFlow.resendCode();
-    if (result.ok) setResendIn(RESEND_SECONDS);
+    if (result.ok) resendTimer.restart();
     else fail(result.error);
   };
 
   const back = () => {
     setErrorKey(null);
-    if (step === "code") {
-      setStep("email");
-      setCode("");
-    } else if (step === "email") {
-      emailFlow.reset();
-      setStep("options");
-    } else {
+    if (step === "options") {
       router.back();
+    } else if (step === "email") {
+      setStep("options");
+    } else if (step === "code") {
+      // Keep the attempt: the same address comes back to this code.
+      setStep("email");
+    } else {
+      // Any other step starts over from the address.
+      emailFlow.reset();
+      setCodeSentTo(null);
+      setCode("");
+      setPassword("");
+      setConfirm("");
+      setStep("email");
     }
   };
 
@@ -288,11 +327,11 @@ export default function SignInScreen() {
                 </View>
               </View>
             ) : null}
-            <Heading title={t("auth.title")} body={t("auth.body")} />
+            <AuthHeading title={t("auth.title")} body={t("auth.body")} />
             <View className="mt-7 gap-3">
               {signInMethods().map(optionButton)}
             </View>
-            <ErrorText errorKey={errorKey} />
+            <AuthError errorKey={errorKey} />
             {/* Belongs with the options: right under them. */}
             <AppText className="mt-5 text-center text-[13px] leading-[19px] text-muted dark:text-muted-dark">
               {t("auth.footer")}
@@ -305,8 +344,11 @@ export default function SignInScreen() {
           </>
         ) : step === "email" ? (
           <>
-            <Heading title={t("auth.emailTitle")} body={t("auth.emailBody")} />
-            <Field
+            <AuthHeading
+              title={t("auth.emailTitle")}
+              body={t("auth.emailBody")}
+            />
+            <AuthField
               accessibilityLabel={t("auth.emailLabel")}
               value={email}
               onChangeText={setEmail}
@@ -316,76 +358,113 @@ export default function SignInScreen() {
               autoCorrect={false}
               autoComplete="email"
               textContentType="emailAddress"
-              returnKeyType="send"
-              onSubmitEditing={() => void sendCode()}
+              returnKeyType="next"
+              onSubmitEditing={continueWithEmail}
               autoFocus
             />
-            <ErrorText errorKey={errorKey} />
+            <AuthError errorKey={errorKey} />
             <View className="mt-5">
               <PrimaryButton
-                label={t("auth.sendCode")}
+                label={t("auth.continue")}
+                busy={busy === "continue"}
                 disabled={busy !== null || email.trim().length === 0}
-                onPress={() => void sendCode()}
+                onPress={continueWithEmail}
               />
+            </View>
+          </>
+        ) : step === "password" ? (
+          <>
+            <AuthHeading
+              title={t("auth.passwordTitle")}
+              body={t("auth.passwordBody", { email })}
+            />
+            <PasswordField
+              kind="current"
+              label={t("auth.passwordLabel")}
+              value={password}
+              onChangeText={setPassword}
+              returnKeyType="go"
+              onSubmitEditing={submitPassword}
+              autoFocus
+            />
+            <AuthError errorKey={errorKey} />
+            <View className="mt-5">
+              <PrimaryButton
+                label={t("auth.signIn")}
+                busy={busy === "password"}
+                disabled={busy !== null || password.length === 0}
+                onPress={submitPassword}
+              />
+            </View>
+            <View className="mt-4 flex-row justify-between">
+              <TextLink
+                label={t("auth.forgotPassword")}
+                busy={busy === "forgot"}
+                disabled={busy !== null}
+                onPress={() => void run("forgot", emailFlow.forgotPassword)}
+              />
+              <TextLink label={t("auth.changeEmail")} onPress={back} />
+            </View>
+          </>
+        ) : step === "code" ? (
+          <>
+            <AuthHeading
+              title={t("auth.codeTitle")}
+              body={t("auth.codeBody", { email })}
+            />
+            <CodeField value={code} onChange={setCode} onComplete={verify} />
+            <AuthError errorKey={errorKey} />
+            <View className="mt-5">
+              <PrimaryButton
+                label={t("auth.verify")}
+                busy={busy === "verify"}
+                disabled={busy !== null || code.length !== 6}
+                onPress={() => verify(code)}
+              />
+            </View>
+            <View className="mt-4 flex-row justify-between">
+              <ResendButton
+                secondsLeft={resendTimer.secondsLeft}
+                disabled={busy !== null}
+                onPress={() => void resend()}
+              />
+              <TextLink label={t("auth.changeEmail")} onPress={back} />
             </View>
           </>
         ) : (
           <>
-            <Heading
-              title={t("auth.codeTitle")}
-              body={t("auth.codeBody", { email })}
+            {emailFlow.purpose === "signUp" ? (
+              <AuthHeading
+                title={t("auth.createPasswordTitle")}
+                body={t("auth.createPasswordBody")}
+              />
+            ) : (
+              <AuthHeading
+                title={t("auth.resetPasswordTitle")}
+                body={t("auth.resetPasswordBody", { email })}
+              />
+            )}
+            <NewPasswordFields
+              password={password}
+              confirm={confirm}
+              onChangePassword={setPassword}
+              onChangeConfirm={setConfirm}
+              onSubmit={submitNewPassword}
             />
-            <Field
-              accessibilityLabel={t("auth.codeLabel")}
-              value={code}
-              onChangeText={(value) => {
-                const digits = value.replace(/\D/g, "").slice(0, 6);
-                setCode(digits);
-                if (digits.length === 6) void verify(digits);
-              }}
-              keyboardType="number-pad"
-              autoComplete="one-time-code"
-              textContentType="oneTimeCode"
-              maxLength={6}
-              autoFocus
-              code
-            />
-            <ErrorText errorKey={errorKey} />
+            <AuthError errorKey={errorKey} />
             <View className="mt-5">
               <PrimaryButton
-                label={t("auth.verify")}
-                disabled={busy !== null || code.length !== 6}
-                onPress={() => void verify(code)}
+                label={
+                  emailFlow.purpose === "signUp"
+                    ? t("auth.createAccount")
+                    : t("auth.savePassword")
+                }
+                busy={busy === "newPassword"}
+                disabled={
+                  busy !== null || password.length === 0 || confirm.length === 0
+                }
+                onPress={submitNewPassword}
               />
-            </View>
-            <View className="mt-4 flex-row justify-between">
-              <Pressable
-                accessibilityRole="button"
-                disabled={resendIn > 0 || busy !== null}
-                onPress={() => void resend()}
-                hitSlop={8}
-              >
-                <AppText
-                  weight="semibold"
-                  className={`text-[14px] ${
-                    resendIn > 0
-                      ? "text-muted dark:text-muted-dark"
-                      : "text-electric dark:text-electric-dark"
-                  }`}
-                >
-                  {resendIn > 0
-                    ? t("auth.resendIn", { seconds: resendIn })
-                    : t("auth.resend")}
-                </AppText>
-              </Pressable>
-              <Pressable accessibilityRole="button" onPress={back} hitSlop={8}>
-                <AppText
-                  weight="semibold"
-                  className="text-[14px] text-electric dark:text-electric-dark"
-                >
-                  {t("auth.changeEmail")}
-                </AppText>
-              </Pressable>
             </View>
           </>
         )}
@@ -394,58 +473,5 @@ export default function SignInScreen() {
         <View nativeID="clerk-captcha" />
       </ScrollView>
     </View>
-  );
-}
-
-function Heading({ title, body }: { title: string; body: string }) {
-  return (
-    <View className="mt-7 items-center">
-      <AppText
-        weight="extrabold"
-        accessibilityRole="header"
-        className="text-center text-[24px] leading-[30px] text-ink dark:text-ink-dark"
-      >
-        {title}
-      </AppText>
-      <AppText className="mt-2 text-center text-[15px] leading-[22px] text-muted dark:text-muted-dark">
-        {body}
-      </AppText>
-    </View>
-  );
-}
-
-function ErrorText({ errorKey }: { errorKey: string | null }) {
-  const { t } = useTranslation();
-  if (!errorKey) return null;
-  return (
-    <AppText
-      accessibilityLiveRegion="assertive"
-      className="mt-3 text-center text-[14px] leading-[20px] text-danger dark:text-danger-dark"
-    >
-      {t(errorKey as AuthErrorKey)}
-    </AppText>
-  );
-}
-
-function Field({ code, ...props }: TextInputProps & { code?: boolean }) {
-  const { palette } = usePalette();
-  const { script } = useLanguage();
-  return (
-    <TextInput
-      {...props}
-      placeholderTextColor={palette.muted}
-      className="mt-6 h-[54px] rounded-[14px] border border-line bg-sheet px-4 text-ink dark:border-line-dark dark:bg-sheet-dark dark:text-ink-dark"
-      style={{
-        fontFamily: fontFamily(
-          code ? "latin" : script,
-          code ? "bold" : "regular",
-        ),
-        fontSize: code ? 24 : 16,
-        letterSpacing: code ? 8 : 0,
-        textAlign: code ? "center" : "left",
-        // Emails and codes are always left-to-right.
-        writingDirection: "ltr",
-      }}
-    />
   );
 }
