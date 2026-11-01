@@ -128,6 +128,9 @@ export type BillingStatus = {
   recent: LedgerItem[];
 };
 
+/** The rules without anyone's account (GET /api/billing/catalog). */
+export type BillingCatalog = Pick<BillingStatus, "pricing" | "plans" | "packs" | "offerings">;
+
 /** Why the server didn't start a paid operation (HTTP 402). */
 export type PaymentRequired = {
   error: "payment_required";

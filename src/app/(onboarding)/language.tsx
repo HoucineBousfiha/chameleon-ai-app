@@ -1,12 +1,11 @@
 import { router, useFocusEffect } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { BrandLockup } from "@/components/brand/brand-lockup";
 import { LanguageOption } from "@/components/onboarding/language-option";
-import { prefetchOnboardingIllustrations } from "@/components/onboarding/onboarding-illustration";
 import { useIntro } from "@/components/splash/intro";
 import { OrganicBackground } from "@/components/splash/organic-background";
 import { Reveal } from "@/components/splash/reveal";
@@ -20,7 +19,6 @@ import {
   trackOnboardingStarted,
   trackStepViewed,
 } from "@/lib/events/onboarding";
-import { usePalette } from "@/theme/use-palette";
 
 // Reveal order, top to bottom, after the lockup has formed. The button
 // comes right after the last option.
@@ -50,12 +48,6 @@ export default function LanguageScreen() {
     }, []),
   );
 
-  // The next screens' illustrations download while the user picks.
-  const { scheme } = usePalette();
-  useEffect(() => {
-    prefetchOnboardingIllustrations(scheme);
-  }, [scheme]);
-
   const select = (language: AppLanguage) => {
     setSelected(language);
     previewLanguage(language);
@@ -64,7 +56,7 @@ export default function LanguageScreen() {
   const onContinue = () => {
     confirmLanguage(selected);
     trackLanguageConfirmed(selected, suggested);
-    router.push("/capture");
+    router.push("/journey");
   };
 
   return (

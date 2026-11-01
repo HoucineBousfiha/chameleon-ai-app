@@ -61,7 +61,7 @@ Deleting the account and signing up again, or using a variant of the same addres
 - **Account deletion** removes all billing data except the consumed fingerprints. Those are kept with the account id removed (`user_id = null`). The delete sheet says so in all four languages.
 - **Throwaway mailboxes** (a list of common disposable domains, including their subdomains) and accounts with no verified address get no free analysis: Plan & credits shows "Not available for this email", and the paywall opens instead.
 - **Limit:** a genuinely different address (a new Gmail account, Apple's "Hide My Email" relay for a different Apple ID) is a different person to us. Device-level limits (App Attest, Play Integrity) would be the next step.
-- The paywall appears only when the person next asks for paid AI. It never appears on launch or while recording.
+- The paywall appears when the person next asks for paid AI, and once at the end of the first-launch journey (`src/components/onboarding/journey/first-paywall.tsx`), where the free report is one tap away and buying is the only thing that asks for an account. It never appears on later launches or while recording. Prices and rules there come from the store and the public `GET /api/billing/catalog`.
 
 ### Allowance periods
 

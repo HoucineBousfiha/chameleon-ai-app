@@ -8,8 +8,7 @@ import { OrganicBackground } from "@/components/splash/organic-background";
 /**
  * "How it works": eight short animated chapters on what happens behind the
  * screen, from a recording becoming evidence to help one tap away. Opened
- * from Settings and from the onboarding intro screens, so it lives outside
- * the launch-flow guards.
+ * from Settings.
  */
 export default function DemoScreen() {
   const insets = useSafeAreaInsets();

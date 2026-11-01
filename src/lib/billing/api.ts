@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { i18n } from "@/i18n";
 import { apiFetch } from "@/lib/api";
-import type { BillingStatus } from "@/lib/billing/model";
+import type { BillingCatalog, BillingStatus } from "@/lib/billing/model";
 
 // The signed-in person's plan and credits, from the server's ledger
 // (GET /api/billing). One copy in memory, shared by every screen, so the
@@ -43,6 +43,21 @@ async function call(
     return { kind: "loaded", status: (await response.json()) as BillingStatus };
   } catch {
     return { kind: "unavailable" };
+  }
+}
+
+let catalog: BillingCatalog | null = null;
+
+/** Plans and prices of AI features, before there's an account. Null if unreachable. */
+export async function fetchBillingCatalog(): Promise<BillingCatalog | null> {
+  if (catalog) return catalog;
+  try {
+    const response = await apiFetch("/api/billing/catalog");
+    if (!response.ok) return null;
+    catalog = (await response.json()) as BillingCatalog;
+    return catalog;
+  } catch {
+    return null;
   }
 }
 

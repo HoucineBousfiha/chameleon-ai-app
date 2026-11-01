@@ -36,16 +36,25 @@ export function trackLanguageConfirmed(
   track("app/onboarding.language-confirmed", { language, suggested });
 }
 
-/** The slide-to-confirm: the disclaimer is accepted and onboarding is done. */
-export function trackOnboardingFinished() {
-  const language = currentLanguage();
+/** The slide-to-confirm. */
+export function trackDisclaimerAccepted() {
   track("app/onboarding.disclaimer-accepted", {
     disclaimerVersion: DISCLAIMER_VERSION,
-    language,
+    language: currentLanguage(),
   });
+}
+
+/** Onboarding is done: Home from now on. */
+export function trackOnboardingCompleted() {
   track("app/onboarding.completed", {
-    language,
+    language: currentLanguage(),
     disclaimerVersion: DISCLAIMER_VERSION,
     durationMs: onboardingElapsedMs(),
   });
+}
+
+/** Accepting the disclaimer also ended onboarding (a capture made during it). */
+export function trackOnboardingFinished() {
+  trackDisclaimerAccepted();
+  trackOnboardingCompleted();
 }

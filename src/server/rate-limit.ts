@@ -26,6 +26,12 @@ export const LIMITS = {
   documents: { name: "documents", max: 30, windowS: 60 * 60 },
   /** "Download my data", per account. */
   export: { name: "export", max: 10, windowS: 60 * 60 },
+  /** The first-launch journey's AI text, per connection (a journey needs one or two). */
+  onboardingAi: { name: "onboarding-ai", max: 10, windowS: 60 * 60 },
+  /** The same across everyone: bounds what a public AI route can cost. */
+  onboardingAiAll: { name: "onboarding-ai-all", max: 3000, windowS: 60 * 60 },
+  /** What the plans include, before there's an account, per connection. */
+  billingCatalog: { name: "billing-catalog", max: 60, windowS: 60 },
   /** Refreshing purchases from RevenueCat (after a purchase or restore), per account. */
   billingSync: { name: "billing-sync", max: 30, windowS: 10 * 60 },
 } as const satisfies Record<string, LimitPolicy>;
