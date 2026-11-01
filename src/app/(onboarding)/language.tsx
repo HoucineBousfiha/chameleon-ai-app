@@ -13,7 +13,8 @@ import { Reveal } from "@/components/splash/reveal";
 import { AppText } from "@/components/ui/app-text";
 import { PrimaryButton } from "@/components/ui/primary-button";
 import { confirmLanguage, previewLanguage, useLanguage } from "@/i18n";
-import { LANGUAGE_ORDER, type AppLanguage } from "@/i18n/languages";
+import { type AppLanguage } from "@/i18n/languages";
+import { useLanguageOptions } from "@/i18n/use-language-options";
 import {
   trackLanguageConfirmed,
   trackOnboardingStarted,
@@ -21,12 +22,12 @@ import {
 } from "@/lib/events/onboarding";
 import { usePalette } from "@/theme/use-palette";
 
-// Reveal order, top to bottom, after the lockup has formed.
+// Reveal order, top to bottom, after the lockup has formed. The button
+// comes right after the last option.
 const SLOT = {
   slogan: 0,
   title: 1,
   firstOption: 2,
-  cta: 2 + LANGUAGE_ORDER.length,
 } as const;
 
 export default function LanguageScreen() {
@@ -39,6 +40,8 @@ export default function LanguageScreen() {
   const [selected, setSelected] = useState<AppLanguage>(current);
   // What we suggested before the user touched anything.
   const [suggested] = useState<AppLanguage>(current);
+  // Darija is listed only in Morocco (or with the device's region set to it).
+  const options = useLanguageOptions(selected);
 
   useFocusEffect(
     useCallback(() => {
@@ -108,7 +111,7 @@ export default function LanguageScreen() {
           accessibilityLabel={t("onboarding.language.listLabel")}
           className="mt-5 gap-3"
         >
-          {LANGUAGE_ORDER.map((language, i) => (
+          {options.map((language, i) => (
             <Reveal key={language} slot={SLOT.firstOption + i}>
               <LanguageOption
                 language={language}
@@ -120,7 +123,7 @@ export default function LanguageScreen() {
         </View>
 
         <View className="mt-8">
-          <Reveal slot={SLOT.cta}>
+          <Reveal slot={SLOT.firstOption + options.length}>
             <PrimaryButton
               label={t("onboarding.language.continue")}
               forward

@@ -18,7 +18,8 @@ export const en = {
     disclaimerUpdate: {
       title: "Our disclaimer has changed",
       intro: "Please read it again. Accept it to keep using the app.",
-      captureIntro: "Accept this first, and your recording is saved on this device.",
+      captureIntro:
+        "Accept this first, and your recording is saved on this device.",
       dontSave: "Don’t save",
     },
     step: "Step {{current}} of {{total}}",
@@ -129,7 +130,8 @@ export const en = {
       nextSteps: "Next steps",
       share: "Share",
       running: "Being analysed…",
-      failed: "The analysis couldn’t be finished. Open the report to try again.",
+      failed:
+        "The analysis couldn’t be finished. Open the report to try again.",
     },
     context: {
       title: "Add context",
@@ -273,8 +275,10 @@ export const en = {
     },
   },
   analysis: {
-    queuedOffline: "No connection. Your analysis will be sent as soon as you’re back online.",
-    queuedWifi: "This incident has a video: it will be sent when you’re on Wi-Fi.",
+    queuedOffline:
+      "No connection. Your analysis will be sent as soon as you’re back online.",
+    queuedWifi:
+      "This incident has a video: it will be sent when you’re on Wi-Fi.",
     queuedSent: "Analysis sent",
     queuedGaveUp: "Couldn’t send a waiting analysis. Open it to try again.",
     waitingOffline: "Waiting for a connection",
@@ -468,7 +472,8 @@ export const en = {
     updateHint:
       "Runs the analysis again with your answers and any changes to the draft.",
     updateShort: "Update",
-    updateNone: "To update this report, answer its questions, add evidence or edit the incident’s details.",
+    updateNone:
+      "To update this report, answer its questions, add evidence or edit the incident’s details.",
     changes: {
       title: "New since this report: {{changes}}",
       answers: "answers ({{count}})",
@@ -504,10 +509,12 @@ export const en = {
     },
   },
   account: {
-    signOutChoiceBody: "Keep your incidents on this device, or remove them? Copies sent for analysis stay with your account.",
+    signOutChoiceBody:
+      "Keep your incidents on this device, or remove them? Copies sent for analysis stay with your account.",
     signOutKeep: "Sign out",
     signOutRemove: "Sign out and remove",
-    removeFailed: "You’re signed out, but the incidents couldn’t be removed. Try again from Settings.",
+    removeFailed:
+      "You’re signed out, but the incidents couldn’t be removed. Try again from Settings.",
     title: "Account",
     signIn: "Sign in",
     signInHint:
@@ -596,14 +603,16 @@ export const en = {
       signedOutBody: "Your plan is kept with your account.",
       signIn: "Sign in",
       emptyTitle: "Get your next steps",
-      emptyBody: "We’ll read your report, look for official sources and suggest what to do, in order.",
+      emptyBody:
+        "We’ll read your report, look for official sources and suggest what to do, in order.",
       start: "Prepare my plan",
     },
     safety: {
       checkTitle: "Is anyone hurt or in danger right now?",
       checkBody: "If so, call for help first. Everything else can wait.",
       urgentTitle: "Get help first",
-      urgentBody: "Your report mentions {{signals}}. If anyone is hurt or still in danger, call now.",
+      urgentBody:
+        "Your report mentions {{signals}}. If anyone is hurt or still in danger, call now.",
       signals: {
         injury: "an injury",
         weapon: "a weapon",
@@ -627,11 +636,13 @@ export const en = {
         person_confirmed: "You confirmed where it happened",
       },
       unknownTitle: "Where did this happen?",
-      unknownBody: "Official procedures depend on the country. Tell us, and we’ll look them up.",
+      unknownBody:
+        "Official procedures depend on the country. Tell us, and we’ll look them up.",
       choose: "Choose the country",
       change: "Change",
       pickerTitle: "Where did it happen?",
-      pickerNote: "The country where the incident happened, not where you are now.",
+      pickerNote:
+        "The country where the incident happened, not where you are now.",
       search: "Search a country",
       noMatch: "No country matches “{{query}}”.",
       updating: "Updating your plan for {{country}}",
@@ -639,7 +650,8 @@ export const en = {
     next: {
       label: "Do this next",
       allDoneTitle: "You’ve done every step in this plan",
-      allDoneBody: "Come back if anything changes: you can update the plan any time.",
+      allDoneBody:
+        "Come back if anything changes: you can update the plan any time.",
     },
     groups: {
       urgent: "Right now",
@@ -658,7 +670,8 @@ export const en = {
       not_applicable: "Not needed",
     },
     progress: "{{done}} of {{total}} steps done",
-    progressNote: "This tracks your steps in the app, not the outcome of any official process.",
+    progressNote:
+      "This tracks your steps in the app, not the outcome of any official process.",
     questions: {
       title: "A few questions",
       note: "Your answers can change what to do.",
@@ -668,15 +681,18 @@ export const en = {
       failed: "Couldn’t save your answers. Please try again.",
     },
     refresh: {
-      reportUpdated: "Your report changed since this plan. Update the plan to use it.",
+      reportUpdated:
+        "Your report changed since this plan. Update the plan to use it.",
       button: "Update plan",
     },
     coverage: {
-      general: "We couldn’t confirm official sources for this. Treat these steps as general information and check them with the office concerned.",
+      general:
+        "We couldn’t confirm official sources for this. Treat these steps as general information and check them with the office concerned.",
       unknownCountry: "Without the country, these steps stay general.",
     },
     limitations: "Good to know",
-    disclaimer: "Chameleon AI isn’t a lawyer or an official service. Procedures can change: check with the office concerned.",
+    disclaimer:
+      "Chameleon AI isn’t a lawyer or an official service. Procedures can change: check with the office concerned.",
     verification: {
       verified: "Official information verified",
       general: "General information",
@@ -688,7 +704,8 @@ export const en = {
       pdf: "This document couldn’t be read reliably. Check it on the official page.",
       conflict: "Sources disagree on this. Confirm with the authority.",
       proposed: "This looks like a proposed rule, not yet in force.",
-      outdated: "This rule may have been replaced. Check that it still applies.",
+      outdated:
+        "This rule may have been replaced. Check that it still applies.",
       unclear: "We couldn’t tell whether this is still in force.",
     },
     action: {
@@ -744,8 +761,10 @@ export const en = {
         no_report: "The report isn’t ready yet.",
       },
       retry: "Try again",
-      notOfficial: "General draft, not an official form. Review and adapt it before using it.",
-      fromReport: "Built from your report. Your original recordings are never changed.",
+      notOfficial:
+        "General draft, not an official form. Review and adapt it before using it.",
+      fromReport:
+        "Built from your report. Your original recordings are never changed.",
       basis: {
         observed: "In the evidence",
         user_provided: "From you",
@@ -756,7 +775,8 @@ export const en = {
       approximate: "≈ {{time}}",
       editHint: "Tap any paragraph to correct it.",
       missingTitle: "Details to add",
-      missingNote: "Add what you know, then update the draft. Leave blank what you don’t know.",
+      missingNote:
+        "Add what you know, then update the draft. Leave blank what you don’t know.",
       missingPlaceholder: "Add it here",
       updateDraft: "Update draft with these details",
       save: "Save changes",
@@ -804,10 +824,12 @@ export const en = {
         incident: "Places near where the incident happened",
         search: "Places near {{place}}",
       },
-      locationWhy: "We use your location once, to search near you. It isn’t saved or added to your incident.",
+      locationWhy:
+        "We use your location once, to search near you. It isn’t saved or added to your incident.",
       useLocation: "Use my location",
       locating: "Finding your location…",
-      denied: "Location is off for Chameleon AI. Search a place instead, or allow it in Settings.",
+      denied:
+        "Location is off for Chameleon AI. Search a place instead, or allow it in Settings.",
       unavailable: "We couldn’t get your location. Search a place instead.",
       noIncidentLocation: "This incident has no saved location on this device.",
       searchPlaceholder: "City, neighbourhood or address",
@@ -825,7 +847,8 @@ export const en = {
         bank: "Banks",
       },
       why: "Listed as {{category}}, a kind of place that can help with “{{action}}”.",
-      caution: "Being close doesn’t mean this office handles your case. Call first when you can.",
+      caution:
+        "Being close doesn’t mean this office handles your case. Call first when you can.",
       distance: "{{distance}} away, straight line",
       byCar: "About {{time}} by car",
       closest: "Closest",
@@ -842,11 +865,13 @@ export const en = {
       details: "Details",
       website: "Website",
       noneTitle: "No {{category}} found nearby",
-      noneBody: "We searched within {{distance}}. That doesn’t mean there are none: try a wider area or another place.",
+      noneBody:
+        "We searched within {{distance}}. That doesn’t mean there are none: try a wider area or another place.",
       widen: "Search a wider area",
       failed: "Nearby search isn’t available right now. Try again in a moment.",
       retry: "Try again",
-      dataNote: "Places, phone numbers and hours come from {{provider}} and may be out of date.",
+      dataNote:
+        "Places, phone numbers and hours come from {{provider}} and may be out of date.",
       callFailed: "Couldn’t open the phone app.",
       openFailed: "Couldn’t open the maps app.",
     },
@@ -854,30 +879,40 @@ export const en = {
   vault: {
     title: "Evidence protection",
     headline: "Your evidence is encrypted",
-    summary: "Only you can see your photos, videos and voice notes. Not us, not our storage providers.",
+    summary:
+      "Only you can see your photos, videos and voice notes. Not us, not our storage providers.",
     howTitle: "How it works",
     facts: {
-      device: "Everything you record is encrypted on this device the moment it’s saved, with keys kept in this device’s secure keychain.",
-      storage: "What you send for analysis is stored encrypted. Our team and storage providers can’t open it.",
-      analysis: "For an AI report, your device gives the keys for that report only. They’re deleted as soon as it’s done, along with the AI’s copy.",
+      device:
+        "Everything you record is encrypted on this device the moment it’s saved, with keys kept in this device’s secure keychain.",
+      storage:
+        "What you send for analysis is stored encrypted. Our team and storage providers can’t open it.",
+      analysis:
+        "For an AI report, your device gives the keys for that report only. They’re deleted as soon as it’s done, along with the AI’s copy.",
       copy: "To keep a copy, open a photo or video and tap “Save a copy”: it’s decrypted on this device only.",
     },
     passphrase: {
       title: "Recovery passphrase",
-      footer: "Lets you open your evidence on a new device. It never leaves this device.",
-      signedOut: "Sign in to set a recovery passphrase and keep access to your evidence on a new device.",
+      footer:
+        "Lets you open your evidence on a new device. It never leaves this device.",
+      signedOut:
+        "Sign in to set a recovery passphrase and keep access to your evidence on a new device.",
       unavailable: "Couldn’t check your recovery passphrase.",
       none: "No recovery passphrase yet. If you lose this device, your uploaded evidence can’t be opened.",
       current: "Your recovery passphrase is set.",
-      outdated: "This device’s key isn’t in your backup yet. Enter your passphrase to update it.",
-      restorable: "Your account has a backup this device doesn’t have. Enter your passphrase to open your evidence here.",
+      outdated:
+        "This device’s key isn’t in your backup yet. Enter your passphrase to update it.",
+      restorable:
+        "Your account has a backup this device doesn’t have. Enter your passphrase to open your evidence here.",
       set: "Set a recovery passphrase",
       change: "Change passphrase",
       update: "Update backup",
       remove: "Remove passphrase",
       removeTitle: "Remove the recovery passphrase?",
-      removeBody: "You won’t be able to open your uploaded evidence on a new device.",
-      warning: "Write it down somewhere safe. If you forget it, no one can recover your evidence, not even us.",
+      removeBody:
+        "You won’t be able to open your uploaded evidence on a new device.",
+      warning:
+        "Write it down somewhere safe. If you forget it, no one can recover your evidence, not even us.",
       label: "Passphrase",
       placeholder: "At least {{count}} characters",
       confirm: "Type it again",
@@ -907,8 +942,10 @@ export const en = {
   },
   custody: {
     title: "Evidence history",
-    entryHint: "What happened to this evidence, and whether the record is intact",
-    intro: "Every step this evidence went through, on this device and on our servers. Each record is linked to the one before it, so any change would show.",
+    entryHint:
+      "What happened to this evidence, and whether the record is intact",
+    intro:
+      "Every step this evidence went through, on this device and on our servers. Each record is linked to the one before it, so any change would show.",
     chain: {
       intact: "Intact ({{count}} records)",
       broken: "Altered at record {{position}}",
@@ -919,7 +956,8 @@ export const en = {
     side: { device: "This device", server: "Server" },
     empty: "Nothing recorded yet.",
     deletedFile: "A deleted file",
-    footer: "Records hold fingerprints and sizes only, never the evidence itself.",
+    footer:
+      "Records hold fingerprints and sizes only, never the evidence itself.",
     actions: {
       captured: "Recorded",
       imported: "Added from the gallery",
@@ -946,7 +984,8 @@ export const en = {
     },
     reasons: {
       deleted_on_device: "Deleted on the device",
-      readable_copy_replaced: "An older readable copy was replaced by the encrypted one",
+      readable_copy_replaced:
+        "An older readable copy was replaced by the encrypted one",
       re_encrypted: "Encrypted again on the device",
       stored_file_changed: "The stored file had changed",
       decryption_failed: "The file couldn’t be decrypted",
@@ -963,32 +1002,73 @@ export const en = {
   },
   push: {
     notice: {
-      reportOn: "You can leave this screen. We’ll send you a notification when your report is ready.",
-      reportOff: "You can leave this screen: the analysis continues. Turn on notifications to know when your report is ready.",
-      planOn: "You can leave this screen. We’ll send you a notification when your plan is ready.",
-      planOff: "You can leave this screen: your plan will be here. Turn on notifications to know when it’s ready.",
+      reportOn:
+        "You can leave this screen. We’ll send you a notification when your report is ready.",
+      reportOff:
+        "You can leave this screen: the analysis continues. Turn on notifications to know when your report is ready.",
+      planOn:
+        "You can leave this screen. We’ll send you a notification when your plan is ready.",
+      planOff:
+        "You can leave this screen: your plan will be here. Turn on notifications to know when it’s ready.",
       turnOn: "Turn on notifications",
     },
-    report_ready: { title: "Your AI report is ready", body: "Tap to read it. Your evidence stays protected." },
-    report_updated: { title: "Your updated report is ready", body: "It includes your answers. Tap to read it." },
-    report_failed: { title: "We couldn’t finish your report", body: "Nothing was lost. Tap to try again." },
-    plan_ready: { title: "Your next steps are ready", body: "A short plan of what to do, in order. Tap to see it." },
-    plan_failed: { title: "We couldn’t prepare your next steps", body: "Nothing was lost. Tap to try again." },
-    document_ready: { title: "Your draft is ready to review", body: "Tap to read and correct it before using it." },
-    document_failed: { title: "We couldn’t prepare your draft", body: "Tap to try again." },
-    recovery_changed: { title: "Your recovery passphrase changed", body: "It was set or changed on one of your devices. If this wasn’t you, check your account." },
+    report_ready: {
+      title: "Your AI report is ready",
+      body: "Tap to read it. Your evidence stays protected.",
+    },
+    report_updated: {
+      title: "Your updated report is ready",
+      body: "It includes your answers. Tap to read it.",
+    },
+    report_failed: {
+      title: "We couldn’t finish your report",
+      body: "Nothing was lost. Tap to try again.",
+    },
+    plan_ready: {
+      title: "Your next steps are ready",
+      body: "A short plan of what to do, in order. Tap to see it.",
+    },
+    plan_failed: {
+      title: "We couldn’t prepare your next steps",
+      body: "Nothing was lost. Tap to try again.",
+    },
+    document_ready: {
+      title: "Your draft is ready to review",
+      body: "Tap to read and correct it before using it.",
+    },
+    document_failed: {
+      title: "We couldn’t prepare your draft",
+      body: "Tap to try again.",
+    },
+    recovery_changed: {
+      title: "Your recovery passphrase changed",
+      body: "It was set or changed on one of your devices. If this wasn’t you, check your account.",
+    },
     channels: {
-      reports: { name: "Reports and next steps", description: "When a report, next steps or a draft is ready." },
-      security: { name: "Security", description: "Changes to how your evidence is protected." },
+      reports: {
+        name: "Reports and next steps",
+        description: "When a report, next steps or a draft is ready.",
+      },
+      security: {
+        name: "Security",
+        description: "Changes to how your evidence is protected.",
+      },
     },
   },
   notifications: {
     emails: "Report emails",
-    emailsFooter: "If a report is ready and notifications can’t reach your device, we email you instead. The email never says what happened.",
+    emailsFooter:
+      "If a report is ready and notifications can’t reach your device, we email you instead. The email never says what happened.",
     title: "Notifications",
     row: "Allow notifications",
-    status: { on: "On", off: "Off", notSet: "Not set", unavailable: "After the update" },
-    footer: "We tell you when a report, next steps or a draft is ready. Notifications never show what’s in your evidence.",
+    status: {
+      on: "On",
+      off: "Off",
+      notSet: "Not set",
+      unavailable: "After the update",
+    },
+    footer:
+      "We tell you when a report, next steps or a draft is ready. Notifications never show what’s in your evidence.",
     needsUpdate: "Available after the next app update.",
     prompt: {
       title: "Get notified when it’s ready?",
@@ -1004,12 +1084,14 @@ export const en = {
       delete: "Delete",
       unread: "Unread",
       emptyTitle: "No notifications",
-      emptyBody: "When a report, next steps or a draft is ready, you’ll find it here.",
+      emptyBody:
+        "When a report, next steps or a draft is ready, you’ll find it here.",
       failedTitle: "Couldn’t load your notifications",
       failedBody: "Check your connection and try again.",
       retry: "Try again",
       deleteAllTitle: "Delete all notifications?",
-      deleteAllBody: "This can’t be undone. Your incidents and reports stay as they are.",
+      deleteAllBody:
+        "This can’t be undone. Your incidents and reports stay as they are.",
     },
     blockedTitle: "Notifications are off",
     blockedBody: "Turn them on for Chameleon AI in your device’s Settings.",
@@ -1030,7 +1112,8 @@ export const en = {
       place: "Report this place",
       emergency_numbers: "Report a wrong number",
     },
-    privacy: "We receive the reason and what you write here, never your evidence or the incident’s details.",
+    privacy:
+      "We receive the reason and what you write here, never your evidence or the incident’s details.",
     reasons: {
       harmful: "Offensive or harmful",
       inaccurate: "Wrong or made up",
@@ -1056,14 +1139,16 @@ export const en = {
   },
   dataExport: {
     title: "Download my data",
-    footer: "“Download my data” makes one file with everything the app holds about you: your incidents, reports, next steps and documents. Photos, videos and voice notes aren’t in it; save them from each incident with “Save a copy”.",
+    footer:
+      "“Download my data” makes one file with everything the app holds about you: your incidents, reports, next steps and documents. Photos, videos and voice notes aren’t in it; save them from each incident with “Save a copy”.",
     failed: "Couldn’t prepare your data. Check your connection and try again.",
     needsUpdate: "Update the app to download your data.",
   },
   help: {
     title: "Help & FAQ",
     row: "Help & FAQ",
-    intro: "Answers to common questions. Still stuck? Use “Report a problem” in Settings.",
+    intro:
+      "Answers to common questions. Still stuck? Use “Report a problem” in Settings.",
     items: {
       q1: {
         q: "Who can see my evidence?",
@@ -1129,7 +1214,8 @@ export const en = {
     draftRequested: "Preparing your draft",
     notificationDeleted: "Notification deleted",
     notificationsDeleted: "All notifications deleted",
-    notificationsFailed: "Something went wrong. Check your connection and try again.",
+    notificationsFailed:
+      "Something went wrong. Check your connection and try again.",
   },
   tabs: {
     home: "Home",
@@ -1244,7 +1330,8 @@ export const en = {
   },
   region: {
     pickTitle: "Your country",
-    pickNote: "Pick it if the detected one is wrong. It sets the emergency numbers in the app.",
+    pickNote:
+      "Pick it if the detected one is wrong. It sets the emergency numbers in the app.",
     automatic: "Automatic",
     automaticDetected: "Automatic · {{country}}",
     search: "Search countries",
@@ -1357,7 +1444,8 @@ export const en = {
     uploads: {
       title: "Uploads",
       wifiOnly: "Upload videos on Wi-Fi only",
-      wifiOnlyHint: "Incidents with a video wait for Wi-Fi before they’re sent for analysis. Photos and voice notes go on any connection.",
+      wifiOnlyHint:
+        "Incidents with a video wait for Wi-Fi before they’re sent for analysis. Photos and voice notes go on any connection.",
       needsUpdate: "Takes effect after the next app update.",
     },
     privacy: "Privacy & security",
@@ -1438,7 +1526,8 @@ export const en = {
     footer:
       "Plan credits come with your subscription and reset each period: unused ones don’t carry over. Credits you buy are yours to keep and are used after your plan credits. Recording, your saved evidence, your reports and the emergency numbers never need credits.",
     signedOutTitle: "Sign in to see your plan",
-    signedOutBody: "Your plan and credits belong to your account, on every device.",
+    signedOutBody:
+      "Your plan and credits belong to your account, on every device.",
     signIn: "Sign in",
     unavailableTitle: "Couldn’t load your plan",
     unavailableBody: "Check your connection and try again.",
@@ -1466,7 +1555,8 @@ export const en = {
       continue: "Continue",
       restore: "Restore purchases",
       unavailableTitle: "Plans aren’t available right now",
-      unavailableBody: "Check your connection and try again. Nothing was charged.",
+      unavailableBody:
+        "Check your connection and try again. Nothing was charged.",
       notInThisBuild: "Purchases aren’t available in this version of the app.",
       disclosure:
         "Renews automatically. Cancel anytime in {{store}} settings. Plan credits reset each period.",
@@ -1485,14 +1575,14 @@ export const en = {
       availableNow: "Available now: {{count}}",
       waitTitle: "Wait for your next credits",
       waitBody: "Next credits: {{amount}}, on {{date}}.",
-      noReset: "Your plan doesn’t renew, so no new credits will come. Buy a pack or choose a plan.",
+      noReset:
+        "Your plan doesn’t renew, so no new credits will come. Buy a pack or choose a plan.",
       noPlan: "Plans include AI credits every week or every month.",
       packsTitle: "Buy a credit pack",
       pack: "AI credits: {{count}}",
       packDetail: "One-time purchase · never expire",
       packsUnavailable: "Credit packs aren’t available right now.",
-      note:
-        "Credit packs are one-time purchases, not a subscription. They don’t expire and are used after your plan credits.",
+      note: "Credit packs are one-time purchases, not a subscription. They don’t expire and are used after your plan credits.",
     },
     toast: {
       subscribed: "You’re subscribed. Your credits are ready.",
@@ -1502,8 +1592,10 @@ export const en = {
       failed: "The purchase didn’t go through. Try again.",
       restored: "Purchases restored",
       restoreFailed: "Couldn’t restore purchases. Try again.",
-      manageFailed: "Couldn’t open your subscriptions. Open them in your {{store}} account settings.",
-      queuedNeedsCredits: "An analysis waiting to be sent needs credits. Open the incident to continue.",
+      manageFailed:
+        "Couldn’t open your subscriptions. Open them in your {{store}} account settings.",
+      queuedNeedsCredits:
+        "An analysis waiting to be sent needs credits. Open the incident to continue.",
     },
     explain: {
       open: "How credits work",
@@ -1528,7 +1620,8 @@ export const en = {
       guidance: {
         title: "Next steps",
         body: "A plan checked live against official sources.",
-        basic: "When the country isn’t known, no sources are checked: {{count}}.",
+        basic:
+          "When the country isn’t known, no sources are checked: {{count}}.",
       },
       document: {
         title: "Written document",
@@ -1539,7 +1632,8 @@ export const en = {
         "{{seconds}} s of video, {{photos}} photos and a voice note: the report uses {{report}}, then Next steps uses {{guidance}}.",
       exampleTotal: "Together: {{count}} AI credits",
       trialTitle: "Your first incident is on us",
-      trial: "Its report and its first Next steps plan are free, once per account and email address.",
+      trial:
+        "Its report and its first Next steps plan are free, once per account and email address.",
       freeTitle: "Always free",
       free: "Recording and saving evidence, reading your reports, checklists, PDF export, places nearby and the emergency numbers.",
       fairTitle: "Fair by design",

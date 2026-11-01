@@ -16,8 +16,10 @@ export const fr: Translation = {
   onboarding: {
     disclaimerUpdate: {
       title: "Notre avertissement a changé",
-      intro: "Merci de le relire. Acceptez-le pour continuer à utiliser l’application.",
-      captureIntro: "Acceptez d’abord ceci, et votre enregistrement sera gardé sur cet appareil.",
+      intro:
+        "Merci de le relire. Acceptez-le pour continuer à utiliser l’application.",
+      captureIntro:
+        "Acceptez d’abord ceci, et votre enregistrement sera gardé sur cet appareil.",
       dontSave: "Ne pas enregistrer",
     },
     step: "Étape {{current}} sur {{total}}",
@@ -133,7 +135,8 @@ export const fr: Translation = {
       nextSteps: "Prochaines étapes",
       share: "Partager",
       running: "Analyse en cours…",
-      failed: "L’analyse n’a pas pu être terminée. Ouvrez le rapport pour réessayer.",
+      failed:
+        "L’analyse n’a pas pu être terminée. Ouvrez le rapport pour réessayer.",
     },
     context: {
       title: "Ajouter du contexte",
@@ -221,9 +224,11 @@ export const fr: Translation = {
     full: "Cet incident a déjà {{count}} fichiers, le maximum qu’il peut envoyer.",
     failed: "Impossible d’ajouter ces fichiers. Réessayez.",
     someFailed: "Certains fichiers n’ont pas pu être ajoutés. Réessayez.",
-    tooLong: "Les vidéos de plus de {{minutes}} minutes ne peuvent pas être ajoutées.",
+    tooLong:
+      "Les vidéos de plus de {{minutes}} minutes ne peuvent pas être ajoutées.",
     tooLarge: "Certains fichiers sont trop volumineux pour être ajoutés.",
-    unsupported: "Certains fichiers ne sont pas des photos ou vidéos prises en charge.",
+    unsupported:
+      "Certains fichiers ne sont pas des photos ou vidéos prises en charge.",
     pickerFailed: "Impossible d’ouvrir votre galerie. Réessayez.",
   },
   viewer: {
@@ -277,10 +282,12 @@ export const fr: Translation = {
     },
   },
   analysis: {
-    queuedOffline: "Pas de connexion. Votre analyse sera envoyée dès votre retour en ligne.",
+    queuedOffline:
+      "Pas de connexion. Votre analyse sera envoyée dès votre retour en ligne.",
     queuedWifi: "Cet incident contient une vidéo : il sera envoyé en Wi-Fi.",
     queuedSent: "Analyse envoyée",
-    queuedGaveUp: "Impossible d’envoyer une analyse en attente. Ouvrez-la pour réessayer.",
+    queuedGaveUp:
+      "Impossible d’envoyer une analyse en attente. Ouvrez-la pour réessayer.",
     waitingOffline: "En attente de connexion",
     waitingWifi: "En attente du Wi-Fi",
     analyze: "Analyser avec l’IA",
@@ -475,7 +482,8 @@ export const fr: Translation = {
     updateHint:
       "Relance l’analyse avec vos réponses et les modifications du brouillon.",
     updateShort: "Mettre à jour",
-    updateNone: "Pour mettre à jour ce rapport, répondez à ses questions, ajoutez des preuves ou modifiez les détails de l’incident.",
+    updateNone:
+      "Pour mettre à jour ce rapport, répondez à ses questions, ajoutez des preuves ou modifiez les détails de l’incident.",
     changes: {
       title: "Nouveau depuis ce rapport : {{changes}}",
       answers: "réponses ({{count}})",
@@ -511,10 +519,12 @@ export const fr: Translation = {
     },
   },
   account: {
-    signOutChoiceBody: "Garder vos incidents sur cet appareil, ou les supprimer ? Les copies envoyées pour analyse restent avec votre compte.",
+    signOutChoiceBody:
+      "Garder vos incidents sur cet appareil, ou les supprimer ? Les copies envoyées pour analyse restent avec votre compte.",
     signOutKeep: "Se déconnecter",
     signOutRemove: "Se déconnecter et supprimer",
-    removeFailed: "Vous êtes déconnecté, mais les incidents n’ont pas pu être supprimés. Réessayez depuis les Réglages.",
+    removeFailed:
+      "Vous êtes déconnecté, mais les incidents n’ont pas pu être supprimés. Réessayez depuis les Réglages.",
     title: "Compte",
     signIn: "Se connecter",
     signInHint:
@@ -555,7 +565,8 @@ export const fr: Translation = {
       continue: "Continuer",
       allSteps: "Toutes les étapes",
       questionsTitle: "Questions rapides ({{count}})",
-      questionsBody: "Répondez-y pour que votre plan corresponde à votre situation.",
+      questionsBody:
+        "Répondez-y pour que votre plan corresponde à votre situation.",
       about: "À propos de ce plan",
       aboutHint: "Où il s’applique, sources et limites",
       moreDetails: "Plus de détails",
@@ -596,21 +607,24 @@ export const fr: Translation = {
       notSentTitle: "Analysez d’abord l’incident",
       notSentBody: "Les prochaines étapes sont tirées du rapport IA.",
       noReportTitle: "Votre rapport n’est pas encore prêt",
-      noReportBody: "Les prochaines étapes apparaîtront une fois le rapport terminé.",
+      noReportBody:
+        "Les prochaines étapes apparaîtront une fois le rapport terminé.",
       unavailableTitle: "Impossible de joindre Chameleon AI",
       unavailableBody: "Vérifiez votre connexion et réessayez.",
       signedOutTitle: "Connectez-vous pour voir les prochaines étapes",
       signedOutBody: "Votre plan est conservé avec votre compte.",
       signIn: "Se connecter",
       emptyTitle: "Obtenez vos prochaines étapes",
-      emptyBody: "Nous lisons votre rapport, cherchons des sources officielles et vous proposons quoi faire, dans l’ordre.",
+      emptyBody:
+        "Nous lisons votre rapport, cherchons des sources officielles et vous proposons quoi faire, dans l’ordre.",
       start: "Préparer mon plan",
     },
     safety: {
       checkTitle: "Quelqu’un est-il blessé ou en danger en ce moment ?",
       checkBody: "Si oui, appelez d’abord les secours. Le reste peut attendre.",
       urgentTitle: "Demandez d’abord de l’aide",
-      urgentBody: "Votre rapport mentionne {{signals}}. Si quelqu’un est blessé ou encore en danger, appelez maintenant.",
+      urgentBody:
+        "Votre rapport mentionne {{signals}}. Si quelqu’un est blessé ou encore en danger, appelez maintenant.",
       signals: {
         injury: "une blessure",
         weapon: "une arme",
@@ -620,8 +634,10 @@ export const fr: Translation = {
       },
       tips: {
         safePlace: "Mettez-vous en lieu sûr si vous le pouvez.",
-        noConfront: "N’affrontez pas et ne suivez pas les personnes impliquées.",
-        noReturn: "Ne retournez pas sur place pour d’autres preuves si ce n’est pas sûr.",
+        noConfront:
+          "N’affrontez pas et ne suivez pas les personnes impliquées.",
+        noReturn:
+          "Ne retournez pas sur place pour d’autres preuves si ce n’est pas sûr.",
       },
       allClear: "Personne n’est en danger",
       quiet: "Une urgence ? Vos numéros locaux sont toujours ici.",
@@ -629,12 +645,15 @@ export const fr: Translation = {
     jurisdiction: {
       label: "Conseils pour : {{country}}",
       basis: {
-        incident_region: "Là où se trouvait votre appareil quand vous avez envoyé l’incident",
-        uncertain: "Une estimation d’après votre connexion ou les réglages de l’appareil",
+        incident_region:
+          "Là où se trouvait votre appareil quand vous avez envoyé l’incident",
+        uncertain:
+          "Une estimation d’après votre connexion ou les réglages de l’appareil",
         person_confirmed: "Vous avez confirmé le lieu",
       },
       unknownTitle: "Où cela s’est-il passé ?",
-      unknownBody: "Les démarches officielles dépendent du pays. Indiquez-le et nous les chercherons.",
+      unknownBody:
+        "Les démarches officielles dépendent du pays. Indiquez-le et nous les chercherons.",
       choose: "Choisir le pays",
       change: "Modifier",
       pickerTitle: "Où cela s’est-il passé ?",
@@ -646,7 +665,8 @@ export const fr: Translation = {
     next: {
       label: "À faire maintenant",
       allDoneTitle: "Vous avez fait toutes les étapes de ce plan",
-      allDoneBody: "Revenez si quelque chose change : vous pouvez mettre le plan à jour à tout moment.",
+      allDoneBody:
+        "Revenez si quelque chose change : vous pouvez mettre le plan à jour à tout moment.",
     },
     groups: {
       urgent: "Tout de suite",
@@ -665,7 +685,8 @@ export const fr: Translation = {
       not_applicable: "Pas nécessaire",
     },
     progress: "{{done}} étapes faites sur {{total}}",
-    progressNote: "Ceci suit vos étapes dans l’application, pas l’issue d’une démarche officielle.",
+    progressNote:
+      "Ceci suit vos étapes dans l’application, pas l’issue d’une démarche officielle.",
     questions: {
       title: "Quelques questions",
       note: "Vos réponses peuvent changer ce qu’il faut faire.",
@@ -675,15 +696,18 @@ export const fr: Translation = {
       failed: "Impossible d’enregistrer vos réponses. Réessayez.",
     },
     refresh: {
-      reportUpdated: "Votre rapport a changé depuis ce plan. Mettez le plan à jour pour en tenir compte.",
+      reportUpdated:
+        "Votre rapport a changé depuis ce plan. Mettez le plan à jour pour en tenir compte.",
       button: "Mettre à jour le plan",
     },
     coverage: {
-      general: "Nous n’avons pas pu confirmer de sources officielles. Considérez ces étapes comme des informations générales et vérifiez-les auprès du service concerné.",
+      general:
+        "Nous n’avons pas pu confirmer de sources officielles. Considérez ces étapes comme des informations générales et vérifiez-les auprès du service concerné.",
       unknownCountry: "Sans le pays, ces étapes restent générales.",
     },
     limitations: "Bon à savoir",
-    disclaimer: "Chameleon AI n’est ni un avocat ni un service officiel. Les démarches peuvent changer : vérifiez auprès du service concerné.",
+    disclaimer:
+      "Chameleon AI n’est ni un avocat ni un service officiel. Les démarches peuvent changer : vérifiez auprès du service concerné.",
     verification: {
       verified: "Information officielle vérifiée",
       general: "Information générale",
@@ -693,9 +717,11 @@ export const fr: Translation = {
     },
     claimNotes: {
       pdf: "Ce document n’a pas pu être lu de façon fiable. Vérifiez-le sur la page officielle.",
-      conflict: "Les sources ne concordent pas sur ce point. Confirmez auprès de l’autorité.",
+      conflict:
+        "Les sources ne concordent pas sur ce point. Confirmez auprès de l’autorité.",
       proposed: "Il semble s’agir d’un projet de règle, pas encore en vigueur.",
-      outdated: "Cette règle a peut-être été remplacée. Vérifiez qu’elle s’applique toujours.",
+      outdated:
+        "Cette règle a peut-être été remplacée. Vérifiez qu’elle s’applique toujours.",
       unclear: "Nous n’avons pas pu savoir si c’est toujours en vigueur.",
     },
     action: {
@@ -704,7 +730,8 @@ export const fr: Translation = {
       needs: "Utile d’avoir sous la main",
       needsNote: "Généralement utile, pas une liste officielle.",
       sources: "Ce que disent les sources officielles",
-      sourcesNote: "Chaque ligne a été vérifiée sur la page dont elle provient.",
+      sourcesNote:
+        "Chaque ligne a été vérifiée sur la page dont elle provient.",
       quote: "La page indique",
       callContact: "Appeler le {{number}}",
       openSource: "Ouvrir la page source",
@@ -715,7 +742,8 @@ export const fr: Translation = {
       tools: "Préparer dans l’application",
       help: "Trouver de l’aide à proximité",
       markDone: "C’est fait",
-      markDoneNote: "Chameleon ne peut pas vérifier les étapes faites hors de l’application.",
+      markDoneNote:
+        "Chameleon ne peut pas vérifier les étapes faites hors de l’application.",
       markedByYou: "Vous l’avez marqué comme fait",
       doneInApp: "Fait dans l’application",
       notApplicable: "Ne me concerne pas",
@@ -743,7 +771,8 @@ export const fr: Translation = {
       write: "Le rédiger",
       open: "Ouvrir",
       generating: "Rédaction en cours…",
-      generatingNote: "Cela prend quelques secondes. Vous pouvez quitter cet écran.",
+      generatingNote:
+        "Cela prend quelques secondes. Vous pouvez quitter cet écran.",
       failedTitle: "Nous n’avons pas pu préparer ce document",
       failure: {
         ai_unavailable: "Le service d’IA n’a pas répondu.",
@@ -751,8 +780,10 @@ export const fr: Translation = {
         no_report: "Le rapport n’est pas encore prêt.",
       },
       retry: "Réessayer",
-      notOfficial: "Brouillon général, pas un formulaire officiel. Relisez-le et adaptez-le avant de l’utiliser.",
-      fromReport: "Tiré de votre rapport. Vos enregistrements originaux ne sont jamais modifiés.",
+      notOfficial:
+        "Brouillon général, pas un formulaire officiel. Relisez-le et adaptez-le avant de l’utiliser.",
+      fromReport:
+        "Tiré de votre rapport. Vos enregistrements originaux ne sont jamais modifiés.",
       basis: {
         observed: "Dans les preuves",
         user_provided: "Selon vous",
@@ -763,7 +794,8 @@ export const fr: Translation = {
       approximate: "≈ {{time}}",
       editHint: "Touchez un paragraphe pour le corriger.",
       missingTitle: "Détails à ajouter",
-      missingNote: "Ajoutez ce que vous savez, puis mettez le brouillon à jour. Laissez vide ce que vous ignorez.",
+      missingNote:
+        "Ajoutez ce que vous savez, puis mettez le brouillon à jour. Laissez vide ce que vous ignorez.",
       missingPlaceholder: "À compléter",
       updateDraft: "Mettre à jour avec ces détails",
       save: "Enregistrer",
@@ -798,7 +830,8 @@ export const fr: Translation = {
       title: "Aide à proximité",
       for: "Pour : {{action}}",
       mapButton: "Choisir sur une carte",
-      mapHint: "Déplacez la carte pour mettre l’épingle sur le lieu, puis cherchez autour.",
+      mapHint:
+        "Déplacez la carte pour mettre l’épingle sur le lieu, puis cherchez autour.",
       searchHere: "Chercher ici",
       mapPoint: "le point sur la carte",
       near: {
@@ -811,12 +844,15 @@ export const fr: Translation = {
         incident: "Lieux près de l’endroit de l’incident",
         search: "Lieux près de {{place}}",
       },
-      locationWhy: "Nous utilisons votre position une fois, pour chercher autour de vous. Elle n’est ni enregistrée ni ajoutée à l’incident.",
+      locationWhy:
+        "Nous utilisons votre position une fois, pour chercher autour de vous. Elle n’est ni enregistrée ni ajoutée à l’incident.",
       useLocation: "Utiliser ma position",
       locating: "Localisation…",
-      denied: "La localisation est désactivée pour Chameleon AI. Cherchez un lieu, ou autorisez-la dans Réglages.",
+      denied:
+        "La localisation est désactivée pour Chameleon AI. Cherchez un lieu, ou autorisez-la dans Réglages.",
       unavailable: "Impossible d’obtenir votre position. Cherchez un lieu.",
-      noIncidentLocation: "Cet incident n’a pas de lieu enregistré sur cet appareil.",
+      noIncidentLocation:
+        "Cet incident n’a pas de lieu enregistré sur cet appareil.",
       searchPlaceholder: "Ville, quartier ou adresse",
       searchButton: "Rechercher",
       noMatches: "Aucun lieu trouvé. Essayez un nom de ville.",
@@ -832,7 +868,8 @@ export const fr: Translation = {
         bank: "Banques",
       },
       why: "Classé comme « {{category}} », un type de lieu qui peut aider pour « {{action}} ».",
-      caution: "La proximité ne garantit pas que ce service traite votre cas. Appelez d’abord si possible.",
+      caution:
+        "La proximité ne garantit pas que ce service traite votre cas. Appelez d’abord si possible.",
       distance: "À {{distance}} à vol d’oiseau",
       byCar: "Environ {{time}} en voiture",
       closest: "Le plus proche",
@@ -849,11 +886,14 @@ export const fr: Translation = {
       details: "Détails",
       website: "Site web",
       noneTitle: "Aucun lieu « {{category}} » trouvé à proximité",
-      noneBody: "Recherche dans un rayon de {{distance}}. Cela ne veut pas dire qu’il n’y en a pas : élargissez la zone ou choisissez un autre lieu.",
+      noneBody:
+        "Recherche dans un rayon de {{distance}}. Cela ne veut pas dire qu’il n’y en a pas : élargissez la zone ou choisissez un autre lieu.",
       widen: "Élargir la recherche",
-      failed: "La recherche à proximité n’est pas disponible pour le moment. Réessayez dans un instant.",
+      failed:
+        "La recherche à proximité n’est pas disponible pour le moment. Réessayez dans un instant.",
       retry: "Réessayer",
-      dataNote: "Lieux, numéros et horaires proviennent de {{provider}} et peuvent être obsolètes.",
+      dataNote:
+        "Lieux, numéros et horaires proviennent de {{provider}} et peuvent être obsolètes.",
       callFailed: "Impossible d’ouvrir l’application Téléphone.",
       openFailed: "Impossible d’ouvrir l’application Plans.",
     },
@@ -861,30 +901,40 @@ export const fr: Translation = {
   vault: {
     title: "Protection des preuves",
     headline: "Vos preuves sont chiffrées",
-    summary: "Vous seul voyez vos photos, vidéos et notes vocales. Ni nous, ni nos hébergeurs.",
+    summary:
+      "Vous seul voyez vos photos, vidéos et notes vocales. Ni nous, ni nos hébergeurs.",
     howTitle: "Comment ça marche",
     facts: {
-      device: "Tout ce que vous enregistrez est chiffré sur cet appareil dès l’enregistrement, avec des clés gardées dans le trousseau sécurisé de l’appareil.",
-      storage: "Ce que vous envoyez pour analyse est stocké chiffré. Notre équipe et nos hébergeurs ne peuvent pas l’ouvrir.",
-      analysis: "Pour un rapport IA, votre appareil donne les clés de ce rapport uniquement. Elles sont supprimées dès qu’il est prêt, avec la copie de l’IA.",
+      device:
+        "Tout ce que vous enregistrez est chiffré sur cet appareil dès l’enregistrement, avec des clés gardées dans le trousseau sécurisé de l’appareil.",
+      storage:
+        "Ce que vous envoyez pour analyse est stocké chiffré. Notre équipe et nos hébergeurs ne peuvent pas l’ouvrir.",
+      analysis:
+        "Pour un rapport IA, votre appareil donne les clés de ce rapport uniquement. Elles sont supprimées dès qu’il est prêt, avec la copie de l’IA.",
       copy: "Pour garder une copie, ouvrez une photo ou une vidéo et touchez « Enregistrer une copie » : elle est déchiffrée sur cet appareil seulement.",
     },
     passphrase: {
       title: "Phrase de récupération",
-      footer: "Permet d’ouvrir vos preuves sur un nouvel appareil. Elle ne quitte jamais cet appareil.",
-      signedOut: "Connectez-vous pour définir une phrase de récupération et garder l’accès à vos preuves sur un nouvel appareil.",
+      footer:
+        "Permet d’ouvrir vos preuves sur un nouvel appareil. Elle ne quitte jamais cet appareil.",
+      signedOut:
+        "Connectez-vous pour définir une phrase de récupération et garder l’accès à vos preuves sur un nouvel appareil.",
       unavailable: "Impossible de vérifier votre phrase de récupération.",
       none: "Pas encore de phrase de récupération. Si vous perdez cet appareil, vos preuves envoyées ne pourront pas être ouvertes.",
       current: "Votre phrase de récupération est définie.",
-      outdated: "La clé de cet appareil n’est pas encore dans votre sauvegarde. Saisissez votre phrase pour la mettre à jour.",
-      restorable: "Votre compte a une sauvegarde que cet appareil n’a pas. Saisissez votre phrase pour ouvrir vos preuves ici.",
+      outdated:
+        "La clé de cet appareil n’est pas encore dans votre sauvegarde. Saisissez votre phrase pour la mettre à jour.",
+      restorable:
+        "Votre compte a une sauvegarde que cet appareil n’a pas. Saisissez votre phrase pour ouvrir vos preuves ici.",
       set: "Définir une phrase de récupération",
       change: "Changer la phrase",
       update: "Mettre à jour la sauvegarde",
       remove: "Supprimer la phrase",
       removeTitle: "Supprimer la phrase de récupération ?",
-      removeBody: "Vous ne pourrez plus ouvrir vos preuves envoyées sur un nouvel appareil.",
-      warning: "Notez-la en lieu sûr. Si vous l’oubliez, personne ne pourra récupérer vos preuves, pas même nous.",
+      removeBody:
+        "Vous ne pourrez plus ouvrir vos preuves envoyées sur un nouvel appareil.",
+      warning:
+        "Notez-la en lieu sûr. Si vous l’oubliez, personne ne pourra récupérer vos preuves, pas même nous.",
       label: "Phrase de récupération",
       placeholder: "Au moins {{count}} caractères",
       confirm: "Saisissez-la à nouveau",
@@ -915,7 +965,8 @@ export const fr: Translation = {
   custody: {
     title: "Historique des preuves",
     entryHint: "Ce qui est arrivé à ces preuves, et si le registre est intact",
-    intro: "Chaque étape par laquelle ces preuves sont passées, sur cet appareil et sur nos serveurs. Chaque entrée est liée à la précédente : toute modification se verrait.",
+    intro:
+      "Chaque étape par laquelle ces preuves sont passées, sur cet appareil et sur nos serveurs. Chaque entrée est liée à la précédente : toute modification se verrait.",
     chain: {
       intact: "Intact ({{count}} entrées)",
       broken: "Modifié à l’entrée {{position}}",
@@ -926,7 +977,8 @@ export const fr: Translation = {
     side: { device: "Cet appareil", server: "Serveur" },
     empty: "Rien d’enregistré pour l’instant.",
     deletedFile: "Un fichier supprimé",
-    footer: "Les entrées ne contiennent que des empreintes et des tailles, jamais les preuves elles-mêmes.",
+    footer:
+      "Les entrées ne contiennent que des empreintes et des tailles, jamais les preuves elles-mêmes.",
     actions: {
       captured: "Enregistré",
       imported: "Ajouté depuis la galerie",
@@ -953,11 +1005,13 @@ export const fr: Translation = {
     },
     reasons: {
       deleted_on_device: "Supprimé sur l’appareil",
-      readable_copy_replaced: "Une ancienne copie lisible a été remplacée par la version chiffrée",
+      readable_copy_replaced:
+        "Une ancienne copie lisible a été remplacée par la version chiffrée",
       re_encrypted: "Chiffré à nouveau sur l’appareil",
       stored_file_changed: "Le fichier stocké avait changé",
       decryption_failed: "Le fichier n’a pas pu être déchiffré",
-      fingerprint_mismatch: "Il ne correspond pas à l’empreinte de l’enregistrement",
+      fingerprint_mismatch:
+        "Il ne correspond pas à l’empreinte de l’enregistrement",
       not_found: "Le fichier est introuvable",
       not_private: "Le fichier n’était pas privé",
       wrong_place: "Le fichier n’était pas au bon endroit",
@@ -970,32 +1024,74 @@ export const fr: Translation = {
   },
   push: {
     notice: {
-      reportOn: "Vous pouvez quitter cet écran. Nous vous enverrons une notification quand votre rapport sera prêt.",
-      reportOff: "Vous pouvez quitter cet écran : l’analyse continue. Activez les notifications pour savoir quand votre rapport sera prêt.",
-      planOn: "Vous pouvez quitter cet écran. Nous vous enverrons une notification quand votre plan sera prêt.",
-      planOff: "Vous pouvez quitter cet écran : votre plan sera ici. Activez les notifications pour savoir quand il sera prêt.",
+      reportOn:
+        "Vous pouvez quitter cet écran. Nous vous enverrons une notification quand votre rapport sera prêt.",
+      reportOff:
+        "Vous pouvez quitter cet écran : l’analyse continue. Activez les notifications pour savoir quand votre rapport sera prêt.",
+      planOn:
+        "Vous pouvez quitter cet écran. Nous vous enverrons une notification quand votre plan sera prêt.",
+      planOff:
+        "Vous pouvez quitter cet écran : votre plan sera ici. Activez les notifications pour savoir quand il sera prêt.",
       turnOn: "Activer les notifications",
     },
-    report_ready: { title: "Votre rapport IA est prêt", body: "Touchez pour le lire. Vos preuves restent protégées." },
-    report_updated: { title: "Votre rapport mis à jour est prêt", body: "Il tient compte de vos réponses. Touchez pour le lire." },
-    report_failed: { title: "Nous n’avons pas pu terminer votre rapport", body: "Rien n’a été perdu. Touchez pour réessayer." },
-    plan_ready: { title: "Vos prochaines étapes sont prêtes", body: "Un plan court de ce qu’il faut faire, dans l’ordre. Touchez pour le voir." },
-    plan_failed: { title: "Nous n’avons pas pu préparer vos prochaines étapes", body: "Rien n’a été perdu. Touchez pour réessayer." },
-    document_ready: { title: "Votre brouillon est prêt à relire", body: "Touchez pour le lire et le corriger avant de l’utiliser." },
-    document_failed: { title: "Nous n’avons pas pu préparer votre brouillon", body: "Touchez pour réessayer." },
-    recovery_changed: { title: "Votre phrase de récupération a changé", body: "Elle a été définie ou modifiée sur l’un de vos appareils. Si ce n’était pas vous, vérifiez votre compte." },
+    report_ready: {
+      title: "Votre rapport IA est prêt",
+      body: "Touchez pour le lire. Vos preuves restent protégées.",
+    },
+    report_updated: {
+      title: "Votre rapport mis à jour est prêt",
+      body: "Il tient compte de vos réponses. Touchez pour le lire.",
+    },
+    report_failed: {
+      title: "Nous n’avons pas pu terminer votre rapport",
+      body: "Rien n’a été perdu. Touchez pour réessayer.",
+    },
+    plan_ready: {
+      title: "Vos prochaines étapes sont prêtes",
+      body: "Un plan court de ce qu’il faut faire, dans l’ordre. Touchez pour le voir.",
+    },
+    plan_failed: {
+      title: "Nous n’avons pas pu préparer vos prochaines étapes",
+      body: "Rien n’a été perdu. Touchez pour réessayer.",
+    },
+    document_ready: {
+      title: "Votre brouillon est prêt à relire",
+      body: "Touchez pour le lire et le corriger avant de l’utiliser.",
+    },
+    document_failed: {
+      title: "Nous n’avons pas pu préparer votre brouillon",
+      body: "Touchez pour réessayer.",
+    },
+    recovery_changed: {
+      title: "Votre phrase de récupération a changé",
+      body: "Elle a été définie ou modifiée sur l’un de vos appareils. Si ce n’était pas vous, vérifiez votre compte.",
+    },
     channels: {
-      reports: { name: "Rapports et prochaines étapes", description: "Quand un rapport, des prochaines étapes ou un brouillon sont prêts." },
-      security: { name: "Sécurité", description: "Changements dans la protection de vos preuves." },
+      reports: {
+        name: "Rapports et prochaines étapes",
+        description:
+          "Quand un rapport, des prochaines étapes ou un brouillon sont prêts.",
+      },
+      security: {
+        name: "Sécurité",
+        description: "Changements dans la protection de vos preuves.",
+      },
     },
   },
   notifications: {
     emails: "E-mails de rapport",
-    emailsFooter: "Si un rapport est prêt et que les notifications ne peuvent pas atteindre votre appareil, nous vous envoyons un e-mail à la place. L’e-mail ne dit jamais ce qui s’est passé.",
+    emailsFooter:
+      "Si un rapport est prêt et que les notifications ne peuvent pas atteindre votre appareil, nous vous envoyons un e-mail à la place. L’e-mail ne dit jamais ce qui s’est passé.",
     title: "Notifications",
     row: "Autoriser les notifications",
-    status: { on: "Activées", off: "Désactivées", notSet: "Non définies", unavailable: "Après la mise à jour" },
-    footer: "Nous vous prévenons quand un rapport, des prochaines étapes ou un brouillon sont prêts. Les notifications ne montrent jamais le contenu de vos preuves.",
+    status: {
+      on: "Activées",
+      off: "Désactivées",
+      notSet: "Non définies",
+      unavailable: "Après la mise à jour",
+    },
+    footer:
+      "Nous vous prévenons quand un rapport, des prochaines étapes ou un brouillon sont prêts. Les notifications ne montrent jamais le contenu de vos preuves.",
     needsUpdate: "Disponible après la prochaine mise à jour de l’application.",
     prompt: {
       title: "Être prévenu quand c’est prêt ?",
@@ -1011,15 +1107,18 @@ export const fr: Translation = {
       delete: "Supprimer",
       unread: "Non lu",
       emptyTitle: "Aucune notification",
-      emptyBody: "Quand un rapport, des prochaines étapes ou un brouillon sont prêts, vous les retrouverez ici.",
+      emptyBody:
+        "Quand un rapport, des prochaines étapes ou un brouillon sont prêts, vous les retrouverez ici.",
       failedTitle: "Impossible de charger vos notifications",
       failedBody: "Vérifiez votre connexion et réessayez.",
       retry: "Réessayer",
       deleteAllTitle: "Supprimer toutes les notifications ?",
-      deleteAllBody: "Cette action est irréversible. Vos incidents et rapports restent inchangés.",
+      deleteAllBody:
+        "Cette action est irréversible. Vos incidents et rapports restent inchangés.",
     },
     blockedTitle: "Les notifications sont désactivées",
-    blockedBody: "Activez-les pour Chameleon AI dans les Réglages de votre appareil.",
+    blockedBody:
+      "Activez-les pour Chameleon AI dans les Réglages de votre appareil.",
   },
   reportProblem: {
     title: {
@@ -1037,7 +1136,8 @@ export const fr: Translation = {
       place: "Signaler ce lieu",
       emergency_numbers: "Signaler un numéro erroné",
     },
-    privacy: "Nous recevons le motif et ce que vous écrivez ici, jamais vos preuves ni les détails de l’incident.",
+    privacy:
+      "Nous recevons le motif et ce que vous écrivez ici, jamais vos preuves ni les détails de l’incident.",
     reasons: {
       harmful: "Choquant ou nuisible",
       inaccurate: "Faux ou inventé",
@@ -1063,14 +1163,17 @@ export const fr: Translation = {
   },
   dataExport: {
     title: "Télécharger mes données",
-    footer: "« Télécharger mes données » crée un fichier avec tout ce que l’app conserve sur vous : vos incidents, rapports, prochaines étapes et documents. Les photos, vidéos et notes vocales n’y sont pas ; enregistrez-les depuis chaque incident avec « Enregistrer une copie ».",
-    failed: "Impossible de préparer vos données. Vérifiez votre connexion et réessayez.",
+    footer:
+      "« Télécharger mes données » crée un fichier avec tout ce que l’app conserve sur vous : vos incidents, rapports, prochaines étapes et documents. Les photos, vidéos et notes vocales n’y sont pas ; enregistrez-les depuis chaque incident avec « Enregistrer une copie ».",
+    failed:
+      "Impossible de préparer vos données. Vérifiez votre connexion et réessayez.",
     needsUpdate: "Mettez l’app à jour pour télécharger vos données.",
   },
   help: {
     title: "Aide et FAQ",
     row: "Aide et FAQ",
-    intro: "Les réponses aux questions fréquentes. Toujours bloqué ? Utilisez « Signaler un problème » dans les Réglages.",
+    intro:
+      "Les réponses aux questions fréquentes. Toujours bloqué ? Utilisez « Signaler un problème » dans les Réglages.",
     items: {
       q1: {
         q: "Qui peut voir mes preuves ?",
@@ -1116,7 +1219,8 @@ export const fr: Translation = {
   },
   toast: {
     pageFailed: "Impossible d’ouvrir la page. Réessayez.",
-    saveFailed: "Enregistrement impossible. Vérifiez votre connexion et réessayez.",
+    saveFailed:
+      "Enregistrement impossible. Vérifiez votre connexion et réessayez.",
     notificationsOn: "Notifications activées",
     signedOutRemoved: "Déconnecté. Incidents supprimés de cet appareil",
     dismiss: "Touchez pour fermer",
@@ -1136,7 +1240,8 @@ export const fr: Translation = {
     draftRequested: "Préparation du brouillon",
     notificationDeleted: "Notification supprimée",
     notificationsDeleted: "Toutes les notifications ont été supprimées",
-    notificationsFailed: "Une erreur est survenue. Vérifiez votre connexion et réessayez.",
+    notificationsFailed:
+      "Une erreur est survenue. Vérifiez votre connexion et réessayez.",
   },
   tabs: {
     home: "Accueil",
@@ -1251,7 +1356,8 @@ export const fr: Translation = {
   },
   region: {
     pickTitle: "Votre pays",
-    pickNote: "Choisissez-le si celui détecté est faux. Il détermine les numéros d’urgence de l’app.",
+    pickNote:
+      "Choisissez-le si celui détecté est faux. Il détermine les numéros d’urgence de l’app.",
     automatic: "Automatique",
     automaticDetected: "Automatique · {{country}}",
     search: "Rechercher un pays",
@@ -1364,8 +1470,10 @@ export const fr: Translation = {
     uploads: {
       title: "Envois",
       wifiOnly: "Envoyer les vidéos en Wi-Fi uniquement",
-      wifiOnlyHint: "Les incidents avec une vidéo attendent le Wi-Fi avant d’être envoyés pour analyse. Les photos et notes vocales partent sur toute connexion.",
-      needsUpdate: "S’appliquera après la prochaine mise à jour de l’application.",
+      wifiOnlyHint:
+        "Les incidents avec une vidéo attendent le Wi-Fi avant d’être envoyés pour analyse. Les photos et notes vocales partent sur toute connexion.",
+      needsUpdate:
+        "S’appliquera après la prochaine mise à jour de l’application.",
     },
     privacy: "Confidentialité et sécurité",
     title: "Réglages",
@@ -1445,7 +1553,8 @@ export const fr: Translation = {
     footer:
       "Les crédits de l’abonnement sont renouvelés à chaque période : ceux non utilisés ne sont pas reportés. Les crédits achetés restent à vous et sont utilisés après ceux de l’abonnement. L’enregistrement, vos preuves, vos rapports et les numéros d’urgence ne demandent jamais de crédits.",
     signedOutTitle: "Connectez-vous pour voir votre abonnement",
-    signedOutBody: "Votre abonnement et vos crédits sont liés à votre compte, sur tous vos appareils.",
+    signedOutBody:
+      "Votre abonnement et vos crédits sont liés à votre compte, sur tous vos appareils.",
     signIn: "Se connecter",
     unavailableTitle: "Impossible de charger votre abonnement",
     unavailableBody: "Vérifiez votre connexion et réessayez.",
@@ -1472,9 +1581,12 @@ export const fr: Translation = {
       billedWeekly: "Facturé chaque semaine",
       continue: "Continuer",
       restore: "Restaurer les achats",
-      unavailableTitle: "Les abonnements ne sont pas disponibles pour le moment",
-      unavailableBody: "Vérifiez votre connexion et réessayez. Rien n’a été débité.",
-      notInThisBuild: "Les achats ne sont pas disponibles dans cette version de l’application.",
+      unavailableTitle:
+        "Les abonnements ne sont pas disponibles pour le moment",
+      unavailableBody:
+        "Vérifiez votre connexion et réessayez. Rien n’a été débité.",
+      notInThisBuild:
+        "Les achats ne sont pas disponibles dans cette version de l’application.",
       disclosure:
         "Renouvellement automatique. Résiliable à tout moment dans les réglages {{store}}. Les crédits se renouvellent à chaque période.",
       terms: "Conditions d’utilisation",
@@ -1492,14 +1604,16 @@ export const fr: Translation = {
       availableNow: "Disponibles maintenant : {{count}}",
       waitTitle: "Attendre vos prochains crédits",
       waitBody: "Prochains crédits : {{amount}}, le {{date}}.",
-      noReset: "Votre abonnement n’est pas renouvelé : aucun nouveau crédit ne viendra. Achetez un pack ou choisissez un abonnement.",
-      noPlan: "Les abonnements incluent des crédits IA chaque semaine ou chaque mois.",
+      noReset:
+        "Votre abonnement n’est pas renouvelé : aucun nouveau crédit ne viendra. Achetez un pack ou choisissez un abonnement.",
+      noPlan:
+        "Les abonnements incluent des crédits IA chaque semaine ou chaque mois.",
       packsTitle: "Acheter un pack de crédits",
       pack: "Crédits IA : {{count}}",
       packDetail: "Achat unique · sans expiration",
-      packsUnavailable: "Les packs de crédits ne sont pas disponibles pour le moment.",
-      note:
-        "Les packs de crédits sont des achats uniques, pas un abonnement. Ils n’expirent pas et sont utilisés après les crédits de l’abonnement.",
+      packsUnavailable:
+        "Les packs de crédits ne sont pas disponibles pour le moment.",
+      note: "Les packs de crédits sont des achats uniques, pas un abonnement. Ils n’expirent pas et sont utilisés après les crédits de l’abonnement.",
     },
     toast: {
       subscribed: "Vous êtes abonné. Vos crédits sont prêts.",
@@ -1509,8 +1623,10 @@ export const fr: Translation = {
       failed: "L’achat n’a pas abouti. Réessayez.",
       restored: "Achats restaurés",
       restoreFailed: "Impossible de restaurer les achats. Réessayez.",
-      manageFailed: "Impossible d’ouvrir vos abonnements. Ouvrez-les dans les réglages de votre compte {{store}}.",
-      queuedNeedsCredits: "Une analyse en attente d’envoi demande des crédits. Ouvrez l’incident pour continuer.",
+      manageFailed:
+        "Impossible d’ouvrir vos abonnements. Ouvrez-les dans les réglages de votre compte {{store}}.",
+      queuedNeedsCredits:
+        "Une analyse en attente d’envoi demande des crédits. Ouvrez l’incident pour continuer.",
     },
     explain: {
       open: "Comment fonctionnent les crédits",
@@ -1524,7 +1640,8 @@ export const fr: Translation = {
       report: {
         title: "Rapport IA",
         base: "Lire votre incident et rédiger le rapport : {{count}}",
-        video: "Vidéo : +1 par tranche de {{seconds}} s, tous les clips ensemble",
+        video:
+          "Vidéo : +1 par tranche de {{seconds}} s, tous les clips ensemble",
         photos: "Photos : +1 par tranche de {{count}} photos",
         voice: "Note vocale : +{{count}}",
       },
@@ -1535,7 +1652,8 @@ export const fr: Translation = {
       guidance: {
         title: "Prochaines étapes",
         body: "Un plan vérifié en direct auprès de sources officielles.",
-        basic: "Si le pays n’est pas connu, aucune source n’est vérifiée : {{count}}.",
+        basic:
+          "Si le pays n’est pas connu, aucune source n’est vérifiée : {{count}}.",
       },
       document: {
         title: "Document rédigé",
@@ -1546,7 +1664,8 @@ export const fr: Translation = {
         "{{seconds}} s de vidéo, {{photos}} photos et une note vocale : le rapport utilise {{report}}, puis les prochaines étapes {{guidance}}.",
       exampleTotal: "Au total : {{count}} crédits IA",
       trialTitle: "Votre premier incident est offert",
-      trial: "Son rapport et son premier plan de prochaines étapes sont gratuits, une fois par compte et par adresse e-mail.",
+      trial:
+        "Son rapport et son premier plan de prochaines étapes sont gratuits, une fois par compte et par adresse e-mail.",
       freeTitle: "Toujours gratuit",
       free: "Enregistrer et conserver des preuves, lire vos rapports, les listes de contrôle, l’export PDF, les lieux à proximité et les numéros d’urgence.",
       fairTitle: "Équitable par principe",

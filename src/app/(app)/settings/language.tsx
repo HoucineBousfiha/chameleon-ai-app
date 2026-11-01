@@ -6,18 +6,20 @@ import { Alert, ScrollView, View } from "react-native";
 import { ScreenHeader } from "@/components/navigation/screen-header";
 import { LanguageOption } from "@/components/onboarding/language-option";
 import { confirmLanguage, confirmLanguageForReload, useLanguage } from "@/i18n";
-import { LANGUAGES, LANGUAGE_ORDER, type AppLanguage } from "@/i18n/languages";
+import { LANGUAGES, type AppLanguage } from "@/i18n/languages";
+import { useLanguageOptions } from "@/i18n/use-language-options";
 import { trackLanguageChanged } from "@/lib/events/settings";
 import { Sentry } from "@/lib/sentry";
 
-// Same options as the onboarding picker. Within the same direction (English
-// ↔ French, Arabic ↔ Darija) a tap applies the language at once and goes
-// back to Settings. Between left-to-right and right-to-left, a dialog first
+// Same options as the onboarding picker (Darija only in Morocco). Within the
+// same direction (English ↔ French, Arabic ↔ Darija) a tap applies the
+// language at once and goes back to Settings. Between left-to-right and right-to-left, a dialog first
 // explains that the layout flips and the app restarts by itself, then it
 // saves the choice and reloads the app.
 export default function SettingsLanguageScreen() {
   const { t } = useTranslation();
   const { language: current } = useLanguage();
+  const options = useLanguageOptions(current);
 
   const select = (language: AppLanguage) => {
     if (language === current) {
@@ -78,7 +80,7 @@ export default function SettingsLanguageScreen() {
         }}
       >
         <View className="gap-3">
-          {LANGUAGE_ORDER.map((language) => (
+          {options.map((language) => (
             <LanguageOption
               key={language}
               language={language}

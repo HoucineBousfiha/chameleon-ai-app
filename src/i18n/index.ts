@@ -1,4 +1,4 @@
-import { getLocales } from "expo-localization";
+import { getCalendars, getLocales } from "expo-localization";
 import { createInstance } from "i18next";
 import { initReactI18next, useTranslation } from "react-i18next";
 import { I18nManager, Platform } from "react-native";
@@ -9,6 +9,7 @@ import { ary } from "@/i18n/locales/ary";
 import { en } from "@/i18n/locales/en";
 import { fr } from "@/i18n/locales/fr";
 import { getSavedLanguage, saveLanguage } from "@/lib/launch/launch-flow";
+import { normalizeCountry, resolveRegion } from "@/lib/region/resolve";
 
 declare module "i18next" {
   interface CustomTypeOptions {
@@ -18,14 +19,19 @@ declare module "i18next" {
 
 /**
  * Best guess before the user picks: French → French, Arabic in Morocco →
- * Darija, other Arabic → MSA, anything else → English.
+ * Darija, other Arabic → MSA, anything else → English. "In Morocco" is the
+ * device's own guess of the country (time zone first), as for the pickers.
  */
 export function deviceLanguage(): AppLanguage {
   const [locale] = getLocales();
   if (locale?.languageCode === "fr") return "fr";
-  if (locale?.languageCode === "ar")
-    return locale.regionCode === "MA" ? "ary" : "ar";
-  return "en";
+  if (locale?.languageCode !== "ar") return "en";
+  const region = resolveRegion({
+    gps: null,
+    timeZone: getCalendars()[0]?.timeZone ?? null,
+    locale: normalizeCountry(locale.regionCode),
+  });
+  return region?.country === "MA" ? "ary" : "ar";
 }
 
 /**
