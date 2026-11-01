@@ -5,6 +5,7 @@
   "description": "Chameleon AI marketing and legal website (EN / FR / AR), static, hosted on Cloudflare Pages.",
   "scripts": {
     "build": "node build.mjs",
+    "images": "node scripts/unsplash.mjs",
     "preview": "node build.mjs && python3 -m http.server 4321 --directory dist",
     "deploy": "node build.mjs && npx wrangler@4 pages deploy dist --project-name chameleonai --branch main"
   },

@@ -1,0 +1,137 @@
+export default {
+  id: "find-imei-number",
+  order: 10,
+  date: "2026-11-01",
+  category: "theft",
+  image: { query: "smartphone box serial number" },
+  related: ["phone-stolen", "police-report", "home-burglary"],
+  en: {
+    slug: "how-to-find-your-imei-number",
+    title: "How to find your phone’s IMEI number (before you need it)",
+    description: "The IMEI is the number that identifies your phone, and the one the police and your operator will ask for after a theft. Four ways to find it, and where to keep it.",
+    takeaways: [
+      "Dial <strong>*#06#</strong> on almost any phone to display the IMEI.",
+      "It’s also in <strong>Settings</strong>, on the <strong>box</strong>, on the invoice and in your Apple or Google account.",
+      "Phones with two SIMs or an eSIM have <strong>two IMEIs</strong>: note both.",
+      "Save it somewhere that isn’t the phone itself: an email to yourself, a password manager, a note at home.",
+    ],
+    body: [
+      "IMEI stands for International Mobile Equipment Identity: a 15-digit number unique to each phone. When a phone is stolen, it’s the IMEI, not the phone number, that identifies the device. Police reports, insurance claims and operator blocking requests all ask for it. The problem is that most people only look for it once the phone is already gone. Take one minute to find it now.",
+      { h2: "1. Dial *#06#" },
+      "Open the phone app and type <strong>*#06#</strong>. The IMEI appears on screen immediately, on iPhone and Android, without making a call. Take a screenshot and send it to yourself by email.",
+      { h2: "2. Look in Settings" },
+      {
+        ul: [
+          "<strong>iPhone:</strong> Settings → General → About, then scroll down to IMEI.",
+          "<strong>Android:</strong> Settings → About phone (sometimes under Status or IMEI information). Menus vary slightly by brand.",
+        ],
+      },
+      { h2: "3. Check the box and the invoice" },
+      "The IMEI is printed on a sticker on the phone’s original box, usually next to the barcode and serial number. It often appears on the purchase invoice or receipt too. Keep both: the invoice also proves you own the phone.",
+      { h2: "4. If the phone is already gone" },
+      {
+        ul: [
+          "<strong>Apple:</strong> sign in at appleid.apple.com, go to Devices and select the phone: the IMEI is listed. Or check Settings → your name on another Apple device.",
+          "<strong>Google:</strong> sign in to your Google account, open Security → Your devices, or look in Google Play’s device list; for some phones the IMEI is shown there.",
+          "<strong>Your operator:</strong> if you bought the phone through them or used it on their network, they may have it on file.",
+        ],
+      },
+      { note: "Dual-SIM phones and phones with an eSIM have two IMEI numbers. Note both: the police or operator may need either one." },
+      { h2: "Where to keep it" },
+      "Save the IMEI somewhere you can reach without the phone: an email to yourself, a password manager, a cloud note, or a paper at home with your important documents. Do the same for your family’s phones.",
+      { h2: "What the IMEI is used for after a theft" },
+      "With the IMEI, the police can register the stolen device, and in many countries operators can block it on their networks so it can’t be used with any SIM. It’s also needed for insurance claims. Our guide {post:phone-stolen} walks you through the first hour after a theft.",
+    ],
+    faq: [
+      { q: "Is it safe to share my IMEI?", a: "Share it with the police, your operator and your insurer. Avoid posting it publicly: in rare cases, fraudsters use valid IMEIs to disguise stolen phones." },
+      { q: "Can someone change a phone’s IMEI?", a: "Changing an IMEI is illegal in many countries and difficult on modern phones, but it does happen with stolen devices. That’s why blocking, activation lock and a police report together offer the best protection." },
+      { q: "Is the IMEI the same as the serial number?", a: "No. The serial number is set by the manufacturer; the IMEI identifies the device on mobile networks. Both can be useful, so note them together." },
+    ],
+  },
+  fr: {
+    slug: "trouver-numero-imei",
+    title: "Comment trouver le numéro IMEI de son téléphone (avant d’en avoir besoin)",
+    description: "L’IMEI est le numéro qui identifie votre téléphone, et celui que la police et votre opérateur demanderont après un vol. Quatre façons de le trouver, et où le garder.",
+    takeaways: [
+      "Composez <strong>*#06#</strong> sur presque tous les téléphones pour afficher l’IMEI.",
+      "Il est aussi dans les <strong>Réglages</strong>, sur la <strong>boîte</strong>, sur la facture et dans votre compte Apple ou Google.",
+      "Les téléphones double SIM ou avec eSIM ont <strong>deux IMEI</strong> : notez les deux.",
+      "Gardez-le ailleurs que dans le téléphone : un e-mail à vous-même, un gestionnaire de mots de passe, une note chez vous.",
+    ],
+    body: [
+      "IMEI signifie International Mobile Equipment Identity : un numéro de 15 chiffres propre à chaque téléphone. Quand un téléphone est volé, c’est l’IMEI, et non le numéro de téléphone, qui identifie l’appareil. Plaintes, déclarations d’assurance et demandes de blocage auprès de l’opérateur le demandent toutes. Le problème : la plupart des gens ne le cherchent qu’une fois le téléphone disparu. Prenez une minute pour le trouver maintenant.",
+      { h2: "1. Composez *#06#" },
+      "Ouvrez l’app Téléphone et tapez <strong>*#06#</strong>. L’IMEI s’affiche immédiatement, sur iPhone comme sur Android, sans passer d’appel. Faites une capture d’écran et envoyez-la-vous par e-mail.",
+      { h2: "2. Regardez dans les Réglages" },
+      {
+        ul: [
+          "<strong>iPhone :</strong> Réglages → Général → Informations, puis faites défiler jusqu’à IMEI.",
+          "<strong>Android :</strong> Paramètres → À propos du téléphone (parfois sous État ou Informations IMEI). Les menus varient un peu selon la marque.",
+        ],
+      },
+      { h2: "3. Vérifiez la boîte et la facture" },
+      "L’IMEI est imprimé sur une étiquette de la boîte d’origine, en général à côté du code-barres et du numéro de série. Il figure souvent aussi sur la facture ou le ticket d’achat. Gardez les deux : la facture prouve aussi que le téléphone vous appartient.",
+      { h2: "4. Si le téléphone a déjà disparu" },
+      {
+        ul: [
+          "<strong>Apple :</strong> connectez-vous sur appleid.apple.com, ouvrez Appareils et sélectionnez le téléphone : l’IMEI y figure. Ou regardez dans Réglages → votre nom sur un autre appareil Apple.",
+          "<strong>Google :</strong> connectez-vous à votre compte Google, ouvrez Sécurité → Vos appareils, ou la liste des appareils de Google Play ; pour certains téléphones, l’IMEI y est indiqué.",
+          "<strong>Votre opérateur :</strong> si vous avez acheté le téléphone chez lui ou l’avez utilisé sur son réseau, il l’a peut-être dans ses fichiers.",
+        ],
+      },
+      { note: "Les téléphones double SIM et ceux avec eSIM ont deux numéros IMEI. Notez les deux : la police ou l’opérateur peut avoir besoin de l’un ou de l’autre." },
+      { h2: "Où le garder" },
+      "Enregistrez l’IMEI dans un endroit accessible sans le téléphone : un e-mail à vous-même, un gestionnaire de mots de passe, une note dans le cloud ou un papier chez vous avec vos documents importants. Faites de même pour les téléphones de votre famille.",
+      { h2: "À quoi sert l’IMEI après un vol" },
+      "Avec l’IMEI, la police peut enregistrer l’appareil volé et, dans de nombreux pays, les opérateurs peuvent le bloquer sur leurs réseaux pour qu’il ne fonctionne avec aucune SIM. Il est aussi nécessaire pour l’assurance. Notre guide {post:phone-stolen} vous accompagne dans l’heure qui suit un vol.",
+    ],
+    faq: [
+      { q: "Est-ce risqué de communiquer son IMEI ?", a: "Donnez-le à la police, à votre opérateur et à votre assureur. Évitez de le publier : dans de rares cas, des fraudeurs utilisent des IMEI valides pour maquiller des téléphones volés." },
+      { q: "Peut-on changer l’IMEI d’un téléphone ?", a: "Modifier un IMEI est illégal dans de nombreux pays et difficile sur les téléphones récents, mais cela arrive avec des appareils volés. C’est pourquoi blocage, verrouillage d’activation et plainte ensemble offrent la meilleure protection." },
+      { q: "L’IMEI est-il le numéro de série ?", a: "Non. Le numéro de série est attribué par le fabricant ; l’IMEI identifie l’appareil sur les réseaux mobiles. Les deux peuvent servir : notez-les ensemble." },
+    ],
+  },
+  ar: {
+    slug: "how-to-find-your-imei-number",
+    title: "كيف تجد رقم IMEI لهاتفك (قبل أن تحتاجه)",
+    description: "رقم IMEI هو الرقم الذي يعرّف هاتفك، وهو ما ستطلبه الشرطة ومشغّل الاتصالات بعد السرقة. أربع طرق للعثور عليه، وأين تحتفظ به.",
+    takeaways: [
+      "اطلب <strong>‎*#06#‎</strong> على أي هاتف تقريبًا ليظهر رقم IMEI.",
+      "تجده أيضًا في <strong>الإعدادات</strong> وعلى <strong>العلبة</strong> وفي الفاتورة وفي حسابك على Apple أو Google.",
+      "الهواتف ذات الشريحتين أو التي تستعمل eSIM لها <strong>رقمان</strong>: دوّن الاثنين.",
+      "احفظه في مكان غير الهاتف نفسه: بريد ترسله لنفسك، مدير كلمات المرور، ورقة في البيت.",
+    ],
+    body: [
+      "IMEI اختصار لـInternational Mobile Equipment Identity، أي المعرّف الدولي للجهاز المحمول: رقم من 15 خانة خاص بكل هاتف. عند سرقة الهاتف، رقم IMEI وليس رقم الهاتف هو ما يحدد الجهاز. تطلبه الشكايات وتصريحات التأمين وطلبات الحظر لدى المشغّل. المشكلة أن أغلب الناس لا يبحثون عنه إلا بعد ضياع الهاتف. خذ دقيقة واحدة للعثور عليه الآن.",
+      { h2: "1. اطلب ‎*#06#‎" },
+      "افتح تطبيق الهاتف واكتب <strong>‎*#06#‎</strong>. يظهر رقم IMEI على الشاشة فورًا، على iPhone وAndroid، دون إجراء مكالمة. التقط صورة للشاشة وأرسلها إلى بريدك.",
+      { h2: "2. ابحث في الإعدادات" },
+      {
+        ul: [
+          "<strong>iPhone:</strong> الإعدادات ← عام ← حول، ثم مرّر إلى IMEI.",
+          "<strong>Android:</strong> الإعدادات ← حول الهاتف (أحيانًا تحت الحالة أو معلومات IMEI). تختلف القوائم قليلًا حسب العلامة.",
+        ],
+      },
+      { h2: "3. افحص العلبة والفاتورة" },
+      "رقم IMEI مطبوع على ملصق في العلبة الأصلية للهاتف، عادة بجانب الرمز الشريطي والرقم التسلسلي. ويظهر غالبًا في فاتورة الشراء أيضًا. احتفظ بهما: فالفاتورة تثبت كذلك أن الهاتف ملكك.",
+      { h2: "4. إن كان الهاتف قد ضاع" },
+      {
+        ul: [
+          "<strong>Apple:</strong> ادخل إلى appleid.apple.com، ثم الأجهزة، واختر الهاتف: ستجد رقم IMEI. أو افتح الإعدادات ← اسمك على جهاز Apple آخر.",
+          "<strong>Google:</strong> ادخل إلى حسابك على Google، ثم الأمان ← أجهزتك، أو قائمة الأجهزة في Google Play؛ ويظهر الرقم هناك لبعض الهواتف.",
+          "<strong>مشغّلك:</strong> إن اشتريت الهاتف منه أو استعملته على شبكته، فقد يكون الرقم مسجلًا لديه.",
+        ],
+      },
+      { note: "الهواتف ذات الشريحتين وتلك التي تستعمل eSIM لها رقما IMEI. دوّن الاثنين: قد تحتاج الشرطة أو المشغّل إلى أحدهما." },
+      { h2: "أين تحتفظ به" },
+      "احفظ رقم IMEI في مكان تصل إليه دون الهاتف: بريد ترسله لنفسك، أو مدير كلمات المرور، أو ملاحظة في السحابة، أو ورقة في البيت مع وثائقك المهمة. وافعل الشيء نفسه لهواتف أفراد عائلتك.",
+      { h2: "فيمَ يُستعمل رقم IMEI بعد السرقة" },
+      "برقم IMEI تستطيع الشرطة تسجيل الجهاز المسروق، وفي بلدان كثيرة يستطيع المشغّلون حظره على شبكاتهم حتى لا يعمل بأي بطاقة SIM. وهو ضروري أيضًا لملف التأمين. يرافقك دليلنا {post:phone-stolen} خلال الساعة التي تلي السرقة.",
+    ],
+    faq: [
+      { q: "هل من الخطر مشاركة رقم IMEI؟", a: "أعطه للشرطة ولمشغّلك ولشركة تأمينك. وتجنّب نشره علنًا: ففي حالات نادرة يستعمل المحتالون أرقام IMEI صالحة لتمويه هواتف مسروقة." },
+      { q: "هل يمكن تغيير رقم IMEI؟", a: "تغيير الرقم ممنوع قانونًا في بلدان كثيرة وصعب في الهواتف الحديثة، لكنه يحدث مع الأجهزة المسروقة. لذلك يوفر الجمع بين الحظر وقفل التفعيل والشكاية أفضل حماية." },
+      { q: "هل رقم IMEI هو الرقم التسلسلي؟", a: "لا. الرقم التسلسلي يحدده المصنّع، أما IMEI فيعرّف الجهاز على شبكات الهاتف المحمول. كلاهما مفيد، فدوّنهما معًا." },
+    ],
+  },
+};

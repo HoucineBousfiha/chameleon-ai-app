@@ -179,6 +179,27 @@
     });
   }
 
+  // ---------------------------------------------------------- blog filter
+
+  var filter = document.querySelector("[data-blog-filter]");
+  if (filter) {
+    var cards = document.querySelectorAll("[data-blog-list] > [data-cat]");
+    filter.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-filter]");
+      if (!b) return;
+      var cat = b.dataset.filter;
+      filter.querySelectorAll("[data-filter]").forEach(function (x) {
+        var on = x === b;
+        x.classList.toggle("is-on", on);
+        x.setAttribute("aria-pressed", String(on));
+      });
+      cards.forEach(function (c) {
+        c.hidden = cat !== "all" && c.dataset.cat !== cat;
+        c.classList.add("is-in");
+      });
+    });
+  }
+
   // ---------------------------------------------------------- animations
 
   // The app's own onboarding animations (Lottie): play the intro once, then

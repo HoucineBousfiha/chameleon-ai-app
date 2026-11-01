@@ -10,6 +10,8 @@ It's a static site with no dependencies: `build.mjs` renders every page from the
 | `src/render.mjs` | Page templates, header, footer, device mockups |
 | `src/site.mjs` | Routes, site URL, contact email |
 | `public/` | Styles, script, fonts (woff2 from the app's fonts), logo, onboarding animations (Lottie), icons |
+| `src/content/blog/*.mjs` | Blog articles, one file per article with its English, French and Arabic versions and a slug per language. The build checks that the three versions have the same blocks, and that every `{post:id}` link points to an existing article. |
+| `src/blog.mjs`, `scripts/unsplash.mjs`, `src/content/blog/images.json` | Article photos from Unsplash. `npm run images` picks a photo for each article without one (from its `image.query`), using `UNSPLASH_ACCESS_KEY` from the environment or the app’s `.env`. Following the API guidelines, photos are hotlinked from images.unsplash.com and credited under each article. The demo key allows 50 requests an hour (two per photo): run it again when it stops. `--refresh <id>` picks again; `image.id` pins one photo. Articles without a photo get a brand cover. |
 | `public/explainer.js`, `src/content/explainer.mjs` | The app's "How it works" explainer (`src/components/demo/explainer`) ported to the web: same 8 chapters, timings and words. The logo geometry is read from the app's `src/components/brand/chameleon-mark.ts` at build time. |
 
 ## Commands

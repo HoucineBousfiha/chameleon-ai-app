@@ -51,6 +51,7 @@ export const ROUTES = {
   faq: "faq/",
   about: "about/",
   contact: "contact/",
+  blog: "blog/",
   privacy: "privacy/",
   terms: "terms/",
   disclaimer: "disclaimer/",
@@ -61,3 +62,10 @@ const prefix = (lang) => (lang === "en" ? "" : `${lang}/`);
 
 export const href = (lang, page) => `/${prefix(lang)}${ROUTES[page]}`;
 export const abs = (lang, page) => `${SITE.url}${href(lang, page)}`;
+
+// Blog articles: each language has its own slug, under its blog.
+export const postHref = (lang, post) => `${href(lang, "blog")}${post[lang].slug}/`;
+export const postAbs = (lang, post) => `${SITE.url}${postHref(lang, post)}`;
+
+// Unsplash asks for these on every link back to a photographer or to Unsplash.
+export const UNSPLASH_UTM = "utm_source=chameleon_ai&utm_medium=referral";

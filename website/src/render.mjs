@@ -2,7 +2,8 @@
 // files; nothing here holds user-facing text of its own.
 
 import { icon } from "./icons.mjs";
-import { SITE, ROUTES, LANGS, href, abs } from "./site.mjs";
+import { CATEGORIES, IMAGES, POSTS, photoUrl, postById, readMinutes, related } from "./blog.mjs";
+import { SITE, ROUTES, LANGS, UNSPLASH_UTM, href, abs, postAbs, postHref } from "./site.mjs";
 
 // The brand name never breaks across lines.
 const esc = (s) =>
@@ -13,19 +14,30 @@ const esc = (s) =>
     .replace(/"/g, "&quot;")
     .replace(/Chameleon AI/g, "Chameleon\u00A0AI");
 
-// Content strings may carry {contact}, {privacy}… placeholders for links.
+// Content strings may carry {contact}, {privacy}… placeholders for links,
+// and {post:id} for a blog article in the same language.
 const link = (t, s) =>
-  s.replace(/\{(contact|privacy|terms|security|deleteAccount|faq|features)\}/g, (_, k) => href(t.lang, k));
+  s
+    .replace(/\{(contact|privacy|terms|security|deleteAccount|faq|features|blog)\}/g, (_, k) => href(t.lang, k))
+    .replace(/\{post:([a-z0-9-]+)\}/g, (_, id) => {
+      if (!postById[id]) throw new Error(`Unknown article {post:${id}}`);
+      return postHref(t.lang, postById[id]);
+    });
 
 const mailto = (subject) =>
   `mailto:${SITE.email}${subject ? `?subject=${encodeURIComponent(`Chameleon AI · ${subject}`)}` : ""}`;
 
 // ---------------------------------------------------------------- layout
 
-function head(t, page, { title, description, jsonld = [] }) {
-  const url = abs(t.lang, page);
+// Where this page lives in each language (a blog article has its own slugs).
+const pathsFor = (page, opts) => opts.hrefFor ?? ((l) => href(l, page));
+
+function head(t, page, opts) {
+  const { title, description, jsonld = [], ogType = "website", image, meta = "" } = opts;
+  const at = pathsFor(page, opts);
+  const url = `${SITE.url}${at(t.lang)}`;
   const alternates = LANGS.map(
-    (l) => `<link rel="alternate" hreflang="${l}" href="${abs(l, page)}">`,
+    (l) => `<link rel="alternate" hreflang="${l}" href="${SITE.url}${at(l)}">`,
   ).join("");
   const fullTitle = page === "home" ? t.meta.title : `${title} · Chameleon AI`;
   const desc = description ?? t.meta.description;
@@ -35,15 +47,16 @@ function head(t, page, { title, description, jsonld = [] }) {
 <title>${esc(fullTitle)}</title>
 <meta name="description" content="${esc(desc)}">
 <link rel="canonical" href="${url}">
-${alternates}<link rel="alternate" hreflang="x-default" href="${abs("en", page)}">
-<meta property="og:type" content="website">
+${alternates}<link rel="alternate" hreflang="x-default" href="${SITE.url}${at("en")}">
+<meta property="og:type" content="${ogType}">
 <meta property="og:site_name" content="Chameleon AI">
 <meta property="og:title" content="${esc(fullTitle)}">
 <meta property="og:description" content="${esc(desc)}">
 <meta property="og:url" content="${url}">
-<meta property="og:image" content="${SITE.url}/og-image.png">
+<meta property="og:image" content="${image ?? `${SITE.url}/og-image.png`}">
 <meta property="og:locale" content="${{ en: "en_US", fr: "fr_FR", ar: "ar_AR" }[t.lang]}">
 <meta name="twitter:card" content="summary_large_image">
+${meta}
 <meta name="theme-color" content="#EDF1F5" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0A1228" media="(prefers-color-scheme: dark)">
 <meta name="color-scheme" content="light dark">
@@ -70,11 +83,11 @@ function themeSwitch(t, id) {
   return `<div class="seg" role="group" aria-label="${esc(t.common.theme)}" id="${id}">${opt("system", t.common.themeSystem, "system")}${opt("light", t.common.themeLight, "sun")}${opt("dark", t.common.themeDark, "moon")}</div>`;
 }
 
-function langMenu(t, page, all) {
+function langMenu(t, at, all) {
   const items = LANGS.map((l) => {
     const c = all[l];
     const cur = l === t.lang;
-    return `<li><a href="${href(l, page)}" hreflang="${l}" lang="${l}"${cur ? ' aria-current="true"' : ""} data-lang-set="${l}">${esc(c.name)}${cur ? icon("tick", { size: 16 }) : ""}</a></li>`;
+    return `<li><a href="${at(l)}" hreflang="${l}" lang="${l}"${cur ? ' aria-current="true"' : ""} data-lang-set="${l}">${esc(c.name)}${cur ? icon("tick", { size: 16 }) : ""}</a></li>`;
   }).join("");
   return `<details class="menu lang-menu">
 <summary aria-label="${esc(t.common.language)}">${icon("globe", { size: 18 })}<span>${esc(t.short)}</span></summary>
@@ -82,10 +95,10 @@ function langMenu(t, page, all) {
 </details>`;
 }
 
-function langLinks(t, page, all) {
+function langLinks(t, at, all) {
   return LANGS.map((l) => {
     const cur = l === t.lang;
-    return `<a class="chip${cur ? " is-on" : ""}" href="${href(l, page)}" hreflang="${l}" lang="${l}"${cur ? ' aria-current="true"' : ""} data-lang-set="${l}">${esc(all[l].name)}</a>`;
+    return `<a class="chip${cur ? " is-on" : ""}" href="${at(l)}" hreflang="${l}" lang="${l}"${cur ? ' aria-current="true"' : ""} data-lang-set="${l}">${esc(all[l].name)}</a>`;
   }).join("");
 }
 
@@ -93,8 +106,8 @@ function logo(cls = "") {
   return `<span class="logo ${cls}" dir="ltr">${SITE.logoSvg}</span>`;
 }
 
-function header(t, page, all) {
-  const nav = ["features", "security", "faq", "about", "contact"];
+function header(t, page, all, at) {
+  const nav = ["features", "security", "blog", "faq", "about", "contact"];
   const links = nav
     .map((k) => `<a href="${href(t.lang, k)}"${k === page ? ' aria-current="page"' : ""}>${esc(t.nav[k])}</a>`)
     .join("");
@@ -105,21 +118,21 @@ function header(t, page, all) {
 <nav class="primary" aria-label="${esc(t.common.menu)}">${links}</nav>
 <div class="tools">
 ${themeSwitch(t, "theme-header")}
-${langMenu(t, page, all)}
+${langMenu(t, at, all)}
 <a class="btn btn-primary btn-sm hide-sm" href="${href(t.lang, "home")}#download">${esc(t.common.getApp)}</a>
 <button type="button" class="icon-btn show-sm" data-menu-open aria-controls="mobile-nav" aria-expanded="false">${icon("menu")}<span class="sr-only">${esc(t.common.menu)}</span></button>
 </div>
 </div>
 <div class="mobile-nav" id="mobile-nav" hidden>
 <nav aria-label="${esc(t.common.menu)}">${links}</nav>
-<div class="mobile-row"><span class="label">${esc(t.common.language)}</span><div class="chips">${langLinks(t, page, all)}</div></div>
+<div class="mobile-row"><span class="label">${esc(t.common.language)}</span><div class="chips">${langLinks(t, at, all)}</div></div>
 <div class="mobile-row"><span class="label">${esc(t.common.theme)}</span>${themeSwitch(t, "theme-mobile")}</div>
 <a class="btn btn-primary btn-block" href="${href(t.lang, "home")}#download">${esc(t.common.getApp)}</a>
 </div>
 </header>`;
 }
 
-function footer(t, page, all) {
+function footer(t, page, all, at) {
   const col = (title, keys) =>
     `<div class="f-col"><h2 class="f-title">${esc(title)}</h2><ul role="list">${keys
       .map(([k, hash]) => `<li><a href="${href(t.lang, k)}${hash ?? ""}">${esc(t.nav[hash ? "howItWorks" : k])}</a></li>`)
@@ -132,12 +145,12 @@ function footer(t, page, all) {
 <p>${esc(t.footer.tagline)}</p>
 <a class="f-mail" href="${mailto()}">${icon("mail", { size: 18 })}<span dir="ltr">${SITE.email}</span></a>
 </div>
-${col(t.footer.product, [["features"], ["security"], ["home", "#how"], ["faq"]])}
+${col(t.footer.product, [["features"], ["security"], ["home", "#how"], ["blog"], ["faq"]])}
 ${col(t.footer.company, [["about"], ["contact"]])}
 ${col(t.footer.legal, [["privacy"], ["terms"], ["disclaimer"], ["deleteAccount"]])}
 </div>
 <div class="f-prefs">
-<div class="chips">${langLinks(t, page, all)}</div>
+<div class="chips">${langLinks(t, at, all)}</div>
 ${themeSwitch(t, "theme-footer")}
 </div>
 <div class="f-bottom">
@@ -149,16 +162,17 @@ ${themeSwitch(t, "theme-footer")}
 }
 
 export function layout(t, all, page, opts, body) {
+  const at = pathsFor(page, opts);
   const scripts = (opts.scripts ?? []).map((s) => `<script src="/${s}?v=${SITE.version}" defer></script>\n`).join("");
   return `<!doctype html>
 <html lang="${t.lang}" dir="${t.dir}">
 ${head(t, page, opts)}
 <body class="page-${page}">
-${header(t, page, all)}
+${header(t, page, all, at)}
 <main id="main">
 ${body}
 </main>
-${footer(t, page, all)}
+${footer(t, page, all, at)}
 <script src="/vendor/lottie_light.min.js?v=${SITE.version}" defer></script>
 <script src="/site.js?v=${SITE.version}" defer></script>
 ${scripts}</body>
@@ -659,6 +673,198 @@ export function deleteAccountPage(t, all) {
 </div>
 </section>`;
   return layout(t, all, "deleteAccount", { title: d.title, description: d.lead }, body);
+}
+
+// ---------------------------------------------------------------- blog
+
+const CAT_ICONS = { accident: "car", theft: "lock", scam: "flag", harassment: "shield", dispute: "scale", damage: "building", evidence: "fingerprint", safety: "phone" };
+
+const postDate = (t, date) => new Intl.DateTimeFormat(t.blog.locale, { dateStyle: "long", timeZone: "UTC" }).format(new Date(date));
+const minRead = (t, post) => t.blog.minRead.replace("{n}", String(readMinutes(post, t.lang)));
+
+// The article's photo, from Unsplash's CDN; until it has one, a brand cover
+// in its category's colour.
+function cover(t, post, { w, h, sizes, eager = false }) {
+  const img = IMAGES[post.id];
+  if (!img) {
+    const facet = (CATEGORIES.indexOf(post.category) % 6) + 1;
+    return `<span class="post-cover is-brand" style="--facet: var(--facet-${facet})" aria-hidden="true">${icon(CAT_ICONS[post.category], { size: 44 })}</span>`;
+  }
+  const srcset = [480, 800, 1200, 1600].filter((x) => x <= w * 1.4).map((x) => `${photoUrl(img, x, Math.round((x * h) / w))} ${x}w`).join(", ");
+  return `<span class="post-cover" style="background-color:${img.color}"><img src="${photoUrl(img, w, h)}" srcset="${srcset}" sizes="${sizes}" alt="" width="${w}" height="${h}"${eager ? ' fetchpriority="high"' : ' loading="lazy"'} decoding="async"></span>`;
+}
+
+function credit(t, post) {
+  const img = IMAGES[post.id];
+  if (!img) return "";
+  const who = `<a href="https://unsplash.com/@${img.user.username}?${UNSPLASH_UTM}" rel="noopener" target="_blank">${esc(img.user.name)}</a>`;
+  const where = `<a href="https://unsplash.com/?${UNSPLASH_UTM}" rel="noopener" target="_blank">Unsplash</a>`;
+  return `<figcaption>${esc(t.blog.photoBy).replace("{name}", who).replace("{unsplash}", where)}</figcaption>`;
+}
+
+function postCard(t, post, featured = false) {
+  const c = post[t.lang];
+  return `<li class="post-card${featured ? " is-featured" : ""} reveal" data-cat="${post.category}">
+<a href="${postHref(t.lang, post)}">
+${cover(t, post, featured ? { w: 1200, h: 675, sizes: "(max-width: 900px) 100vw, 640px" } : { w: 800, h: 450, sizes: "(max-width: 640px) 100vw, (max-width: 1080px) 50vw, 380px" })}
+<span class="post-card-text">
+<span class="post-cat">${icon(CAT_ICONS[post.category], { size: 15 })}${esc(t.blog.categories[post.category])}</span>
+<${featured ? "h2" : "h3"} class="post-card-title">${esc(c.title)}</${featured ? "h2" : "h3"}>
+<span class="post-card-desc">${esc(c.description)}</span>
+<span class="post-card-meta">${icon("clock", { size: 15 })}${esc(minRead(t, post))}</span>
+</span>
+</a>
+</li>`;
+}
+
+export function blogPage(t, all) {
+  const b = t.blog;
+  const cats = CATEGORIES.filter((c) => POSTS.some((p) => p.category === c));
+  const chip = (value, label, on = false) =>
+    `<button type="button" class="chip${on ? " is-on" : ""}" data-filter="${value}" aria-pressed="${on}">${esc(label)}</button>`;
+  const filters = `<div class="chips center" role="group" aria-label="${esc(b.filterLabel)}" data-blog-filter>${chip("all", b.all, true)}${cats
+    .map((c) => chip(c, b.categories[c]))
+    .join("")}</div>`;
+  const [first, ...rest] = POSTS;
+  const jsonld = [
+    {
+      "@context": "https://schema.org",
+      "@type": "Blog",
+      name: b.title,
+      description: b.lead,
+      inLanguage: t.lang,
+      url: abs(t.lang, "blog"),
+      publisher: { "@type": "Organization", name: "Chameleon AI", logo: `${SITE.url}/icon-512.png` },
+      blogPost: POSTS.map((p) => ({ "@type": "BlogPosting", headline: p[t.lang].title, url: postAbs(t.lang, p), datePublished: p.date })),
+    },
+  ];
+  const body = `${pageHero(t, esc(b.title), b.lead, filters)}
+<section class="section tight">
+<div class="wrap">
+<ul class="post-grid" role="list" data-blog-list>
+${postCard(t, first, true)}
+${rest.map((p) => postCard(t, p)).join("\n")}
+</ul>
+</div>
+</section>`;
+  return layout(t, all, "blog", { title: b.metaTitle, description: b.lead, jsonld }, body);
+}
+
+// Article body: blocks are grouped into sections at each h2, so the table of
+// contents can follow them.
+function postBlock(t, b) {
+  if (typeof b === "string") return `<p>${link(t, b)}</p>`;
+  if (b.h3) return `<h3>${esc(b.h3)}</h3>`;
+  if (b.ul) return `<ul>${b.ul.map((li) => `<li>${link(t, li)}</li>`).join("")}</ul>`;
+  if (b.ol) return `<ol>${b.ol.map((li) => `<li>${link(t, li)}</li>`).join("")}</ol>`;
+  if (b.note) return `<div class="callout post-note">${icon("bulb", { size: 22 })}<p>${link(t, b.note)}</p></div>`;
+  if (b.warn) return `<div class="callout danger post-note">${icon("alert", { size: 22 })}<p>${link(t, b.warn)}</p></div>`;
+  throw new Error(`Unknown block ${JSON.stringify(b).slice(0, 60)}`);
+}
+
+function postSections(t, body) {
+  const intro = [];
+  const sections = [];
+  for (const b of body) {
+    if (b.h2) sections.push({ id: `s${sections.length + 1}`, h: b.h2, blocks: [] });
+    else (sections.at(-1)?.blocks ?? intro).push(b);
+  }
+  return { intro, sections };
+}
+
+export function postPage(t, all, post) {
+  const b = t.blog;
+  const c = post[t.lang];
+  const at = (l) => postHref(l, post);
+  const url = postAbs(t.lang, post);
+  const img = IMAGES[post.id];
+  const image = img ? photoUrl(img, 1200, 630, true) : `${SITE.url}/og-image.png`;
+  const { intro, sections } = postSections(t, c.body);
+  const strip = (s) => s.replace(/<[^>]+>/g, "").replace(/\{[a-zA-Z:-]+\}/g, "");
+
+  const jsonld = [
+    {
+      "@context": "https://schema.org",
+      "@type": "BlogPosting",
+      headline: c.title,
+      description: c.description,
+      image: [image],
+      datePublished: post.date,
+      dateModified: post.updated ?? post.date,
+      inLanguage: t.lang,
+      mainEntityOfPage: url,
+      articleSection: b.categories[post.category],
+      author: { "@type": "Person", name: "Houcine Bousfiha", url: abs(t.lang, "about") },
+      publisher: { "@type": "Organization", name: "Chameleon AI", logo: { "@type": "ImageObject", url: `${SITE.url}/icon-512.png` } },
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: t.nav.home, item: abs(t.lang, "home") },
+        { "@type": "ListItem", position: 2, name: t.nav.blog, item: abs(t.lang, "blog") },
+        { "@type": "ListItem", position: 3, name: c.title, item: url },
+      ],
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      inLanguage: t.lang,
+      mainEntity: c.faq.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: strip(f.a) } })),
+    },
+  ];
+
+  const toc = `<nav class="toc" aria-label="${esc(b.toc)}"><p class="label">${esc(b.toc)}</p><ol role="list">${[...sections, { id: "faq", h: b.faqTitle }]
+    .map((s) => `<li><a href="#${s.id}">${esc(s.h)}</a></li>`)
+    .join("")}</ol></nav>`;
+
+  const body = `<section class="post-hero">
+<div class="bloom" aria-hidden="true"><i></i><i></i><i></i></div>
+<div class="wrap narrow reveal">
+<nav class="crumbs" aria-label="${esc(b.crumbs)}"><ol role="list"><li><a href="${href(t.lang, "home")}">${esc(t.nav.home)}</a></li><li><a href="${href(t.lang, "blog")}">${esc(t.nav.blog)}</a></li><li aria-current="page">${esc(b.categories[post.category])}</li></ol></nav>
+<h1>${esc(c.title)}</h1>
+<p class="lead">${esc(c.description)}</p>
+<p class="post-meta"><span>${icon("pencil", { size: 16 })}Houcine Bousfiha</span><span>${icon("history", { size: 16 })}<time datetime="${post.date}">${esc(postDate(t, post.date))}</time></span><span>${icon("clock", { size: 16 })}${esc(minRead(t, post))}</span></p>
+</div>
+</section>
+<section class="section tight post-main">
+<div class="wrap">
+<figure class="post-figure reveal">${cover(t, post, { w: 1600, h: 800, sizes: "(max-width: 1180px) 100vw, 1140px", eager: true })}${credit(t, post)}</figure>
+<div class="legal post-layout">
+<aside class="legal-aside">${toc}</aside>
+<article class="prose post-body">
+<div class="takeaways"><p class="label">${esc(b.takeaways)}</p><ul class="ticks">${c.takeaways.map((k) => `<li>${icon("tick", { size: 18 })}<span>${link(t, k)}</span></li>`).join("")}</ul></div>
+${intro.map((x) => postBlock(t, x)).join("")}
+${sections.map((s) => `<section id="${s.id}" class="legal-section"><h2>${esc(s.h)}</h2>${s.blocks.map((x) => postBlock(t, x)).join("")}</section>`).join("\n")}
+<section id="faq" class="legal-section"><h2>${esc(b.faqTitle)}</h2>${accordion(t, c.faq, "post-faq")}</section>
+<p class="post-disclaimer">${icon("scale", { size: 18 })}<span>${link(t, b.disclaimer)}</span></p>
+</article>
+</div>
+</div>
+</section>
+<section class="section tight">
+<div class="wrap narrow">
+<div class="download-card post-cta reveal">
+<div class="bloom" aria-hidden="true"><i></i><i></i><i></i></div>
+<span class="download-symbol" dir="ltr">${SITE.symbolSvg}</span>
+<h2>${esc(b.ctaTitle)}</h2>
+<p class="lead">${esc(b.ctaText)}</p>
+<div class="cta-row center"><a class="btn btn-primary btn-lg" href="${href(t.lang, "home")}#download">${esc(t.common.getApp)}</a><a class="btn btn-ghost btn-lg" href="${href(t.lang, "features")}">${esc(b.ctaFeatures)}${icon("arrow", { size: 18, cls: "mirror" })}</a></div>
+</div>
+</div>
+</section>
+<section class="section">
+<div class="wrap">
+<div class="section-head reveal"><h2>${esc(b.relatedTitle)}</h2></div>
+<ul class="post-grid" role="list">${related(post).map((p) => postCard(t, p)).join("")}</ul>
+<div class="center reveal"><a class="btn btn-ghost" href="${href(t.lang, "blog")}">${esc(b.allArticles)}${icon("arrow", { size: 18, cls: "mirror" })}</a></div>
+</div>
+</section>`;
+
+  const meta = `<meta property="article:published_time" content="${post.date}">
+<meta property="article:modified_time" content="${post.updated ?? post.date}">
+<meta property="article:section" content="${esc(b.categories[post.category])}">`;
+  return layout(t, all, "blog", { title: c.title, description: c.description, jsonld, hrefFor: at, ogType: "article", image, meta }, body);
 }
 
 export function notFoundPage(t, all) {

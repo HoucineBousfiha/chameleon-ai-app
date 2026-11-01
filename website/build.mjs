@@ -10,8 +10,10 @@ import ar from "./src/content/ar.mjs";
 import en from "./src/content/en.mjs";
 import explainer from "./src/content/explainer.mjs";
 import fr from "./src/content/fr.mjs";
+import { POSTS } from "./src/blog.mjs";
 import {
   aboutPage,
+  blogPage,
   contactPage,
   deleteAccountPage,
   faqPage,
@@ -19,9 +21,10 @@ import {
   homePage,
   legalPage,
   notFoundPage,
+  postPage,
   securityPage,
 } from "./src/render.mjs";
-import { LANGS, ROUTES, SITE, abs, href } from "./src/site.mjs";
+import { LANGS, ROUTES, SITE, abs, href, postAbs, postHref } from "./src/site.mjs";
 
 const root = dirname(fileURLToPath(import.meta.url));
 const out = join(root, "dist");
@@ -45,6 +48,18 @@ function sameShape(a, b, path, errors) {
 }
 const errors = [];
 for (const l of ["fr", "ar"]) sameShape(en, all[l], l, errors);
+// Each article too: the same blocks in the same order in every language, so
+// the table of contents and FAQ line up, and one slug per language.
+const slugs = new Set();
+for (const post of POSTS) {
+  for (const l of ["fr", "ar"]) sameShape(post.en, post[l], `${post.id}.${l}`, errors);
+  for (const l of LANGS) {
+    const key = `${l}/${post[l]?.slug}`;
+    if (!/^[a-z0-9-]+$/.test(post[l]?.slug ?? "")) errors.push(`${post.id}.${l}.slug: lowercase letters, digits and dashes only`);
+    if (slugs.has(key)) errors.push(`${post.id}.${l}.slug: used twice`);
+    slugs.add(key);
+  }
+}
 if (errors.length) {
   console.error(`Translations don't match English:\n${errors.join("\n")}`);
   process.exit(1);
@@ -57,6 +72,7 @@ const pages = {
   faq: faqPage,
   about: aboutPage,
   contact: contactPage,
+  blog: blogPage,
   privacy: (t, a) => legalPage(t, a, "privacy"),
   terms: (t, a) => legalPage(t, a, "terms"),
   disclaimer: (t, a) => legalPage(t, a, "disclaimer"),
@@ -79,6 +95,10 @@ for (const lang of LANGS) {
     write(`${href(lang, page).slice(1)}index.html`, render(all[lang], all));
     count++;
   }
+  for (const post of POSTS) {
+    write(`${postHref(lang, post).slice(1)}index.html`, postPage(all[lang], all, post));
+    count++;
+  }
 }
 
 // Cloudflare Pages serves /404.html for unknown paths. One per language
@@ -99,6 +119,13 @@ ${Object.keys(ROUTES)
     ),
   )
   .join("\n")}
+${POSTS.flatMap((post) =>
+  LANGS.map(
+    (lang) => `<url><loc>${postAbs(lang, post)}</loc><lastmod>${post.updated ?? post.date}</lastmod>${LANGS.map(
+      (l) => `<xhtml:link rel="alternate" hreflang="${l}" href="${postAbs(l, post)}"/>`,
+    ).join("")}</url>`,
+  ),
+).join("\n")}
 </urlset>
 `,
 );
@@ -135,7 +162,7 @@ write(
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=(), interest-cohort=()
   Strict-Transport-Security: max-age=31536000; includeSubDomains
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://images.unsplash.com; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
 
 /fonts/*
   Cache-Control: public, max-age=31536000, immutable
@@ -157,4 +184,4 @@ write(
 `,
 );
 
-console.log(`Built ${count} pages (${LANGS.join(", ")}) + 404 into dist/ for ${SITE.url}`);
+console.log(`Built ${count} pages (${POSTS.length} articles) (${LANGS.join(", ")}) + 404 into dist/ for ${SITE.url}`);
