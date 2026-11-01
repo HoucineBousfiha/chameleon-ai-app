@@ -227,6 +227,7 @@ export type FakeAi = PipelineDeps & {
   calls: {
     prepare: string[];
     transcribe: number;
+    screen: number;
     analyze: number;
     released: number[];
   };
@@ -242,6 +243,9 @@ export function fakeAi(
     failPrepare?: (id: string) => Error | null;
     failTranscribe?: boolean;
     failAnalyze?: Error;
+    /** The screening's answer; by default every file is relevant. */
+    screen?: (labels: string[]) => unknown;
+    failScreen?: boolean;
   } = {},
 ): FakeAi {
   const ai: FakeAi = {
@@ -249,9 +253,10 @@ export function fakeAi(
     models: {
       analysis: "gemini-3.8-flash",
       transcribe: "gemini-3.5-transcribe",
+      screen: "gemini-3.8-flash",
     },
     now: () => NOW,
-    calls: { prepare: [], transcribe: 0, analyze: 0, released: [] },
+    calls: { prepare: [], transcribe: 0, screen: 0, analyze: 0, released: [] },
     lastRequest: null,
     async prepareFile(e, run) {
       ai.calls.prepare.push(e.id);
@@ -282,6 +287,28 @@ export function fakeAi(
       return {
         parts: [{ audioTranscription: { words: options.words ?? [] } }],
         usage: { inputTokens: 10, outputTokens: 5 },
+      };
+    },
+    async screen(request) {
+      ai.calls.screen++;
+      if (options.failScreen) throw new Error("screen down");
+      // Labels as the prompt introduces them ("E1:" before each file).
+      const labels = request.parts.flatMap((p) =>
+        "text" in p && /^E\d+:$/.test(p.text) ? [p.text.slice(0, -1)] : [],
+      );
+      const value = options.screen
+        ? options.screen(labels)
+        : {
+            files: labels.map((evidenceRef) => ({
+              evidenceRef,
+              verdict: "relevant",
+              confidence: "high",
+            })),
+          };
+      return {
+        text: typeof value === "string" ? value : JSON.stringify(value),
+        finishReason: "STOP",
+        usage: { inputTokens: 100, outputTokens: 20 },
       };
     },
     async analyze(request) {

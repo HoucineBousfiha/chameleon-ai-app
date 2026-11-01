@@ -386,8 +386,13 @@ export const fr: Translation = {
       failedTitle: "L’analyse n’a pas abouti",
       failedBody:
         "Vos preuves sont en sécurité sur cet appareil. Vous pouvez réessayer.",
+      notIncidentTitle: "Cela ne ressemble pas à un incident",
+      notIncidentBody:
+        "Nous ne l’avons pas analysé et aucun crédit n’a été utilisé. Ajoutez une photo, une vidéo ou une note vocale qui montre ce qui s’est passé, puis réessayez.",
+      addEvidence: "Ajouter des preuves",
       failure: {
         evidence_unavailable: "Aucune preuve n’a pu être traitée.",
+        not_an_incident: "Cela ne ressemble pas à un incident.",
         ai_unavailable: "Le service d’IA n’a pas répondu.",
         invalid_output: "La réponse de l’IA n’était pas exploitable.",
         queue_unavailable: "La demande n’a pas pu être mise en file d’attente.",
@@ -494,6 +499,8 @@ export const fr: Translation = {
         unsupported: "Format non pris en charge",
         processing_failed: "N’a pas pu être traitée",
         integrity_mismatch: "Ne correspond pas à l’original, non analysée",
+        not_relevant: "Sans lien avec un incident, non analysée",
+        no_content: "Rien à voir ni à entendre, non analysée",
       },
     },
     missing: "Informations manquantes",

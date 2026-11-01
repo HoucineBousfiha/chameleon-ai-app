@@ -5,6 +5,13 @@ import type {
 } from "@/lib/reports/model";
 import { buildContents, systemInstruction } from "@/server/analysis/prompt";
 import { buildReport } from "@/server/analysis/report";
+import {
+  buildScreenContents,
+  decideScreening,
+  readScreening,
+  screenInstruction,
+  type Screening,
+} from "@/server/analysis/screen";
 import { parseTranscription } from "@/server/analysis/transcript";
 import {
   parseModelJson,
@@ -31,13 +38,16 @@ import type {
 // copies are deleted.
 //
 //   load → prepare each file (decrypt → check → Gemini)
-//        → transcribe the voice note (gemini-3.5-transcribe, word timings)
-//        → analyse everything (gemini-3.8-flash, one multimodal call)
+//        → screen every file (is it an incident at all? fast, one call)
+//          alongside transcribing the voice note (gemini-3.5-transcribe)
+//        → analyse what's left (gemini-3.8-flash, one multimodal call)
 //        → validate → build and save the report → "ready" → release
 //
 // A file that can't be processed makes the report partial, not failed. The
 // run fails (recoverably: the person can start it again) only when no
-// evidence could be processed or the AI gave no usable answer. The original
+// evidence could be processed, the screening found nothing that shows an
+// incident (not_an_incident: the full analysis never runs, nothing is
+// charged) or the AI gave no usable answer. The original
 // evidence and the person's own text are never modified.
 // The workflow ends at the report: nothing here produces or queues guidance.
 
@@ -46,7 +56,7 @@ export type StepRunner = <T>(id: string, fn: () => Promise<T>) => Promise<T>;
 
 export type PipelineDeps = {
   store: IncidentStore;
-  models: { analysis: string; transcribe: string };
+  models: { analysis: string; transcribe: string; screen: string };
   /** Opens one stored file with this run's key and gives it to Gemini. */
   prepareFile(
     evidence: StoredEvidence,
@@ -58,6 +68,11 @@ export type PipelineDeps = {
     parts: Record<string, unknown>[];
     usage: Usage;
   }>;
+  /** The fast relevance check (analysis/screen.ts). */
+  screen(request: {
+    systemInstruction: string;
+    parts: Part[];
+  }): Promise<{ text: string; finishReason: string | null; usage: Usage }>;
   analyze(request: {
     systemInstruction: string;
     parts: Part[];
@@ -201,28 +216,75 @@ export async function runAnalysisPipeline(
   }
   if (Object.keys(files).length === 0) return fail("evidence_unavailable");
 
+  const prepared = labelled.filter((e) => files[e.id]);
+  const noUsage: Usage = { inputTokens: 0, outputTokens: 0 };
+
+  // Is this an incident at all? Never fails the run: any error, a withheld
+  // answer or an unreadable one keeps every file (fail open), and it isn't
+  // retried, so a slow or broken check costs seconds, not minutes.
+  const screenFiles = () =>
+    run("screen-evidence", async () => {
+      try {
+        const response = await deps.screen({
+          systemInstruction: screenInstruction(),
+          parts: buildScreenContents({
+            typeHint: incident.type,
+            description: incident.description,
+            evidence: prepared.map((e) => ({
+              ...e,
+              file: { uri: files[e.id].uri, mimeType: files[e.id].mimeType },
+            })),
+          }),
+        });
+        const screening: Screening =
+          response.finishReason && BAD_FINISH.has(response.finishReason)
+            ? { status: "skipped" }
+            : readScreening(response.text, prepared);
+        return { screening, usage: response.usage };
+      } catch {
+        return { screening: { status: "skipped" } as Screening, usage: noUsage };
+      }
+    });
+
   // The voice note gets the dedicated speech model (word timings). If that
   // fails, its audio goes to the main model instead, so it's never lost.
   const voice = evidence.find((e) => e.kind === "voice" && files[e.id]);
-  let voiceTranscript: Transcript | null = null;
-  let transcribeUsage: Usage = { inputTokens: 0, outputTokens: 0 };
-  if (voice) {
+  const transcribeVoice = async (): Promise<{
+    transcript: Transcript | null;
+    usage: Usage;
+  }> => {
+    if (!voice) return { transcript: null, usage: noUsage };
     try {
-      const result = await run("transcribe-voice-note", async () => {
+      return await run("transcribe-voice-note", async () => {
         const { parts, usage } = await deps.transcribe(files[voice.id]);
         return {
           transcript: parseTranscription(voice.id, parts, voice.durationMs),
           usage,
         };
       });
-      voiceTranscript = result.transcript;
-      transcribeUsage = result.usage;
     } catch {
-      voiceTranscript = null;
+      return { transcript: null, usage: noUsage };
     }
-  }
+  };
 
-  const usable = labelled.filter((e) => files[e.id]);
+  // Side by side: neither needs the other, so the check adds no wait to
+  // an incident with a voice note.
+  const [screened, transcribed] = await Promise.all([
+    screenFiles(),
+    transcribeVoice(),
+  ]);
+  const screenUsage = screened.usage;
+  const decision = decideScreening(
+    screened.screening,
+    prepared.map((e) => e.id),
+  );
+  if (decision.rejected) return fail("not_an_incident");
+  const excluded = decision.excluded;
+  const transcribeUsage = transcribed.usage;
+  const voiceTranscript =
+    voice && !excluded[voice.id] ? transcribed.transcript : null;
+
+  const usable = prepared.filter((e) => !excluded[e.id]);
   let analysis: { output: AnalysisOutput; usage: Usage };
   try {
     analysis = await run("analyze", async () => {
@@ -247,6 +309,7 @@ export async function runAnalysisPipeline(
                 : { uri: files[e.id].uri, mimeType: files[e.id].mimeType },
           })),
           unavailable: labelled.filter((e) => issues[e.id]).map((e) => e.label),
+          excluded: labelled.filter((e) => excluded[e.id]).map((e) => e.label),
           voiceTranscript,
         }),
       });
@@ -275,7 +338,7 @@ export async function runAnalysisPipeline(
       description: incident.description,
       answers,
       evidence: labelled,
-      issues,
+      issues: { ...issues, ...excluded },
       analysis: analysis.output,
       voiceTranscript,
       now,
@@ -284,8 +347,14 @@ export async function runAnalysisPipeline(
     await store.updateAnalysis(incidentId, version, {
       status: "completed",
       output: analysis.output,
-      inputTokens: analysis.usage.inputTokens + transcribeUsage.inputTokens,
-      outputTokens: analysis.usage.outputTokens + transcribeUsage.outputTokens,
+      inputTokens:
+        analysis.usage.inputTokens +
+        transcribeUsage.inputTokens +
+        screenUsage.inputTokens,
+      outputTokens:
+        analysis.usage.outputTokens +
+        transcribeUsage.outputTokens +
+        screenUsage.outputTokens,
       completedAt: now.toISOString(),
     });
     await store.setStatus(

@@ -54,9 +54,14 @@ export const SERVER_INCIDENT_STATUSES = [
 ] as const;
 export type ServerIncidentStatus = (typeof SERVER_INCIDENT_STATUSES)[number];
 
-/** Why an analysis stopped. Never a message from a provider. */
+/**
+ * Why an analysis stopped. Never a message from a provider.
+ * not_an_incident: the screening found nothing that shows an incident
+ * (every file unrelated or empty), so the full analysis never ran.
+ */
 export const ANALYSIS_FAILURES = [
   "evidence_unavailable",
+  "not_an_incident",
   "ai_unavailable",
   "invalid_output",
   "queue_unavailable",
@@ -146,12 +151,16 @@ export type Transcript = {
 /**
  * Why a piece of evidence couldn't be used. integrity_mismatch: the stored
  * file's SHA-256 differs from the one taken on the phone at capture, so it
- * isn't analysed.
+ * isn't analysed. not_relevant / no_content: the screening found it clearly
+ * unrelated to any incident, or with nothing to see or hear (black frames,
+ * a covered lens, silence), so it was left out of the analysis.
  */
 export const EVIDENCE_ISSUES = [
   "unsupported",
   "processing_failed",
   "integrity_mismatch",
+  "not_relevant",
+  "no_content",
 ] as const;
 export type EvidenceIssue = (typeof EVIDENCE_ISSUES)[number];
 

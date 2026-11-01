@@ -368,8 +368,13 @@ export const ary: Translation = {
       updating: "كنحدّثو التقرير بآخر المعلومات ديالك…",
       failedTitle: "التحليل ما كملش",
       failedBody: "الأدلة ديالك محفوظة مزيان فهاد الجهاز. تقدر تعاود تجرّب.",
+      notIncidentTitle: "هادشي ما باينش بحال شي حادثة",
+      notIncidentBody:
+        "ما حلّلناهش وما تخسر حتى كريدي. زيد تصويرة ولا فيديو ولا ميساج صوتي كيبيّن شنو وقع، ومن بعد عاود جرّب.",
+      addEvidence: "زيد الأدلة",
       failure: {
         evidence_unavailable: "حتى دليل ما قدرناش نعالجوه.",
+        not_an_incident: "هادشي ما باينش بحال شي حادثة.",
         ai_unavailable: "خدمة الذكاء الاصطناعي ما جاوباتش.",
         invalid_output: "الجواب ديال الذكاء الاصطناعي ما صلحش.",
         queue_unavailable: "ما قدرناش نزيدو الطلب فلائحة الانتظار.",
@@ -474,6 +479,8 @@ export const ary: Translation = {
         unsupported: "الصيغة ما مدعوماش",
         processing_failed: "ما قدرناش نعالجوه",
         integrity_mismatch: "ما كيطابقش الأصل، ما تحلّلش",
+        not_relevant: "ما عندوش علاقة بشي حادثة، ما تحلّلش",
+        no_content: "ما كيبان والو وما كيتسمع والو، ما تحلّلش",
       },
     },
     missing: "معلومات ناقصة",

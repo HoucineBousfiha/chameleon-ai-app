@@ -1,6 +1,7 @@
 import { NonRetriableError } from "inngest";
 
 import { ANALYSIS_RESPONSE_SCHEMA } from "@/server/analysis/prompt";
+import { SCREEN_RESPONSE_SCHEMA } from "@/server/analysis/screen";
 import type { PipelineDeps } from "@/server/analysis/pipeline";
 import { withAgentRun, withAgentTool } from "@/server/ai-monitoring";
 import {
@@ -8,6 +9,7 @@ import {
   deleteGeminiFile,
   generateContent,
   geminiMimeType,
+  screenModel,
   transcribeModel,
   uploadFile,
 } from "@/server/gemini";
@@ -27,6 +29,8 @@ import { webAead } from "@/lib/vault/webcrypto";
 // read only here, in memory, with the key granted for the run.
 
 const DOWNLOAD_TIMEOUT_MS = 300_000;
+/** The screening fails open: past this, the analysis goes ahead without it. */
+const SCREEN_TIMEOUT_MS = 45_000;
 
 async function sha256Hex(bytes: ArrayBuffer | Uint8Array) {
   const digest = new Uint8Array(
@@ -57,7 +61,11 @@ export async function releaseGeminiCopies(incidentId: string) {
 
 export function liveDeps(): PipelineDeps {
   const grants = liveGrantSealer();
-  const models = { analysis: analysisModel(), transcribe: transcribeModel() };
+  const models = {
+    analysis: analysisModel(),
+    transcribe: transcribeModel(),
+    screen: screenModel(),
+  };
   return {
     store: drizzleStore,
     models,
@@ -174,6 +182,41 @@ export function liveDeps(): PipelineDeps {
             },
           });
           return { parts: result.parts, usage: result.usage };
+        },
+      );
+    },
+
+    screen({ systemInstruction, parts }) {
+      return withAgentRun(
+        "incident-screening",
+        { model: models.screen },
+        async () => {
+          const result = await generateContent(
+            models.screen,
+            {
+              systemInstruction: { parts: [{ text: systemInstruction }] },
+              contents: [{ role: "user", parts }],
+              generationConfig: {
+                responseMimeType: "application/json",
+                responseJsonSchema: SCREEN_RESPONSE_SCHEMA,
+                // Is there an incident at all needs a glance, not detail:
+                // fewer tokens per frame and little thinking keep it fast
+                // ("minimal" isn't accepted by gemini-3.8-flash: live check).
+                mediaResolution: "MEDIA_RESOLUTION_LOW",
+                thinkingConfig: {
+                  thinkingLevel:
+                    process.env.GEMINI_SCREEN_THINKING?.trim() || "low",
+                },
+                maxOutputTokens: 2_048,
+              },
+            },
+            { timeoutMs: SCREEN_TIMEOUT_MS },
+          );
+          return {
+            text: result.text,
+            finishReason: result.finishReason,
+            usage: result.usage,
+          };
         },
       );
     },

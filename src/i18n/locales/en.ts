@@ -374,8 +374,13 @@ export const en = {
       updating: "Updating the report with your latest information…",
       failedTitle: "The analysis didn’t finish",
       failedBody: "Your evidence is safe on this device. You can try again.",
+      notIncidentTitle: "This doesn’t look like an incident",
+      notIncidentBody:
+        "We didn’t analyze it and no credits were used. Add a photo, video or voice note that shows what happened, then try again.",
+      addEvidence: "Add evidence",
       failure: {
         evidence_unavailable: "None of the evidence could be processed.",
+        not_an_incident: "This doesn’t look like an incident.",
         ai_unavailable: "The AI service didn’t respond.",
         invalid_output: "The AI’s answer couldn’t be used.",
         queue_unavailable: "The request couldn’t be queued.",
@@ -482,6 +487,8 @@ export const en = {
         unsupported: "Format not supported",
         processing_failed: "Couldn’t be processed",
         integrity_mismatch: "Doesn’t match the original, not analyzed",
+        not_relevant: "Not related to an incident, not analyzed",
+        no_content: "Nothing to see or hear, not analyzed",
       },
     },
     missing: "Missing information",

@@ -91,10 +91,11 @@ describe("analysis pipeline", () => {
     // The person's own words are kept as given, apart from the analysis.
     assert.equal(report.userProvided.description, request.description);
     assert.equal(report.userProvided.typeHint, "accident");
-    // Tokens are recorded once, on the analysis.
+    // Tokens are recorded once, on the analysis: the analysis call plus
+    // the screening before it.
     const analysis = deps.store.analyses.get(`${request.incidentId}:1`)!;
     assert.equal(analysis.status, "completed");
-    assert.equal(analysis.inputTokens, 1000);
+    assert.equal(analysis.inputTokens, 1000 + 100);
   });
 
   it("transcribes the voice note with word timings and keeps the source language", async () => {

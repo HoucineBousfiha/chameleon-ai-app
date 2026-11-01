@@ -340,6 +340,21 @@ export default function IncidentReportScreen() {
             action={readyNotice.action}
           />
         );
+      } else if (failed && view.failure === "not_an_incident") {
+        // The screening turned it away: sending the same files again would
+        // too, so the way forward is better evidence (nothing was charged).
+        banner = (
+          <StatusPanel
+            icon={{ ios: "questionmark.circle", android: "help" }}
+            title={t("report.status.notIncidentTitle")}
+            body={t("report.status.notIncidentBody")}
+            action={{
+              label: t("report.status.addEvidence"),
+              onPress: () =>
+                router.push({ pathname: "/record", params: { incidentId: id } }),
+            }}
+          />
+        );
       } else if (failed) {
         banner = (
           <StatusPanel

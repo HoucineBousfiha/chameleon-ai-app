@@ -367,8 +367,13 @@ export const ar: Translation = {
       updating: "جارٍ تحديث التقرير بأحدث معلوماتك…",
       failedTitle: "لم يكتمل التحليل",
       failedBody: "أدلّتك محفوظة بأمان على هذا الجهاز. يمكنك المحاولة مجددًا.",
+      notIncidentTitle: "لا يبدو أن هذا حادث",
+      notIncidentBody:
+        "لم نحلّله ولم يُستخدم أي رصيد. أضف صورة أو فيديو أو ملاحظة صوتية تُظهر ما حدث، ثم حاول مجددًا.",
+      addEvidence: "أضف أدلة",
       failure: {
         evidence_unavailable: "تعذّرت معالجة أيٍّ من الأدلة.",
+        not_an_incident: "لا يبدو أن هذا حادث.",
         ai_unavailable: "لم تستجب خدمة الذكاء الاصطناعي.",
         invalid_output: "تعذّر استخدام إجابة الذكاء الاصطناعي.",
         queue_unavailable: "تعذّر إدراج الطلب في قائمة الانتظار.",
@@ -473,6 +478,8 @@ export const ar: Translation = {
         unsupported: "صيغة غير مدعومة",
         processing_failed: "تعذّرت معالجته",
         integrity_mismatch: "لا يطابق الأصل، لم يُحلَّل",
+        not_relevant: "لا علاقة له بحادث، لم يُحلَّل",
+        no_content: "لا شيء يُرى أو يُسمع، لم يُحلَّل",
       },
     },
     missing: "معلومات ناقصة",

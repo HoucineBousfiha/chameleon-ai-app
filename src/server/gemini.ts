@@ -25,6 +25,15 @@ export function analysisModel() {
   return process.env.GEMINI_ANALYSIS_MODEL?.trim() || "gemini-3.8-flash";
 }
 
+/**
+ * The fast relevance check before the analysis (analysis/screen.ts). The
+ * analysis model by default: with minimal thinking, low media resolution
+ * and a few enums back, it answers in seconds.
+ */
+export function screenModel() {
+  return process.env.GEMINI_SCREEN_MODEL?.trim() || analysisModel();
+}
+
 /** Speech-to-text with word timings (audio only, no video input). */
 export function transcribeModel() {
   return process.env.GEMINI_TRANSCRIBE_MODEL?.trim() || "gemini-3.5-transcribe";
@@ -249,15 +258,17 @@ export async function generateContent(
     generationConfig?: Record<string, unknown>;
     tools?: Record<string, unknown>[];
   },
+  options: { timeoutMs?: number } = {},
 ): Promise<GenerateResult> {
+  const timeoutMs = options.timeoutMs ?? TIMEOUT_MS;
   const response = await fetch(
     `${BASE}/v1beta/models/${encodeURIComponent(model)}:generateContent`,
     {
       method: "POST",
       headers: headers({ "Content-Type": "application/json" }),
       body: JSON.stringify(body),
-      ...waitFor(TIMEOUT_MS),
-    signal: AbortSignal.timeout(TIMEOUT_MS),
+      ...waitFor(timeoutMs),
+      signal: AbortSignal.timeout(timeoutMs),
     },
   );
   if (!response.ok) throw await failure(response, `${model} call`);

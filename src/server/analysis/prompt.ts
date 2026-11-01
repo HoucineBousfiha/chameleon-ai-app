@@ -254,6 +254,8 @@ export type PromptInput = {
   })[];
   /** Labels of evidence that couldn't be processed. */
   unavailable: string[];
+  /** Labels of evidence the screening left out (unrelated or empty). */
+  excluded?: string[];
   /** The dedicated transcription of the voice note, when it worked. */
   voiceTranscript: Transcript | null;
 };
@@ -261,7 +263,8 @@ export type PromptInput = {
 const fence = (value: string) =>
   `<person>\n${value.replace(/<\/?person>/gi, "")}\n</person>`;
 
-function describe(e: AnalysisEvidence) {
+/** One line per file, shared with the screening prompt. */
+export function describeEvidence(e: AnalysisEvidence) {
   const parts = [
     e.label,
     e.kind === "voice" ? "voice note (the person's spoken account)" : e.kind,
@@ -338,11 +341,16 @@ export function buildContents(input: PromptInput): Part[] {
       e.kind === "voice" && input.voiceTranscript
         ? " (transcribed above; the transcript stands in for the audio, which is deliberately not attached: this is not a limitation)"
         : "";
-    lines.push(`- ${describe(e)}${note}`);
+    lines.push(`- ${describeEvidence(e)}${note}`);
   }
   if (input.unavailable.length > 0) {
     lines.push(
       `- ${input.unavailable.join(", ")}: could not be processed and are not attached. Mention this in limitations.`,
+    );
+  }
+  if (input.excluded && input.excluded.length > 0) {
+    lines.push(
+      `- ${input.excluded.join(", ")}: left out by an earlier check (unrelated to an incident, or nothing to see or hear) and not attached. Do not describe them; mention briefly in limitations that they were not analysed.`,
     );
   }
 
