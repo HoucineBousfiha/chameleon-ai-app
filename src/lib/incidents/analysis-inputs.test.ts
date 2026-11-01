@@ -17,6 +17,8 @@ const incident = {
   location: { city: "Casablanca" },
   media: [{ id: "v1" }, { id: "p1" }],
   voiceNote: { id: "n1" },
+  occurredAt: "2026-10-30T09:00:00.000Z",
+  occurredAtSource: "evidence" as const,
 };
 
 describe("report update", () => {
@@ -33,6 +35,18 @@ describe("report update", () => {
     assert.deepEqual(inputChanges(sent, now, []), { added: 2, removed: 1, detailsEdited: false });
     assert.equal(inputChanges(sent, inputsOf({ ...incident, type: "theft" }), []).detailsEdited, true);
     assert.equal(inputChanges(sent, inputsOf({ ...incident, location: null }), []).detailsEdited, true);
+  });
+
+  it("sees a time the person set or changed, but not one from the evidence", () => {
+    const sent = inputsOf(incident);
+    const later = { ...incident, occurredAt: "2026-10-29T09:00:00.000Z" };
+    assert.equal(inputChanges(sent, inputsOf(later), []).detailsEdited, false);
+    const set = inputsOf({ ...later, occurredAtSource: "person" });
+    assert.equal(inputChanges(sent, set, []).detailsEdited, true);
+    assert.equal(inputChanges(set, set, []).detailsEdited, false);
+    // A record from before the time could be set doesn't compare it.
+    const { time: _time, ...older } = sent;
+    assert.equal(inputChanges(older, set, []).detailsEdited, false);
   });
 
   it("falls back to the report's own evidence list when nothing was recorded", () => {

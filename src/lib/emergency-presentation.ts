@@ -9,6 +9,7 @@ export const EMERGENCY_LABEL_KEYS = {
   gendarmerie: "emergency.gendarmerie",
   ambulance: "emergency.ambulance",
   rescue: "emergency.rescue",
+  medical: "emergency.medical",
   fire: "emergency.fire",
 } as const satisfies Record<EmergencyLabel, string>;
 
@@ -21,6 +22,7 @@ export const EMERGENCY_ICONS: Record<
   gendarmerie: { ios: "shield.fill", android: "shield" },
   ambulance: { ios: "cross.case.fill", android: "ambulance" },
   rescue: { ios: "cross.case.fill", android: "medical_services" },
+  medical: { ios: "stethoscope", android: "emergency" },
   fire: { ios: "flame.fill", android: "local_fire_department" },
   contact: { ios: "person.crop.circle.fill", android: "person" },
 };

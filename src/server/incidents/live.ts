@@ -1,3 +1,4 @@
+import type { DailyLimit } from "@/lib/billing/model";
 import { billingDeps } from "@/server/billing/live";
 import { authorizeOperation, settleOperation } from "@/server/billing/service";
 import { deleteFile, fileDetails, signUpload } from "@/server/imagekit";
@@ -30,5 +31,10 @@ export function serviceDeps(): ServiceDeps {
 
 export function respond<T>(result: ServiceResult<T>): Response {
   if (result.status === 204) return new Response(null, { status: 204 });
-  return Response.json(result.body, { status: result.status });
+  const response = Response.json(result.body, { status: result.status });
+  const body = result.body as Partial<DailyLimit> | null;
+  if (body?.error === "daily_limit" && body.retryAfterS) {
+    response.headers.set("Retry-After", String(body.retryAfterS));
+  }
+  return response;
 }

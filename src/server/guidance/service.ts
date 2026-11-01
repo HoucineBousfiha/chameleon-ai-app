@@ -66,7 +66,9 @@ export type GuidanceServiceDeps = {
 function refused(payment: Exclude<AuthorizeResult, { kind: "ok" }>) {
   return payment.kind === "payment_required"
     ? { status: 402 as const, body: payment.body }
-    : { status: 409 as const, body: payment.body };
+    : payment.kind === "daily_limit"
+      ? { status: 429 as const, body: payment.body }
+      : { status: 409 as const, body: payment.body };
 }
 
 export type Result<T> = ServiceResult<T>;

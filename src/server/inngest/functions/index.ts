@@ -9,6 +9,7 @@ import { incidentFunctions } from "@/server/inngest/functions/incidents";
 import { onboardingFunctions } from "@/server/inngest/functions/onboarding";
 import { pushFunctions } from "@/server/inngest/functions/push";
 import { regionFunctions } from "@/server/inngest/functions/region";
+import { retentionFunctions } from "@/server/inngest/functions/retention";
 import { securityFunctions } from "@/server/inngest/functions/security";
 import { settingsFunctions } from "@/server/inngest/functions/settings";
 import { userFunctions } from "@/server/inngest/functions/users";
@@ -29,4 +30,5 @@ export const functions = [
   ...regionFunctions,
   ...fastAccessFunctions,
   ...billingFunctions,
+  ...retentionFunctions,
 ];

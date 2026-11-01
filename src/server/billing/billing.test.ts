@@ -5,10 +5,16 @@ import { after, before, beforeEach, describe, it } from "node:test";
 import { sql } from "drizzle-orm";
 
 import { mediaOf, reportCost, videoSecondsOf } from "@/lib/billing/model";
-import { PRICING, packOf, planInfo } from "@/server/billing/config";
+import {
+  DAILY_CREDIT_CEILING,
+  PRICING,
+  packOf,
+  planInfo,
+} from "@/server/billing/config";
 import { parseSubscriber, type SubscriberSnapshot } from "@/server/billing/revenuecat";
 import {
   authorizeOperation,
+  dailyLimitWait,
   getBillingStatus,
   settleOperation,
   sweepBilling,
@@ -745,6 +751,60 @@ describe("credits", () => {
     assert.equal(blocked.body.available, WEEKLY % costOf(30));
     assert.equal(blocked.body.nextResetAt, iso(new Date(T0.getTime() + 7 * DAY)));
     await consistent(d);
+  });
+
+  it("stops paid AI at the day's ceiling, whatever the balance, and says when it opens", async () => {
+    const d = deps();
+    await weekly(d);
+    await d.store.grant({
+      id: "adjustment:alice:big",
+      userId: ALICE,
+      source: "adjustment",
+      amount: DAILY_CREDIT_CEILING * 2,
+      startsAt: iso(T0),
+      expiresAt: null,
+      periodKey: null,
+      productId: null,
+      transactionId: null,
+      at: T0,
+    });
+    const cost = costOf(120);
+    const first = new Date(T0.getTime() + 60_000);
+    // The free analysis at T0 counts too: it's the oldest.
+    let spent = costOf(30);
+    let runs = 0;
+    for (; spent + cost <= DAILY_CREDIT_CEILING; runs++) {
+      // A minute apart, after the free analysis.
+      d.clock.now = new Date(first.getTime() + runs * 60_000);
+      const r = await authorizeOperation(d, op({ videoSeconds: 120 }));
+      assert.ok(r.kind === "ok", `run ${runs}`);
+      await settleOperation(d, r.chargeId, { success: true });
+      spent += cost;
+    }
+    d.clock.now = new Date(first.getTime() + runs * 60_000);
+    const blocked = await authorizeOperation(d, op({ videoSeconds: 120 }));
+    assert.ok(blocked.kind === "daily_limit");
+    // Open again once the oldest charge (the free analysis) is a day old.
+    assert.equal(
+      blocked.body.retryAfterS,
+      Math.ceil((T0.getTime() + DAY - d.clock.now.getTime()) / 1000),
+    );
+    d.clock.now = new Date(T0.getTime() + DAY + 1000);
+    assert.equal((await authorizeOperation(d, op({ videoSeconds: 120 }))).kind, "ok");
+    await consistent(d);
+  });
+
+  it("counts only what wasn't given back toward the ceiling", () => {
+    const now = new Date(T0.getTime() + DAY / 2);
+    const at = (h: number) => iso(new Date(T0.getTime() + h * 60 * 60 * 1000));
+    assert.equal(dailyLimitWait([], 10, now, 20), null);
+    assert.equal(dailyLimitWait([{ cost: 10, createdAt: at(0) }], 10, now, 20), null);
+    // 15 + 10 over 20: the first 15 must roll off, 12 h after `now`.
+    assert.equal(
+      dailyLimitWait([{ cost: 15, createdAt: at(0) }, { cost: 2, createdAt: at(1) }], 10, now, 20),
+      12 * 60 * 60,
+    );
+    assert.equal(dailyLimitWait([], 30, now, 20), DAY / 1000);
   });
 
   it("gives credits back for a failed run, and never charges a retry twice", async () => {

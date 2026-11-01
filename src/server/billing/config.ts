@@ -60,6 +60,16 @@ export const PRICING: BillingPricing = {
   document: 1,
 };
 
+/**
+ * The most credits one account can spend on AI in any 24 hours, whatever
+ * it holds: a ceiling on what a misused account or a looping client can
+ * cost us (~$4 of AI at the estimate above). Far above real use: a typical
+ * incident takes about 12, and the largest pack is 110. Past it, paid AI
+ * features wait (429 daily_limit, with when they open again); recording,
+ * evidence, reports and emergency numbers never do.
+ */
+export const DAILY_CREDIT_CEILING = 150;
+
 /** A reservation still open after this long is settled by the sweep. */
 export const STALE_CHARGE_MS = 6 * 60 * 60 * 1000;
 

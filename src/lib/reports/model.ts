@@ -207,7 +207,16 @@ export type Interpretation = {
   observationIds: string[];
 };
 
-export type FollowUpQuestion = { id: string; question: string };
+export type FollowUpQuestion = {
+  id: string;
+  question: string;
+  /**
+   * A few likely short answers to tap (yes / no, a time of day…); absent
+   * or empty when the question needs the person's own words. Absent in
+   * reports written before choices existed.
+   */
+  choices?: string[];
+};
 
 export type FollowUpAnswer = {
   questionId: string;
@@ -421,7 +430,11 @@ export function isReportContent(v: unknown): v is ReportContent {
     arrayOf(v.limitations, isString) &&
     arrayOf(
       v.followUpQuestions,
-      (q) => isObject(q) && isString(q.id) && isString(q.question),
+      (q) =>
+        isObject(q) &&
+        isString(q.id) &&
+        isString(q.question) &&
+        (q.choices === undefined || arrayOf(q.choices, isString)),
     )
   );
 }

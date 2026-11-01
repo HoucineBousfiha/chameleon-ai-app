@@ -298,6 +298,7 @@ export async function runAnalysisPipeline(
           region: incident.region,
           typeHint: incident.type,
           occurredAt: incident.occurredAt,
+          occurredAtSource: incident.occurredAtSource,
           city: incident.city,
           description: incident.description,
           answers,

@@ -42,8 +42,27 @@ export const isDated = (origin: EvidenceOrigin | null | undefined) =>
 /** Videos added from the library: longer ones are long recordings, not an incident. */
 export const IMPORT_VIDEO_MAX_SECONDS = 5 * 60;
 
+/**
+ * What an incident's start time (occurredAt) comes from:
+ * - evidence: the earliest dated capture (the device clock, or the date in
+ *   a gallery file); for undated gallery files only, when they were added.
+ * - person: the person set it by hand ("When it happened"). It's their
+ *   account, never a capture time, and new evidence doesn't move it.
+ */
+export const OCCURRED_AT_SOURCES = ["evidence", "person"] as const;
+export type OccurredAtSource = (typeof OCCURRED_AT_SOURCES)[number];
+
+export function isOccurredAtSource(value: unknown): value is OccurredAtSource {
+  return OCCURRED_AT_SOURCES.includes(value as OccurredAtSource);
+}
+
 /** Fields a draft edit can change; reported to Inngest by name, never by content. */
-export const INCIDENT_FIELDS = ["type", "description", "location"] as const;
+export const INCIDENT_FIELDS = [
+  "type",
+  "description",
+  "location",
+  "time",
+] as const;
 export type IncidentField = (typeof INCIDENT_FIELDS)[number];
 
 export const DESCRIPTION_MAX_LENGTH = 500;

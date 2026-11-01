@@ -5,7 +5,7 @@ import { describe, it } from "node:test";
 import { parseAnalysisView } from "@/lib/reports/model";
 import { runAnalysisPipeline } from "@/server/analysis/pipeline";
 import { incidentRegion } from "@/server/analysis/region";
-import { regionInstruction } from "@/server/analysis/prompt";
+import { buildContents, regionInstruction } from "@/server/analysis/prompt";
 import {
   confirmUpload,
   evidenceFileName,
@@ -222,6 +222,50 @@ describe("region", () => {
     });
     assert.equal(incident.language, "fr");
     assert.equal(incident.description, "Corrigé");
+  });
+});
+
+describe("when it happened", () => {
+  it("keeps a time the person set, and reads older builds as the evidence's", async () => {
+    const deps = serviceDeps();
+    const request = submission([evidenceItem("photo")]);
+    const { occurredAtSource: _omitted, ...older } = request;
+    assert.equal(parseSubmission(older)!.occurredAtSource, "evidence");
+    assert.equal(
+      parseSubmission({ ...request, occurredAtSource: "guess" })!.occurredAtSource,
+      "evidence",
+    );
+
+    await prepareSubmission(deps, ALICE, null, {
+      ...request,
+      occurredAt: "2026-10-28T20:15:00.000Z",
+      occurredAtSource: "person",
+    });
+    const incident = deps.store.incidents.get(request.incidentId)!;
+    assert.equal(incident.occurredAtSource, "person");
+    assert.equal(incident.occurredAt, "2026-10-28T20:15:00.000Z");
+  });
+
+  it("tells the model the person gave the time, not a capture", () => {
+    const input = {
+      language: "en" as const,
+      region: { country: "MA", source: "gps" as const, status: "resolved" as const },
+      typeHint: null,
+      occurredAt: "2026-10-28T20:15:00.000Z",
+      city: null,
+      description: null,
+      answers: [],
+      evidence: [],
+      unavailable: [],
+      voiceTranscript: null,
+    };
+    const text = (parts: ReturnType<typeof buildContents>) =>
+      parts.map((p) => ("text" in p ? p.text : "")).join("\n");
+    assert.match(
+      text(buildContents({ ...input, occurredAtSource: "person" })),
+      /Started \(as given by the person, not a capture time\): 2026-10-28T20:15/,
+    );
+    assert.doesNotMatch(text(buildContents(input)), /given by the person/);
   });
 });
 

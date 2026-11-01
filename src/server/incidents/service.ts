@@ -2,6 +2,7 @@ import { isAppLanguage } from "@/i18n/languages";
 import {
   mediaOf,
   type CostChanged,
+  type DailyLimit,
   type PaymentRequired,
 } from "@/lib/billing/model";
 import {
@@ -9,6 +10,7 @@ import {
   EVIDENCE_KINDS,
   isEvidenceOrigin,
   isIncidentType,
+  isOccurredAtSource,
   type EvidenceKind,
 } from "@/lib/incidents/model";
 import {
@@ -81,8 +83,12 @@ export type ServiceDeps = {
 export type ServiceResult<T> =
   | { status: 200 | 202 | 204; body: T }
   | {
-      status: 400 | 402 | 404 | 409 | 422 | 503;
-      body: { error: string; pending?: string[] } | PaymentRequired | CostChanged;
+      status: 400 | 402 | 404 | 409 | 422 | 429 | 503;
+      body:
+        | { error: string; pending?: string[] }
+        | PaymentRequired
+        | CostChanged
+        | DailyLimit;
     };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -204,6 +210,10 @@ export function parseSubmission(body: unknown): SubmissionRequest | null {
     type: b.type,
     description: optionalText(b.description, DESCRIPTION_MAX_LENGTH),
     occurredAt: new Date(b.occurredAt).toISOString(),
+    // Older builds don't send it: the time came from the evidence.
+    occurredAtSource: isOccurredAtSource(b.occurredAtSource)
+      ? b.occurredAtSource
+      : "evidence",
     city: optionalText(b.city, CITY_MAX_LENGTH),
     language: b.language,
     regionHints: parseHints(b.regionHints),
@@ -290,6 +300,7 @@ export async function prepareSubmission(
       type: input.type,
       description: input.description,
       occurredAt: input.occurredAt,
+      occurredAtSource: input.occurredAtSource ?? "evidence",
       city: input.city,
       language: input.language,
       // Decided once, here, from where the phone is; never updated after.
@@ -304,6 +315,7 @@ export async function prepareSubmission(
       type: input.type,
       description: input.description,
       occurredAt: input.occurredAt,
+      occurredAtSource: input.occurredAtSource ?? "evidence",
       city: input.city,
       language: input.language,
     });
@@ -550,6 +562,7 @@ export async function startAnalysis(
   let payment = await payFor(expected);
   if (payment.kind === "payment_required") return { status: 402, body: payment.body };
   if (payment.kind === "cost_changed") return { status: 409, body: payment.body };
+  if (payment.kind === "daily_limit") return { status: 429, body: payment.body };
 
   const version = await deps.store.beginAnalysis(
     incident.id,
@@ -571,7 +584,9 @@ export async function startAnalysis(
       await deps.store.setStatus(incident.id, version, "failed", "queue_unavailable", at);
       return payment.kind === "payment_required"
         ? { status: 402, body: payment.body }
-        : { status: 409, body: payment.body };
+        : payment.kind === "daily_limit"
+          ? { status: 429, body: payment.body }
+          : { status: 409, body: payment.body };
     }
   }
 

@@ -141,6 +141,9 @@ export type PaymentRequired = {
 /** The operation's price changed since the app showed it (HTTP 409). */
 export type CostChanged = { error: "cost_changed"; cost: number };
 
+/** The account reached the day's AI ceiling (HTTP 429); open again after retryAfterS. */
+export type DailyLimit = { error: "daily_limit"; retryAfterS: number };
+
 /** Credits for a report (or an update) of this evidence. */
 export function reportCost(
   pricing: BillingPricing,

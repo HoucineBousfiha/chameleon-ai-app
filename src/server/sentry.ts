@@ -5,6 +5,7 @@ import {
   isUserCancelledPurchase,
   type PaymentErrorContext,
 } from "@/lib/sentry/payment-tags";
+import { refuseOutdatedApp } from "@/server/app-version";
 
 // API routes have no shared entry point, so every server helper calls this first.
 export function ensureSentry() {
@@ -30,12 +31,15 @@ type RouteHandler = (
 ) => Response | Promise<Response>;
 
 // Wraps an Expo Router API route handler: one transaction per request, continued from
-// the app's trace headers, with unhandled errors captured.
+// the app's trace headers, with unhandled errors captured. Every route goes
+// through here, so builds older than MIN_APP_VERSION are refused here too.
 export function withSentry<H extends RouteHandler>(
   route: string,
   handler: H,
 ): H {
   return (async (request: Request, ...rest: never[]) => {
+    const outdated = refuseOutdatedApp(request);
+    if (outdated) return outdated;
     ensureSentry();
     return Sentry.withIsolationScope(() =>
       Sentry.continueTrace(

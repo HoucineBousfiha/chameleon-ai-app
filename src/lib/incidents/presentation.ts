@@ -43,3 +43,14 @@ export function formatDateTime(iso: string, locale: string) {
     minute: "2-digit",
   }).format(new Date(iso));
 }
+
+/** With the year: when an incident happened, possibly long ago. */
+export function formatFullDateTime(iso: string, locale: string) {
+  return new Intl.DateTimeFormat(locale, {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(new Date(iso));
+}

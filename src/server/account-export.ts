@@ -44,6 +44,7 @@ export async function exportAccount(userId: string) {
       type: incidents.type,
       description: incidents.description,
       occurredAt: incidents.occurredAt,
+      occurredAtSource: incidents.occurredAtSource,
       city: incidents.city,
       language: incidents.language,
       regionCountry: incidents.regionCountry,

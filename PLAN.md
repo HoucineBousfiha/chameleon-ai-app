@@ -10,7 +10,11 @@
 
 **Stack:** Expo SDK 58 (RN 0.88, React 19.3, Expo Router) · npm · Clerk · Neon (Postgres) · Sentry · Inngest · ImageKit · Gemini (paid tier) · OpenAI (web search: emergency numbers) · Gemini Google Search grounding (live official sources for guidance) · OpenStreetMap / Google Places (nearby help) · RevenueCat (Test Store) · Resend · CodeRabbit
 
-**Where we are (2026-11-01):** Phases 0–11, 13 and 14 (with 14b in-app reporting, 14c professional touches and 14d the public website) are built and merged into `main`. Since the last update: the notification inbox (Settings → Notifications, unread badge on the Settings tab, `drizzle/0017`) and skeletons for the emergency numbers while a new country's numbers load (Phase 4c: see the flag there). 233 unit tests pass (49 suites). Before that: monetization (Phase 11): RevenueCat weekly/yearly plans with AI credits, one free analysis per account and per email address, credit packs, a server-side credit ledger, our own paywall (redesigned: the chameleon resting on the curved edge, one plan card with a Yearly | Weekly switch), Plan & credits in Settings and Profile, and purchase emails (receipts and notices, in the person's language). The Test Store is set up (`npm run revenuecat:setup`), migrations up to `0016` are on the dev database, and a first Test Store purchase went through end to end on the iPhone simulator (purchase → webhook → server sync → active Weekly plan). A new iOS/Android build is needed for the RevenueCat SDK (`react-native-purchases` 10.16.0, pinned). 220 unit tests pass; lint and typecheck are clean. Not started: Siri shortcut, Locked Camera Capture, Universal Links (need a real domain), and Phase 16 (what the MVP still needs before production). Most features are 🔎: built and tested in code, waiting for a check on a device (iPhone and Android). Android has not had a device pass yet.
+**Where we are (2026-11-01, later):** Since the update below: photos and videos from the device's gallery (Phase 5, `drizzle/0018`, evidence origin and the file's own date), a fast screening of the evidence before each analysis (Phase 8: memes or black frames are left out, "This doesn't look like an incident" stops a run without charging it), email + password sign-in and Change / Set password (Phase 3), Legal pages and Contact in Settings, the app version in Settings and Profile, Darija offered only in Morocco (Phase 1), Terms and Privacy updated for plans and credits (website), the project README, and App Store screenshots (English, `marketing/app-store`). 253 unit tests pass (53 suites). New native build needed (`expo-image-picker`, and `videoCreationDate` in `modules/video-compress`).
+
+**Phase 16 work (2026-11-01, latest):** built and checked in code (lint, typecheck, 264 unit tests in 57 suites), waiting for a device check: gallery imports no longer get the device's location, "When it happened" on Add details (device DB v8, `drizzle/0019`), a crash screen for every screen, "Update the app" for builds older than `MIN_APP_VERSION`, a daily AI ceiling per account (150 credits in 24 h), suggested answers and voice answers for the report's questions (`expo-speech-recognition`), Siri / App Shortcuts for Record (iOS), a daily retention sweep, and Morocco's numbers checked against an official source (150 replaced by SAMU 141). New iOS / Android build needed (`expo-speech-recognition`, the App Shortcuts plugin).
+
+**Before that (2026-11-01):** Phases 0–11, 13 and 14 (with 14b in-app reporting, 14c professional touches and 14d the public website) are built and merged into `main`. Since the last update: the notification inbox (Settings → Notifications, unread badge on the Settings tab, `drizzle/0017`) and skeletons for the emergency numbers while a new country's numbers load (Phase 4c: see the flag there). 233 unit tests pass (49 suites). Before that: monetization (Phase 11): RevenueCat weekly/yearly plans with AI credits, one free analysis per account and per email address, credit packs, a server-side credit ledger, our own paywall (redesigned: the chameleon resting on the curved edge, one plan card with a Yearly | Weekly switch), Plan & credits in Settings and Profile, and purchase emails (receipts and notices, in the person's language). The Test Store is set up (`npm run revenuecat:setup`), migrations up to `0016` are on the dev database, and a first Test Store purchase went through end to end on the iPhone simulator (purchase → webhook → server sync → active Weekly plan). A new iOS/Android build is needed for the RevenueCat SDK (`react-native-purchases` 10.16.0, pinned). 220 unit tests pass; lint and typecheck are clean. Not started: Siri shortcut, Locked Camera Capture, Universal Links (need a real domain), and Phase 16 (what the MVP still needs before production). Most features are 🔎: built and tested in code, waiting for a check on a device (iPhone and Android). Android has not had a device pass yet.
 
 ---
 
@@ -20,7 +24,7 @@
 - [x] Add `.env` to `.gitignore`
 - [x] Create `.env.example` (variable names only), rename `GEMENI_API_KEY` → `GEMINI_API_KEY`
 - [ ] Split env vars into client-safe (`EXPO_PUBLIC_*`) and server-only, with a typed, validated env module — server side done (`src/server/env.ts`: names the missing variable, checks key prefixes like `sk_` / `whsec_` / `sk-`, never prints values); app side to do
-- [ ] Clean template leftovers: `README.md` is still the `create-expo-app` text, and `package.json` still has a `reset-project` script pointing to a file that no longer exists; `.env.example` lists `BILLING_PROVIDER` and `ENABLE_MOCK_PURCHASES`, which no code reads; Gradle caches of the local modules are committed (`modules/*/android/.gradle/`, 24 files that change at every Android build): untrack them and add `.gradle/` to `.gitignore`. App name, icons and Bloom splash are done; brand colours are Electric Blue (logo kit), not forest green
+- [ ] Clean template leftovers (README done: the project README replaced the `create-expo-app` text): `package.json` still has a `reset-project` script pointing to a file that no longer exists; `.env.example` lists `BILLING_PROVIDER` and `ENABLE_MOCK_PURCHASES`, which no code reads; Gradle caches of the local modules are committed (`modules/*/android/.gradle/`, 24 files that change at every Android build): untrack them and add `.gradle/` to `.gitignore`. App name, icons and Bloom splash are done; brand colours are Electric Blue (logo kit), not forest green
 - [x] Folder structure: `src/app` (routes + API routes only), `src/components`, `src/lib` (app code; device database in `src/lib/db`), `src/server` (server only; Neon schema in `src/server/db`), `src/i18n`, `src/theme`; local native modules in `modules/`, the iOS widget extension in `targets/`, the website in `website/`, scripts in `scripts/`
 - [x] Theme tokens (colors, typography, spacing) + base UI components — brand palette with light/dark tokens, Plus Jakarta Sans + IBM Plex Sans Arabic, AppText, PrimaryButton, icons, ScreenHeader, SlideToConfirm, SettingsRow/Section, SortableList (drag to reorder)
 - [x] Lint + typecheck scripts pass (`npx expo lint`, `npx tsc --noEmit`, `npm run typecheck`)
@@ -35,16 +39,19 @@
 - [x] RTL support: switches live (Expo Router `LocaleProvider` + root `direction`), no reload; `I18nManager.forceRTL` for the next cold start
 - [x] Language picker (first launch + settings), persisted
 - [x] Brand name and slogan in all 4 languages (Latin wordmark kept in Arabic and Darija)
+- [ ] 🔎 Darija offered only in Morocco: both language pickers list English, French and MSA everywhere and Darija only when the country in Settings → Region is Morocco (detected or picked by hand); the language in use always stays listed, so nobody loses theirs abroad (`availableLanguages`, `useLanguageOptions`)
 
 ### Phase 2 — Database (Neon)
 - [x] Drizzle ORM + Neon serverless driver setup, migrations in repo (`drizzle/`, `npm run db:generate` / `db:migrate` / `db:studio`)
 - [ ] Schema: `users`, `emergency_numbers`, `install_regions` ✅ (applied to Neon) · 🔎 `incidents`, `evidence_items`, `analyses`, `reports` (`0002`), `report_emails` (`0003`), guidance tables (`0004`), encrypted evidence (`0005`) — all applied to the dev database; follow-up questions live in the report, answers beside it (`reports.answers`), so no `follow_up_questions` table
-- [ ] 🔎 Schema, later migrations (all applied to the dev database): `evidence_access_log` (`0006`), `push_tokens` (`0007`), `users.ready_emails` (`0008`), `users.disclaimer_version` / `disclaimer_accepted_at` (`0009`), `rate_limits` (`0010`), `guidance_sources` dropped (`0011`), billing tables (`0012`), ledger SQL functions (`0013`), `trial_redemptions` (`0014`, `0015`), `billing_accounts.language` (`0016`), `notifications` (`0017`, the inbox). The planned `usage_periods` / `entitlements` tables were replaced by the billing tables of Phase 11. (no `procedures` or legal-source tables: official information is researched live for every plan, Phase 9b)
+- [ ] 🔎 Schema, later migrations (all applied to the dev database): `evidence_access_log` (`0006`), `push_tokens` (`0007`), `users.ready_emails` (`0008`), `users.disclaimer_version` / `disclaimer_accepted_at` (`0009`), `rate_limits` (`0010`), `guidance_sources` dropped (`0011`), billing tables (`0012`), ledger SQL functions (`0013`), `trial_redemptions` (`0014`, `0015`), `billing_accounts.language` (`0016`), `notifications` (`0017`, the inbox), `evidence_items.origin` (`0018`: camera / library / library_undated; to apply to the dev database). The planned `usage_periods` / `entitlements` tables were replaced by the billing tables of Phase 11. (no `procedures` or legal-source tables: official information is researched live for every plan, Phase 9b)
 - [x] Run migrations on Neon (`0000` users, `0001` emergency numbers + install regions); run `npm run db:migrate` on any new database/branch
 - [ ] ~~Seed script for KB procedures~~ — dropped: guidance uses official sources checked against their pages (Phase 9b), never seeded or unverified content
 
 ### Phase 3 — Auth (Clerk)
-- [x] Clerk Expo SDK: Email OTP + Google + Apple sign-in screen (design/auth-screen-ui.png); Apple first on iOS, Google first on Android, email last; Google/Apple through browser SSO
+- [x] Clerk Expo SDK: Email (OTP at first, now email + password, below) + Google + Apple sign-in screen (design/auth-screen-ui.png); Apple first on iOS, Google first on Android, email last; Google/Apple through browser SSO
+- [ ] 🔎 Email sign-in is now email + password, one flow for new and existing accounts: a new address gets a 6-digit code, then a password typed twice; a known address with a password signs in with it ("Forgot password?" sends a code, then a new password, and signs other devices out); a known address without one (made with a code, Apple or Google) goes through the same code + new password steps. Minimum length checked in the app (`src/lib/auth/password.ts`, must match Clerk Dashboard → Password)
+- [ ] 🔎 Profile → Change password (or Set a password for Apple / Google / code accounts): a 6-digit email code re-verifies the session (Clerk reverification), then the new password twice; other devices are signed out once it's saved
 - [x] Secure token cache; sign-out (Settings → Account); session restore
 - [ ] 🔎 Server helper: verify Clerk session token (`src/server/auth.ts`), used by `/api/incidents/analysis`
 - [x] Clerk webhook (`user.created` / `user.updated` / `user.deleted`) → Inngest → `users` table in Neon (svix-signed, deduplicated by svix-id, out-of-order safe); local tunnel: ngrok. Misconfigured keys fail loudly (500, Clerk retries) instead of silently rejecting
@@ -53,8 +60,8 @@
 ### Phase 4 — App shell & first launch
 - [x] First launch: Bloom splash → language pick → 2-screen intro → disclaimer sheet (slide to confirm) → Home
 - [x] Home: big **Record Incident** button + recent incidents from the device database; native tabs Home · Incidents · Settings
-- [x] Permanent **emergency strip** (19 / 177 / 15 / 150 in Morocco, tap to call) on Home and Record; follows the country and the person's own list (Phase 4c)
-- [ ] 🔎 Settings screen: Preferences (language, appearance light/dark/system, region with the country picker) · Emergency numbers · Privacy & security (Evidence protection, Download my data) · Notifications (push status, report emails) · Uploads (Wi-Fi-only video) · Help (How it works, Help & FAQ, Report a problem, Rate) · Plan & credits · Account (sign in / profile, sign out) · version; a Developer section in development builds only
+- [x] Permanent **emergency strip** (19 / 177 / 15 / 141 in Morocco, tap to call) on Home and Record; follows the country and the person's own list (Phase 4c)
+- [ ] 🔎 Settings screen: Preferences (language, appearance light/dark/system, region with the country picker) · Emergency numbers · Privacy & security (Evidence protection, Download my data) · Notifications (push status, report emails) · Uploads (Wi-Fi-only video) · Help (How it works, Help & FAQ, Report a problem, Rate, Contact us) · Legal (Terms of Use, Privacy Policy, Disclaimer: the website's pages in the app's language, Darija reads the Arabic ones, in the in-app browser; hidden without `EXPO_PUBLIC_WEBSITE_URL`) · Plan & credits · Account (sign in / profile, sign out) · app version (also on Profile); a Developer section in development builds only
 - [x] Profile screen: avatar (Home header, top end), name, email, member since, region (read-only); sign out; delete account (bottom sheet + slide to delete). A failed deletion shows an error toast instead of closing silently
 - [x] Feedback toasts (AGENTS.md rule 6): `showToast(message, tone)` pill just above the tab bar; success / error / info; decisions stay dialogs or sheets
 
@@ -62,7 +69,7 @@
 > V1 targets Morocco, but the emergency strip follows the phone's country. Nothing is asked of the person and nothing ever loads: the strip is read synchronously, detection runs in the background.
 - [x] Detect the country silently: last-known GPS country (only if location access was already granted, never asked for this) → time zone (IANA → country, generated table) → IP country (EAS/Cloudflare/Vercel/CloudFront header) → locale region. Coordinates never leave the phone; only country codes
 - [x] `/api/region`: resolves the country, answers with its numbers in one database read; records each install's country (`install_regions`, via Inngest)
-- [x] Reviewed numbers (Morocco: 19 / 177 / 15 / 150) are used as-is, offline, and never replaced by a search
+- [x] Reviewed numbers (Morocco: 19 / 177 / 15 / 141) are used as-is, offline, and never replaced by a search
 - [x] Other countries: researched once per country by Inngest with OpenAI web search (`gpt-5-mini`): two independent searches, only numbers both agree on are kept, digits only, cited sources required; cached in Neon (`emergency_numbers`), refreshed every 90 days, failed research retried after a day. 112 is shown until then
 - [x] Strip shows 1–4 buttons (one per distinct number, e.g. 911 alone, 119 "Ambulance & fire") with the country's flag; disclaimer names the local number (confirmed: 🇺🇸 911 on the simulator)
 - [x] Region shown read-only in Settings and Profile: flag + country name (EN/FR/AR names shipped with the app) + "Based on your location / time zone / connection / region setting"
@@ -72,7 +79,7 @@
 - [x] Personal contacts from the phone's contacts (`expo-contacts`, needs a rebuild): system picker, iOS needs no permission, Android asks for read-only contacts (`WRITE_CONTACTS` blocked); only the picked contact is kept, on the phone; several numbers → choose one
 - [ ] 🔎 Pick the country by hand when detection is wrong: Settings → Region → Country opens a searchable list with "Automatic · 🇲🇦 Morocco" (what detection would pick) first. The choice (`manual`, on the device) wins over every signal, is sent with the region hints (`/api/region`, new incidents: counts as a known place for the AI), switches the numbers at once and asks the server for that country's numbers; footer "Chosen by you." Profile stays read-only
 - [ ] 🔎 Skeletons while a country's numbers load (`EmergencyInfo.loading`): in a country with no reviewed or cached numbers and no own list, the strip and Settings → Emergency numbers show skeletons while the server is asked, for 60 s at most, then the fallback (112). **Flag:** this goes against "nothing ever loads" above. During those 60 s the strip has no button to call, though `entries` already holds 112. To fix in Phase 16: keep the fallback numbers tappable while loading, or show the skeleton only beside them
-- [ ] Double-check Morocco's reviewed list against official sources (web searches disagreed on police 19/190 and fire 15/150)
+- [ ] 🔎 Morocco's reviewed list checked against an official source: the French embassy in Morocco (ma.diplomatie.gouv.fr/fr/urgence) gives police 19 (or 112), gendarmerie 177, Protection civile (fire and ambulance) 15, SAMU 141. 150 (fire in older lists) has no official source and is gone: 15 is one "Ambulance & fire" button, 141 a new "Medical (SAMU)" label (`medical`, reviewed lists only; the web research for other countries can't return it). People who edited their own list keep it. Still worth a Moroccan source (DGSN, Protection civile) when one is online
 
 ### Phase 4b — First launch: follow-ups
 > From the first-launch review. Decided: the logo stays the Latin "Chameleon AI" wordmark in Arabic and Darija too (no Arabic wordmark for v1).
@@ -103,6 +110,7 @@
 - [x] On-device SHA-256 hashing of each file at capture
 - [ ] 🔎 Video kept at 720p: the camera asks for 720p on both platforms (iOS applies it too, falling back to `.high` when a device can't); any video still larger (that fallback, or a picked file) is re-encoded on iOS by the local module `modules/video-compress` (AVFoundation 1280×720, H.264/AAC, orientation kept) before it's fingerprinted and encrypted; the raw file's fingerprint is kept in the chain of custody. Android records 720p already. Needs a new native build
 
+- [ ] 🔎 Photos and videos from the gallery (`expo-image-picker`, system picker, no photo-library permission): from the camera (the last-capture spot opens the gallery before the first capture) and from the incident's evidence. Each file goes through the same save path as a capture (fingerprint, 720p on iOS, encryption, readable copy deleted), marked with its origin (`library`, or `library_undated` when the file has no date): a photo keeps its EXIF date, a video its creation date (`videoCreationDate`, native), dates before 2000 or in the future ignored; an older dated file moves the incident's start back. Never given the scene location. Videos over 5 min, files too large and other formats are skipped with one toast; the picker never offers more than the incident can still hold. The report, key moments and PDF show no clock time for undated files, and the AI is told not to assume a gallery file was taken at the incident's place or time. Server: `evidence_items.origin` (`drizzle/0018`). Replaces the developer "Upload video" button. Needs a new native build
 - [ ] 🔎 "Add details" screen (design/draft-dertails-screen-ui.png): evidence carousel + full-screen viewer, edit/delete evidence, add more from the camera, delete draft
 - [ ] 🔎 Data safety: revision per incident, files deleted only after the database commit, orphan-file sweep at launch, voice note saved even when leaving mid-recording
 - [ ] 🔎 Inngest incident events: idempotent per record (draft, evidence, deletions), edits debounced per incident (latest revision wins); metadata only, never content or coordinates
@@ -124,7 +132,7 @@
 - [ ] 🔎 Storage: uploads are the encrypted file (`.chv`); the server refuses unencrypted manifests and checks the encrypted size; incidents sent before encryption are re-sent once per account and their readable copies deleted from ImageKit
 - [ ] 🔎 Analysis: the device releases the run's file keys; sealed with the server grant key, bound to incident + version + file, never in queue events or step results; decrypted in memory only, checked against the capture fingerprint, sent to Gemini; keys and Gemini copies deleted when the run ends (ready, failed or crashed) and expired grants swept every 15 min
 - [ ] 🔎 Recovery passphrase (Settings → Evidence protection): keyring sealed on the device with Argon2id (19 MiB, 2 passes) + AES-256-GCM, bound to the account; stored opaque on the server; restore on a new device brings back the keys and the incidents (encrypted files downloaded and checked). Account deletion deletes the backup
-- [ ] 🔎 The developer "Upload video" button (dev builds) goes through the same save path: the picked file's copy is encrypted and deleted; the original in Files/Photos is untouched
+- [ ] 🔎 Files added from the gallery (Phase 5, replaced the developer "Upload video" button) go through the same save path: the picked file's copy is encrypted and deleted; the original in Photos is untouched
 - [ ] Not done: the server still holds a whole file in memory while preparing it for Gemini (fine below ~150 MB); Android device check; legal/privacy copy update for the new guarantees
 
 ### Phase 6 — Upload & evidence (ImageKit)
@@ -148,12 +156,13 @@
 - [ ] 🔎 Gemini client (server only, REST) + structured JSON output schema + backend validation (`src/server/analysis/validate.ts`)
 - [ ] 🔎 Media goes ImageKit → Gemini Files API from the Inngest step (signed 10-min URL, never through an API route), decrypted in memory with the keys released for that run; the Gemini copy is deleted when the run ends (no 48 h cache any more: zero-access storage, Phase 5c)
 - [ ] 🔎 Analysis prompt: observed vs interpretation vs the person's account, uncertainties, missing information, type reclassification, region-aware reading of local context (the AI can add a danger signal; the on-device safety rules decide what's shown, Phase 9)
-- [ ] 🔎 Follow-up questions: up to 3 in the report, optional text answers (chips and voice not done)
+- [ ] 🔎 Screening before each analysis (`src/server/analysis/screen.ts`, Inngest step `screen-evidence`): one fast call over every prepared file (low media resolution, low thinking, `GEMINI_SCREEN_MODEL` / `GEMINI_SCREEN_THINKING`, default the analysis model) gives each file a verdict: relevant / unrelated / empty / uncertain. Leans to keeping: only a high-confidence "unrelated" or "empty" drops a file; a skipped file, an unreadable answer, a failed call or a 45 s timeout keeps everything; the decision is made in code. Dropped files are listed in the report's evidence ("Not related to an incident" / "Nothing to see or hear, not analyzed"); nothing left → the run fails as `not_an_incident`, no credits used, and the report screen says "This doesn't look like an incident" with Add evidence
+- [ ] 🔎 Follow-up questions: up to 3 in the report, optional answers: typed, tapped from 2–4 suggested choices the AI gives with the question (validated: short, none when it needs the person's words), or spoken (mic button, below)
 - [ ] 🔎 Answers → "Update report" (new analysis version with the answers as the person's information)
 - [ ] ~~Curated KB injected for the 6 known types~~ — replaced by Phase 9b: official sources researched per country and topic, each claim checked against its page; the report itself stays free of guidance
 - [ ] ~~"Other" type: Google Search grounding + "not verified" badge~~ — replaced by Phase 9b's verification statuses (verified / general / requires confirmation / could not verify / source unavailable)
 - [ ] 🔎 Token usage tracked per analysis (`analyses.input_tokens` / `output_tokens`); cost not computed yet
-- [ ] 🔎 Unit tests (`npm test`, no paid calls): AI output validation, transcription parsing, pipeline, service rules, guidance (relevance, jurisdiction, source checks, places, progress, documents, safety), encrypted evidence (format, keys, backups, grants, server rules), billing (free analysis, credits, packs, refunds, webhook, purchase emails), push, rate limits, places routing, app links, account export, review rules, incident filters, notification inbox — 233 passing (49 suites)
+- [ ] 🔎 Unit tests (`npm test`, no paid calls): AI output validation, transcription parsing, pipeline, service rules, guidance (relevance, jurisdiction, source checks, places, progress, documents, safety), encrypted evidence (format, keys, backups, grants, server rules), billing (free analysis, credits, packs, refunds, webhook, purchase emails), push, rate limits, places routing, app links, account export, review rules, incident filters, notification inbox, screening, gallery dates (EXIF), language options, when it happened, daily AI ceiling, minimum app version, retention, question choices, Morocco numbers — 264 passing (57 suites)
 
 ### Phase 9 — Report & incident management
 - [ ] 🔎 Report screen (`/incident/[id]/report`): summary, category, key moments, timeline, findings, transcripts, the person's account, interpretations, evidence, missing information, limitations, questions. A "What to do next" card opens the Next steps (Phase 9b); the report itself holds no guidance
@@ -222,7 +231,7 @@
 - [ ] Rotate the RevenueCat secret keys (V1 server key and V2 setup-script key were pasted in a chat)
 - [ ] App Store / Google Play: real products, In-App Purchase key, Play service account, platform SDK keys, store server notifications (docs/monetization.md checklist)
 - [ ] Android `launchMode` `singleTask` vs RevenueCat's `singleTop` recommendation (decide before release)
-- [ ] Terms and Privacy pages: describe subscriptions, AI credits, refunds and the email fingerprint
+- [ ] 🔎 Terms and Privacy pages: describe subscriptions, AI credits, refunds and the email fingerprint — written on the website (EN / FR / AR, effective 1 November 2026; also the FAQ "Plans and AI credits" and the delete-account page); redeploy the site, then legal review (Phase 16)
 - [ ] 🔎 Purchase emails (Resend, `src/server/email/billing-email.ts` + `src/server/billing/receipts.ts`): receipts for a new subscription, a renewal and a credit pack (item, amount in the person's currency, billing, AI credits included, date, next renewal, store, order ID, account; "the store also sends its official receipt"), and notices for a refund, auto-renewal turned off (access until …) and a payment problem. Sent only from verified RevenueCat events, once per event (idempotency key = event id), in the app's language (`billing_accounts.language`, `drizzle/0016`, sent with GET /api/billing) with RTL; test purchases marked; "Open Plan & credits" button (`/settings/plan` added to the link allowlist). Until a sending domain is verified, every billing email goes to `EMAIL_TEST_RECIPIENT`; a refusal from Resend is logged and not retried forever
 
 ### Phase 12 — Pro features
@@ -244,7 +253,7 @@
 - [ ] 🔎 13.9 Instant camera from a shortcut, even after the app was closed: no intro and no slide-up; the native splash stays only until the camera screen draws; the camera mounts on the first frame (last known permission); region detection and widget sync wait 4 s. iOS controls hand their request to the app natively (read on the first frame) instead of a link that only arrived after Home; quick actions are read at launch too
 - [ ] 🔎 13.10 Branding: the Chameleon AI symbol (SF Symbol made from the small-size logo) in the iOS widgets, the Record Lock Screen widget and the Record video control; the logo in the Android widget headers and on the Record tile
 - [ ] 🔎 13.11 Emergency numbers call without opening the app: iOS 18+ widget numbers and the Emergency call control go straight to the system "Call / Cancel" prompt (intent in the widget extension); Android widget numbers and the Call tile open the dialer with the number. Each call is written down natively and reported by the app on its next run (same `app/emergency.call-started` event, `screen: "shortcut"`). iOS 17 and the Lock Screen call widget still go through the app
-- [ ] Siri shortcut (iOS): "Record video" / "Take photo" already exist as App Intents, but only in the widget extension (used by the controls), with no Siri phrases. To do: App Shortcuts in the app target ("Record with Chameleon AI", "Take a photo with Chameleon AI") in the four languages, so Siri, Spotlight, the Shortcuts app and the Action button find them; new native build
+- [ ] 🔎 Siri / App Shortcuts (iOS 16+): "Record with Chameleon AI", "Take a photo with Chameleon AI" (and variants) for Siri, Spotlight, the Shortcuts app and the Action button, in English, French and Arabic. `plugins/with-app-shortcuts.js` adds `plugins/app-shortcuts/AppShortcuts.swift` + `AppShortcuts.xcstrings` to the app target only (one provider per app; the widget extension compiles `_shared`). Each leaves its request natively like the controls, so the camera opens on the first frame (counted as source `control`). Checked: Swift typechecks against the iOS 16.4 SDK, a scratch prebuild puts both files in the app target's Sources / Resources only. New native build
 - [ ] Google Assistant ("Hey Google, record with Chameleon AI"): App Actions only work for apps published on the Play Store; before that, only testable with Android Studio's App Actions test tool. Do it with the Play Store release
 - [ ] iOS Locked Camera Capture extension (record without unlocking; iOS 18+)
 
@@ -279,12 +288,14 @@
 - [x] The "How it works" explainer ported to the web (same 8 chapters, timings and words; logo geometry read from the app's `chameleon-mark.ts` at build time)
 - [ ] Darija version of the site (the app has it; the site has EN / FR / AR only)
 - [ ] Own domain (also unlocks Universal Links / App Links and a verified Resend domain); then rebuild with `SITE_URL`
-- [ ] Update Terms and Privacy for subscriptions, AI credits, refunds and the email fingerprint (Phase 11)
+- [ ] 🔎 Update Terms and Privacy for subscriptions, AI credits, refunds and the email fingerprint (Phase 11) — written; redeploy the site
+- [ ] 🔎 The app links to the site's Terms, Privacy, Disclaimer and Contact pages in its language (`EXPO_PUBLIC_WEBSITE_URL`, `src/lib/legal.ts`; the older `EXPO_PUBLIC_TERMS_URL` / `EXPO_PUBLIC_PRIVACY_URL` still work)
+- [ ] 🔎 App Store screenshots: 6 English frames rendered from `marketing/app-store/src/index.html` (`render.sh`); French and Arabic after the English set is approved. The README uses the same screens (`.github/readme/`)
 
 ### Phase 15 — QA & v1 "done"
 - [ ] Manual QA script: capture, offline drafts, upload, RTL in all 4 languages, push, purchases, quick actions/widgets, next steps + documents + nearby help, encryption (relock wipe, save a copy, passphrase restore on a second device)
 - [ ] Full end-to-end run locally (dev server + Inngest Dev Server + tunnel), with logs confirming no media passes through API routes
-- [x] Lint + typecheck clean (kept clean at every change; 233 unit tests passing)
+- [x] Lint + typecheck clean (kept clean at every change; 264 unit tests passing)
 - [ ] Legal disclaimer + privacy/consent copy reviewed
 
 ### Phase 16 — MVP hardening (before production)
@@ -299,10 +310,12 @@
 
 **Reliability**
 - [ ] Emergency strip always has a number to call: while a new country's numbers load, keep the fallback (112) tappable instead of showing only skeletons for up to 60 s (Phase 4c flag). Safety first, so this one goes before everything else
-- [ ] Minimum supported version: the server answers with the oldest app version it still serves, and an older build shows a translated "Update the app" screen (store link, or an `expo-updates` download) instead of failing on changed APIs. Testers' builds get older with every backend change
-- [ ] App error boundary: a crash in one screen shows a "Something went wrong · Try again" screen (translated, light/dark) and goes to Sentry, instead of a white screen. No `ErrorBoundary` exists today
+- [ ] 🔎 Gallery imports no longer get the device's current location: Add details fills the location by itself only within 30 min of a photo or video taken with the app's camera (`LocationRow` gets the latest camera capture; gallery files never count)
+- [ ] 🔎 "When it happened" on Add details: from the evidence (the earliest dated photo or video) until the person sets it; undated gallery files only → "Add when it happened". iOS: the native calendar and time picker opens in place; Android: the system date dialog then the time dialog (`@expo/ui` DateTimePicker, no new dependency). Never in the future; "Use the time from my evidence" gives it back; new gallery files don't move a time the person set. Stored as `occurred_at_source` (device DB v8, server `drizzle/0019`), sent with the submission (older builds: evidence), told to the AI as the person's account, not a capture time; counts as an edit for "Update report"; kept by restore and in Download my data
+- [ ] 🔎 Minimum supported version: every API request carries `x-app-version`; with `MIN_APP_VERSION` set on the server, `withSentry` (every route) answers older builds 426 `update_required` (webhooks, Inngest and /open send no version, so never refused). The app then opens "Update the app" (`/update-app`, outside the guards): store button once listed, else "install the latest version you were sent"; the emergency strip is on it and "Not now" goes back (recording, saved evidence and emergency numbers work without the server); shown again at most every 30 min. Only builds from this one on send their version
+- [ ] 🔎 App error boundary: every screen (root `unstable_settings.screenErrorBoundary`, so headers and tabs stay) and the layouts themselves (root `ErrorBoundary`) show "Something went wrong" with Try again (and Go to Home on screens), light/dark, four languages; the error goes to Sentry (`feature: error-boundary`, fatal)
 - [ ] Typed, validated env module for the app side (Phase 0): a missing `EXPO_PUBLIC_*` value fails clearly at startup in development
-- [ ] Analysis cost cap: a daily Gemini spend alert (Google Cloud budget) and a server-side ceiling per account per day, beyond the 20 analyses/hour rate limit
+- [ ] Analysis cost cap: 🔎 server-side ceiling built: at most 150 credits charged per account in any 24 h (`DAILY_CREDIT_CEILING`, unreleased charges counted, a retry of an existing charge passes), past it 429 `daily_limit` with `Retry-After` and an info toast "Try again in about N h" (report, update, Next steps, documents; a queued offline analysis waits instead of failing). Still to do (you): a Google Cloud budget alert on Gemini spend
 - [ ] Sentry alerts: failed analyses, failed plans, webhook errors, new user feedback (Phase 14, 14b); a latency/cost dashboard
 - [ ] Database: confirm Neon point-in-time restore is on for the main branch; a dev branch for experiments so the dev database stays clean
 - [ ] Integration tests for the API routes that matter most (analysis request with credits, uploads check, webhooks, account deletion), against PGlite like the billing tests
@@ -312,8 +325,8 @@
 - [ ] Security review of the API routes: every route checks the Clerk session and that the incident belongs to the caller; input sizes are capped; webhooks reject replays
 - [ ] Privacy copy matches what the app now does (zero-access storage, AI credits, email fingerprint, push/email content); store privacy labels (App Store "nutrition label", Google Play Data safety form) written from it
 - [ ] Morocco: Law 09-08 / CNDP declaration for the personal data processed; note on filming third parties in the disclaimer
-- [ ] Morocco's emergency numbers confirmed against an official source (Phase 4c)
-- [ ] Retention for server records that grow forever: notification inbox entries (only the 100 newest are listed, older ones are never deleted), `billing_events`, `rate_limits` windows, `install_regions`. A sweep with a stated retention, written into the Privacy Policy (Law 09-08 data minimisation)
+- [ ] 🔎 Morocco's emergency numbers confirmed against an official source (Phase 4c): 19 / 177 / 15 / 141
+- [ ] 🔎 Retention: daily Inngest `retention-sweep` (03:30 UTC, `src/server/retention.ts`): notification inbox 180 days, RevenueCat webhook deliveries 180 days, install regions 400 days after last detection, rate-limit windows 2 days. Written into the Privacy Policy (EN / FR / AR, with the voice-answer line); redeploy the site
 
 **Content quality**
 - [ ] Native review of the MSA and Darija strings (app, emails, notifications, widgets)
@@ -322,8 +335,8 @@
 - [ ] Accessibility pass: VoiceOver / TalkBack through Record, Analyze, Report and Next steps; Dynamic Type at the largest sizes; contrast in both themes
 
 **Product gaps worth closing for the MVP**
-- [ ] Follow-up answers with chips and voice (Phase 8: text only today)
-- [ ] Siri / App Shortcuts for Record (Phase 13): the intents exist, only the app-target shortcuts and phrases are missing
+- [ ] 🔎 Follow-up answers with chips and voice (Phase 8): suggested choices to tap, and a mic that dictates into the answer (`expo-speech-recognition`, `src/lib/speech/dictation.ts`): on-device recognition where the device has the language, otherwise the system's speech service (Apple / Google), nothing recorded; Darija uses ar-MA; mic hidden in builds without the module; refused permission → Open Settings dialog. Permission texts in app.json and `languages/` (EN / FR / AR). New native build
+- [ ] 🔎 Siri / App Shortcuts for Record (Phase 13): built
 - [ ] Onboarding measurement: a simple funnel from the Inngest events already sent (install → first capture → sign-in → first analysis → paywall → purchase) to see where people stop
 - [ ] Product analytics decision: keep Inngest events only, or add a privacy-respecting analytics tool; either way, never incident content
 
@@ -331,7 +344,7 @@
 - [ ] CI on GitHub Actions: lint, typecheck and `npm test` on every PR (no workflow exists today), plus CodeRabbit (Phase 0)
 - [ ] EAS: `preview` profile with its own environment (API URL, keys) so testers get an installable build that doesn't need the Mac running; `expo-updates` with channels for over-the-air fixes (not installed yet). The `preview` profile exists in `eas.json` but sets only `distribution: internal`, with no environment. It needs a hosted backend (Phase 17), so decide whether a minimal hosted backend (dev Neon branch, Inngest Cloud dev keys) comes into this phase
 - [ ] Untrack the committed Gradle caches (`modules/*/android/.gradle/`) and ignore `.gradle/` (Phase 0 cleanup)
-- [ ] README for the project: how to run the app, the API, Inngest, the tunnel and the migrations
+- [ ] README for the project: written (overview, features, architecture, getting started, scripts, structure); still missing the tunnel (ngrok → Metro), `API_ORIGIN` for release builds, the webhook setup (Clerk, RevenueCat) and the `revenuecat:check` script
 
 ### Phase 17 — Production (later)
 > Not part of the MVP; listed so nothing is forgotten.
@@ -355,10 +368,11 @@
 ### In scope (v1)
 - One-tap Record: video (default), photo, voice note, text. Works without sign-in, saved locally and encrypted on the device.
 - Zero-access storage: uploads are encrypted; keys stay on the person's devices and are released only for an analysis they ask for; recovery passphrase for a new device; "Save a copy" to download.
-- Permanent emergency strip (Morocco: 19 police, 177 gendarmerie, 15 ambulance, 150 fire). Follows the detected country (numbers researched once per country, 112 until known) and the person's own list (services + personal contacts, per country).
+- Permanent emergency strip (Morocco: 19 police, 177 gendarmerie, 15 Protection civile (ambulance and fire), 141 SAMU). Follows the detected country (numbers researched once per country, 112 until known) and the person's own list (services + personal contacts, per country).
 - Fast access to recording from outside the app: app icon quick actions, home screen widgets (record + emergency actions), lock screen / Control Center button, Android Quick Settings tile. All open the Record screen directly.
 - GPS + address (asked at first record; optional).
-- Clerk sign-in (Email OTP + Google + Apple) required before upload/analysis.
+- Clerk sign-in (email + password, verified by a code + Google + Apple) required before upload/analysis.
+- Photos and videos already on the device can be added from the gallery (keeping the file's own date, marked as from the gallery).
 - Auto-upload with retry; local copy kept until the server confirms the SHA-256 hash; optional Wi-Fi-only video.
 - Inngest pipeline → one round of 1–3 follow-up cards → report.
 - Report: what appears to have happened, confirmed vs assumed facts, evidence, uncertainties.
@@ -374,7 +388,7 @@ Ongoing chat per incident (v2-ready data model), web app, public share links, da
 ### Core flows
 1. **First launch:** language → intro + disclaimer → Home. No sign-in wall.
 2. **Record:** camera → optional voice/text → type → local draft. Can also start straight from a quick action, widget, or lock screen / Control Center button, skipping Home.
-3. **Analyze:** sign in if needed → quota check → upload → verify → pipeline → follow-ups → report → push.
+3. **Analyze:** sign in if needed → quota check → upload → verify → screening → pipeline → follow-ups → report → push.
 4. **Act:** report → What to do next → safety check, plan, questions, nearby help, documents → review → PDF / share sheet.
 5. **Manage:** list → detail → delete.
 6. **Paywall:** after the free analysis, when the next paid AI run is asked for (no plan: the paywall; out of credits: wait for the reset or buy a pack). Never on launch, never blocks recording, saved evidence, reports or emergency numbers.
@@ -382,7 +396,7 @@ Ongoing chat per incident (v2-ready data model), web app, public share links, da
 ### Data model (Neon)
 - `users` (built): clerk_user_id (PK), email, email_verified, first_name, last_name, image_url, clerk_created_at, clerk_updated_at, ready_emails, disclaimer_version, disclaimer_accepted_at, created_at, updated_at
 - `incidents` (built): id (the device's id), user_id, type, description, occurred_at, city (never coordinates or address), language, region (country, source, status — frozen at first submission), status, analysis_version, failure, guidance_version / guidance_status / guidance_stage / guidance_failure, timestamps
-- `evidence_items` (built): id, incident_id, kind, mime, size, duration, width/height, has_audio, sha256_client (original), encryption, key_id, wrapped_key (sealed with the person's master key), cipher_sha256, cipher_size, captured_at, upload_status, imagekit file id/path, gemini file ref (only during an analysis)
+- `evidence_items` (built): id, incident_id, kind, mime, size, duration, width/height, has_audio, sha256_client (original), encryption, key_id, wrapped_key (sealed with the person's master key), cipher_sha256, cipher_size, captured_at, origin (camera / library / library_undated), upload_status, imagekit file id/path, gemini file ref (only during an analysis)
 - `analyses` (built): id, incident_id, version, status, model, transcribe_model, validated output JSON, failure, tokens, timestamps
 - `reports` (built): id, incident_id, analysis_id, version, language, content JSON, answers
 - `report_emails` (built): reports emailed per person (daily limit; recipient domain only)
@@ -453,7 +467,12 @@ Ongoing chat per incident (v2-ready data model), web app, public share links, da
 - [x] Gemini: `GEMINI_API_KEY` set and billing enabled (analyses run)
 - [x] Evidence encryption: `EVIDENCE_GRANT_KEY` (32 random bytes, base64; command in `.env.example`) set in the local `.env`. Each production server needs its own
 - [ ] Optional: `GOOGLE_PLACES_API_KEY` for nearby help (OpenStreetMap is used without it); `OVERPASS_URL` / `NOMINATIM_URL` for a paid or self-hosted OpenStreetMap instance in production
-- [ ] Run `npm run db:migrate` on every new database (now up to `0017`; confirm `0017` is on the dev database)
+- [ ] Run `npm run db:migrate` on every new database (now up to `0019`; apply `0018` and `0019` to the dev database)
+- [ ] Clerk Dashboard: Password turned on for email sign-in, with the minimum length that `src/lib/auth/password.ts` checks
+- [ ] New iOS / Android build for the gallery import (`expo-image-picker`, `videoCreationDate` in `modules/video-compress`), voice answers (`expo-speech-recognition`) and Siri / App Shortcuts (`plugins/with-app-shortcuts.js`)
+- [ ] Optional: `MIN_APP_VERSION` on the server when a build must no longer be served (bump `version` in app.json for the new build first)
+- [ ] Google Cloud: a budget alert on Gemini spend (Phase 16 cost cap)
+- [ ] Redeploy the website (Terms, Privacy with retention and voice answers)
 - [x] New iOS native build (expo-network, video-compress, expo-notifications) — done on iPhone; Android build still to do
 - [x] Local iOS builds with the paid Apple account: `IOS_PUSH=1` and `IOS_DATA_PROTECTION=1` in `.env`; App ID has Push Notifications and Data Protection ("Protected Unless Open")
 - [x] Local development settings in `.env`: `IOS_PUSH=1`, `IOS_DATA_PROTECTION=1` (paid Apple account), `API_ORIGIN` (ngrok, for release builds), `OSRM_URL` (public OSRM server, development only)

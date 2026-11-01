@@ -192,6 +192,24 @@ describe("validateAnalysis", () => {
     );
   });
 
+  it("keeps a question's short choices, or none at all", () => {
+    const long = "x".repeat(61);
+    const out = validateAnalysis(
+      modelAnswer({
+        followUpQuestions: [
+          { question: "Was anyone hurt?", choices: ["Yes", "No", "Yes", "I don't know", "Maybe", "Later"] },
+          { question: "What did the driver say?", choices: [] },
+          { question: "Which lane?", choices: ["Left", long] },
+        ],
+      }),
+      [video],
+    );
+    assert.deepEqual(
+      out.followUpQuestions.map((q) => q.choices),
+      [["Yes", "No", "I don't know", "Maybe"], [], []],
+    );
+  });
+
   it("does not invent findings when the evidence is insufficient", () => {
     const out = validateAnalysis(
       modelAnswer({

@@ -169,7 +169,7 @@ It works offline, works signed out, and your evidence stays encrypted on your de
     <td valign="top">
 
 #### 🚨 Emergency numbers by country
-- Morocco's reviewed numbers (19 · 177 · 15 · 150) built in, offline
+- Morocco's reviewed numbers (19 · 177 · 15 · 141) built in, offline
 - Country detected quietly (GPS if already allowed → time zone → IP)
 - Other countries researched by two independent web searches; only numbers both agree on are kept
 - Your own list: add services and personal contacts, drag to reorder

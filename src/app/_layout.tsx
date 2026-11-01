@@ -14,8 +14,13 @@ import { useEffect } from "react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 
 import { BillingSetup } from "@/components/billing/billing-setup";
+import {
+  RootErrorBoundary,
+  ScreenErrorBoundary,
+} from "@/components/feedback/error-screen";
 import { PushSetup } from "@/components/feedback/push-setup";
 import { ToastHost } from "@/components/feedback/toast-host";
+import { UpdateRequiredGate } from "@/components/feedback/update-required-gate";
 import { AnalysisQueueRunner } from "@/components/incident/analysis-queue-runner";
 import { IntroProvider } from "@/components/splash/intro";
 // Importing @/i18n initialises i18next synchronously, so the first frame has the right language.
@@ -151,6 +156,12 @@ function RootLayout() {
               name="demo"
               options={{ presentation: "fullScreenModal" }}
             />
+            {/* The server no longer serves this build: outside the guards,
+                so it can open from anywhere, onboarding included. */}
+            <Stack.Screen
+              name="update-app"
+              options={{ presentation: "fullScreenModal" }}
+            />
             {/* Groups add nothing to the URL, so the router's default fallback
                 would resolve back to the blocked "/". Redirect explicitly. */}
             <Stack.Protected guard={flow === "first"} redirectTo="/">
@@ -275,6 +286,7 @@ function RootLayout() {
           </Stack>
           {/* Short feedback for main actions, above every screen. */}
           <ToastHost />
+          <UpdateRequiredGate />
         </GestureHandlerRootView>
       </LocaleProvider>
     </IntroProvider>
@@ -342,3 +354,9 @@ function App() {
 }
 
 export default Sentry.wrap(App);
+
+// A screen that crashes shows "Something went wrong · Try again" in place,
+// with its header and the tabs still there; a crash in a layout, the same
+// screen over everything (src/components/feedback/error-screen.tsx).
+export const unstable_settings = { screenErrorBoundary: ScreenErrorBoundary };
+export const ErrorBoundary = RootErrorBoundary;

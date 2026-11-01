@@ -18,17 +18,20 @@ const AUTO_LOCATE_WINDOW_MS = 30 * 60_000;
 
 /**
  * Where it happened (design: "Location (automatic)"). Filled automatically
- * for a fresh incident once location is allowed; otherwise one tap away.
+ * just after a capture in the app's camera, once location is allowed;
+ * otherwise one tap away. Files from the gallery never count: they weren't
+ * taken here, now, so the device's position says nothing about them.
  * Refusing location never blocks anything. Once set, iOS 17+ shows it on a
  * small Apple Maps preview above the address; Android shows the row alone.
  */
 export function LocationRow({
   location,
-  occurredAt,
+  cameraCapturedAt,
   onChange,
 }: {
   location: IncidentLocation | null;
-  occurredAt: string;
+  /** The latest photo or video taken with the app's camera, if any. */
+  cameraCapturedAt: string | null;
   onChange: (location: IncidentLocation | null) => Promise<void>;
 }) {
   const { t } = useTranslation();
@@ -66,17 +69,19 @@ export function LocationRow({
     [onChange, t],
   );
 
-  // Automatic, silent fill: once per visit, only for a fresh incident, only
-  // if location is already allowed.
+  // Automatic, silent fill: once per visit, only just after a camera
+  // capture, only if location is already allowed.
   useEffect(() => {
     if (location || autoTried.current) return;
     autoTried.current = true;
-    const fresh = Date.now() - Date.parse(occurredAt) < AUTO_LOCATE_WINDOW_MS;
+    const fresh =
+      cameraCapturedAt !== null &&
+      Date.now() - Date.parse(cameraCapturedAt) < AUTO_LOCATE_WINDOW_MS;
     if (!fresh) return;
     void getLocatePermission().then((status) => {
       if (status === "granted") void locate(false);
     });
-  }, [location, occurredAt, locate]);
+  }, [location, cameraCapturedAt, locate]);
 
   const onPress = () => {
     if (locating) return;

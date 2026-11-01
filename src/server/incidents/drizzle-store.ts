@@ -46,6 +46,7 @@ function toIncident(row: IncidentRow): StoredIncident {
     type: row.type,
     description: row.description,
     occurredAt: row.occurredAt.toISOString(),
+    occurredAtSource: row.occurredAtSource,
     city: row.city,
     language: row.language,
     region: {
@@ -129,6 +130,7 @@ export const drizzleStore: IncidentStore = {
         type: incident.type,
         description: incident.description,
         occurredAt: date(incident.occurredAt),
+        occurredAtSource: incident.occurredAtSource,
         city: incident.city,
         language: incident.language,
         regionCountry: incident.region.country,
@@ -149,6 +151,7 @@ export const drizzleStore: IncidentStore = {
         type: details.type,
         description: details.description,
         occurredAt: date(details.occurredAt),
+        occurredAtSource: details.occurredAtSource,
         city: details.city,
         language: details.language,
         updatedAt: new Date(),

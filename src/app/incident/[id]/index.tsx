@@ -16,6 +16,7 @@ import { IncidentDetailsSkeleton } from "@/components/incident/details-skeleton"
 import { EvidenceHero } from "@/components/incident/evidence-hero";
 import { LibraryImportButton } from "@/components/incident/library-import-button";
 import { LocationRow } from "@/components/incident/location-row";
+import { OccurredAtRow } from "@/components/incident/occurred-at-row";
 import { ReportSection } from "@/components/incident/report-section";
 import { TypeChips } from "@/components/incident/type-chips";
 import { VoiceNoteField } from "@/components/incident/voice-note-field";
@@ -34,13 +35,23 @@ import {
   getIncident,
   updateIncident,
   useIncident,
+  type Evidence,
   type IncidentPatch,
 } from "@/lib/incidents/repository";
+import { isDated } from "@/lib/incidents/model";
 import { deleteServerCopy } from "@/lib/reports/api";
 import { Sentry } from "@/lib/sentry";
 import { showToast } from "@/lib/toast";
 import { goBack } from "@/lib/navigation";
 import { usePalette } from "@/theme/use-palette";
+
+/** When the app's camera last took a photo or video here (gallery files don't count). */
+function latestCameraCapture(media: Evidence[]): string | null {
+  const times = media
+    .filter((e) => e.origin === "camera")
+    .map((e) => Date.parse(e.capturedAt));
+  return times.length ? new Date(Math.max(...times)).toISOString() : null;
+}
 
 export default function IncidentDetailsScreen() {
   const { t } = useTranslation();
@@ -211,13 +222,29 @@ export default function IncidentDetailsScreen() {
             </PageSection>
 
             <PageSection
+              title={t("details.time.sectionTitle")}
+              note={t("details.time.note")}
+            >
+              <View className="mt-2">
+                <OccurredAtRow
+                  occurredAt={incident.occurredAt}
+                  source={incident.occurredAtSource}
+                  hasDatedEvidence={incident.media.some((e) =>
+                    isDated(e.origin),
+                  )}
+                  onChange={(occurredAt) => commit({ occurredAt })}
+                />
+              </View>
+            </PageSection>
+
+            <PageSection
               title={t("details.location.sectionTitle")}
               note={t("details.location.note")}
             >
               <View className="mt-2">
                 <LocationRow
                   location={incident.location}
-                  occurredAt={incident.occurredAt}
+                  cameraCapturedAt={latestCameraCapture(incident.media)}
                   onChange={(location) => commit({ location })}
                 />
               </View>

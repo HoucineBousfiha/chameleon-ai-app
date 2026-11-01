@@ -16,10 +16,12 @@ import {
   isDated,
   isEvidenceOrigin,
   isIncidentType,
+  isOccurredAtSource,
   type EvidenceKind,
   type EvidenceOrigin,
   type IncidentField,
   type IncidentType,
+  type OccurredAtSource,
 } from "@/lib/incidents/model";
 import { uuid } from "@/lib/uuid";
 
@@ -32,7 +34,7 @@ import { uuid } from "@/lib/uuid";
 // - a file is deleted only after the transaction removing its row commits;
 // - anything a crash leaves behind is cleaned by sweepOrphanFiles().
 
-export type { EvidenceKind, EvidenceOrigin, IncidentType };
+export type { EvidenceKind, EvidenceOrigin, IncidentType, OccurredAtSource };
 export type IncidentStatus = "draft";
 
 export type IncidentLocation = {
@@ -86,6 +88,8 @@ export type IncidentDetail = {
   description: string | null;
   location: IncidentLocation | null;
   occurredAt: string;
+  /** Taken from the evidence, or set by the person. */
+  occurredAtSource: OccurredAtSource;
   updatedAt: string;
   revision: number;
   analysisRequestedAt: string | null;
@@ -269,11 +273,14 @@ export async function saveCapture(
         );
       } else {
         // A dated file from the library can be older than the incident's
-        // start: the incident then started when it was taken.
+        // start: the incident then started when it was taken. A time the
+        // person set stays theirs.
         const result = await txn.runAsync(
           `UPDATE incidents
               SET updated_at = ?, revision = revision + 1,
-                  occurred_at = CASE WHEN ? AND ? < occurred_at THEN ? ELSE occurred_at END
+                  occurred_at = CASE
+                    WHEN ? AND ? < occurred_at AND occurred_at_source = 'evidence' THEN ?
+                    ELSE occurred_at END
             WHERE id = ?`,
           now,
           origin === "library" ? 1 : 0,
@@ -499,14 +506,15 @@ export async function importIncident(
     await db.withExclusiveTransactionAsync(async (txn) => {
       await txn.runAsync(
         `INSERT INTO incidents
-           (id, status, type, description, city, occurred_at, created_at,
-            updated_at, analysis_requested_at)
-         VALUES (?, 'draft', ?, ?, ?, ?, ?, ?, ?)`,
+           (id, status, type, description, city, occurred_at,
+            occurred_at_source, created_at, updated_at, analysis_requested_at)
+         VALUES (?, 'draft', ?, ?, ?, ?, ?, ?, ?, ?)`,
         incident.id,
         incident.type,
         incident.description,
         incident.city,
         incident.occurredAt,
+        incident.occurredAtSource,
         now,
         now,
         incident.analysisRequested ? now : null,
@@ -558,6 +566,12 @@ export type IncidentPatch = {
   type?: IncidentType | null;
   description?: string | null;
   location?: IncidentLocation | null;
+  /**
+   * When it happened, set by the person (ISO). Null gives the time back to
+   * the evidence: the earliest dated photo or video, else when the first
+   * one was added.
+   */
+  occurredAt?: string | null;
 };
 
 /**
@@ -600,6 +614,28 @@ export async function updateIncident(
       loc?.locatedAt ?? null,
     );
     changed.push("location");
+  }
+  if (patch.occurredAt !== undefined) {
+    if (patch.occurredAt === null) {
+      sets.push(
+        `occurred_at = COALESCE(
+           (SELECT MIN(captured_at) FROM evidence_items
+             WHERE incident_id = incidents.id AND kind != 'voice'
+               AND origin != 'library_undated'),
+           (SELECT MIN(captured_at) FROM evidence_items
+             WHERE incident_id = incidents.id),
+           created_at),
+         occurred_at_source = 'evidence'`,
+      );
+    } else {
+      const time = Date.parse(patch.occurredAt);
+      if (Number.isNaN(time)) {
+        throw new Error(`Invalid time: ${patch.occurredAt}`);
+      }
+      sets.push("occurred_at = ?, occurred_at_source = 'person'");
+      values.push(new Date(time).toISOString());
+    }
+    changed.push("time");
   }
 
   let revision = 0;
@@ -826,6 +862,7 @@ type DetailRow = {
   city: string | null;
   located_at: string | null;
   occurred_at: string;
+  occurred_at_source: string;
   updated_at: string;
   revision: number;
   analysis_requested_at: string | null;
@@ -866,7 +903,7 @@ export async function getIncident(id: string): Promise<IncidentDetail | null> {
   const row = await db.getFirstAsync<DetailRow>(
     `SELECT id, status, type, description, latitude, longitude,
             location_accuracy_m, address, city, located_at, occurred_at,
-            updated_at, revision, analysis_requested_at
+            occurred_at_source, updated_at, revision, analysis_requested_at
        FROM incidents WHERE id = ?`,
     id,
   );
@@ -922,6 +959,9 @@ export async function getIncident(id: string): Promise<IncidentDetail | null> {
           }
         : null,
     occurredAt: row.occurred_at,
+    occurredAtSource: isOccurredAtSource(row.occurred_at_source)
+      ? row.occurred_at_source
+      : "evidence",
     updatedAt: row.updated_at,
     revision: row.revision,
     analysisRequestedAt: row.analysis_requested_at,

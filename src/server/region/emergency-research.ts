@@ -10,7 +10,7 @@ import { NonRetriableError } from "inngest";
 
 import {
   EMERGENCY_NUMBER_PATTERN,
-  EMERGENCY_SERVICES,
+  RESEARCHED_SERVICES,
   type EmergencyNumber,
 } from "@/lib/emergency";
 import { withAgentRun } from "@/server/ai-monitoring";
@@ -47,7 +47,7 @@ const SCHEMA = {
         additionalProperties: false,
         required: ["service", "number"],
         properties: {
-          service: { type: "string", enum: EMERGENCY_SERVICES },
+          service: { type: "string", enum: RESEARCHED_SERVICES },
           number: { type: "string", pattern: "^[0-9]{2,6}$" },
         },
       },
@@ -98,7 +98,7 @@ export function sanitizeAnswer(country: string, raw: unknown): SearchAnswer {
   for (const item of Array.isArray(numbers) ? numbers : []) {
     const service = item?.service;
     const number = String(item?.number ?? "").trim();
-    if (!EMERGENCY_SERVICES.includes(service)) continue;
+    if (!RESEARCHED_SERVICES.includes(service)) continue;
     if (!EMERGENCY_NUMBER_PATTERN.test(number)) continue;
     // One number per service: a second, different one is ambiguous.
     if (seen.has(service)) continue;

@@ -1,8 +1,9 @@
 {
   "ios": {
     "NSCameraUsageDescription": "Chameleon AI utilise l’appareil photo pour enregistrer des photos et vidéos d’un incident comme preuves. Elles restent sur votre appareil.",
-    "NSMicrophoneUsageDescription": "Chameleon AI utilise le micro pour enregistrer le son de vos vidéos d’incident et vos notes vocales.",
+    "NSMicrophoneUsageDescription": "Chameleon AI utilise le micro pour enregistrer le son de vos vidéos d’incident et vos notes vocales, et pour vous laisser répondre aux questions à la voix.",
     "NSLocationWhenInUseUsageDescription": "Chameleon AI utilise votre position pour noter où un incident s’est produit. Elle reste sur votre appareil sauf si vous demandez une analyse.",
-    "NSFaceIDUsageDescription": "Chameleon AI utilise Face ID pour garder vos preuves privées : vous seul pouvez les ouvrir."
+    "NSFaceIDUsageDescription": "Chameleon AI utilise Face ID pour garder vos preuves privées : vous seul pouvez les ouvrir.",
+    "NSSpeechRecognitionUsageDescription": "Chameleon AI transforme ce que vous dites en texte quand vous répondez à une question à la voix. Aucun enregistrement n’est conservé."
   }
 }

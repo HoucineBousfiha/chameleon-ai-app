@@ -16,6 +16,7 @@ import type { EmergencyNumber } from "@/lib/emergency";
 import type {
   EvidenceKind,
   EvidenceOrigin,
+  OccurredAtSource,
   IncidentType,
 } from "@/lib/incidents/model";
 import type {
@@ -180,6 +181,11 @@ export const incidents = pgTable(
     /** The person's own words, as typed. Never rewritten by the AI. */
     description: text("description"),
     occurredAt: timestamp("occurred_at", { withTimezone: true }).notNull(),
+    /** evidence / person: whether the person set occurredAt by hand. */
+    occurredAtSource: text("occurred_at_source")
+      .$type<OccurredAtSource>()
+      .notNull()
+      .default("evidence"),
     city: text("city"),
     /** Report language: the app language at the last submission. */
     language: text("language").$type<AppLanguage>().notNull(),

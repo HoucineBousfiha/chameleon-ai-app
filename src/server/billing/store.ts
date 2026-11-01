@@ -1,8 +1,10 @@
 import {
   and,
+  asc,
   desc,
   eq,
   gt,
+  gte,
   inArray,
   isNotNull,
   isNull,
@@ -303,6 +305,25 @@ export function billingStore(database: () => Database) {
             createdAt: row.createdAt.toISOString(),
           }
         : null;
+    },
+
+    /** Charges made since `since` that weren't given back, oldest first. */
+    async spentSince(
+      userId: string,
+      since: Date,
+    ): Promise<{ cost: number; createdAt: string }[]> {
+      const rows = await database()
+        .select({ cost: creditCharges.cost, createdAt: creditCharges.createdAt })
+        .from(creditCharges)
+        .where(
+          and(
+            eq(creditCharges.userId, userId),
+            gte(creditCharges.createdAt, since),
+            ne(creditCharges.status, "released"),
+          ),
+        )
+        .orderBy(asc(creditCharges.createdAt));
+      return rows.map((r) => ({ cost: r.cost, createdAt: r.createdAt.toISOString() }));
     },
 
     /** Reservations still open since before `before`. */

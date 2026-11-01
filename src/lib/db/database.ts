@@ -129,6 +129,11 @@ const MIGRATIONS: string[] = [
   `
   ALTER TABLE evidence_items ADD COLUMN origin TEXT NOT NULL DEFAULT 'camera';
   `,
+  // Who set the incident's start time (src/lib/incidents/model.ts,
+  // OCCURRED_AT_SOURCES): before, always the evidence.
+  `
+  ALTER TABLE incidents ADD COLUMN occurred_at_source TEXT NOT NULL DEFAULT 'evidence';
+  `,
 ];
 
 function migrate() {

@@ -3,6 +3,7 @@ import type {
   EvidenceKind,
   EvidenceOrigin,
   IncidentType,
+  OccurredAtSource,
 } from "@/lib/incidents/model";
 import type {
   AnalysisFailure,
@@ -25,6 +26,7 @@ export type StoredIncident = {
   type: IncidentType | null;
   description: string | null;
   occurredAt: string;
+  occurredAtSource: OccurredAtSource;
   city: string | null;
   language: AppLanguage;
   region: IncidentRegion;
@@ -112,7 +114,12 @@ export interface IncidentStore {
     id: string,
     details: Pick<
       StoredIncident,
-      "type" | "description" | "occurredAt" | "city" | "language"
+      | "type"
+      | "description"
+      | "occurredAt"
+      | "occurredAtSource"
+      | "city"
+      | "language"
     >,
   ): Promise<void>;
 

@@ -1,0 +1,1 @@
+ALTER TABLE "incidents" ADD COLUMN "occurred_at_source" text DEFAULT 'evidence' NOT NULL;

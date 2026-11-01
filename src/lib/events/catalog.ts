@@ -46,6 +46,7 @@ const EMERGENCY_SCREENS = [
   "shortcut",
   "guidance",
   "report",
+  "update",
 ] as const;
 export type EmergencyScreen = (typeof EMERGENCY_SCREENS)[number];
 

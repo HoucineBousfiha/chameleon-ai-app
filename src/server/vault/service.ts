@@ -93,6 +93,7 @@ export async function listRestorable(
       type: incident.type,
       description: incident.description,
       occurredAt: incident.occurredAt,
+      occurredAtSource: incident.occurredAtSource,
       city: incident.city,
       language: incident.language,
       analysisRequested: incident.analysisVersion > 0,

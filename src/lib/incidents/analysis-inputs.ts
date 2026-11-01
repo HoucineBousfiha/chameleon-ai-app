@@ -2,7 +2,7 @@ import type { IncidentType } from "@/lib/incidents/model";
 
 // What an analysis was based on, to tell whether "Update report" would
 // change anything. The device records the inputs it sent (evidence,
-// description, type, city); the report screen compares them with the
+// description, type, city, a time the person set); the report screen compares them with the
 // incident now. Without a record (sent before this existed, or from
 // another device) the report's own evidence list is the reference, and
 // edits to the details can't be told apart, so they don't count.
@@ -13,12 +13,19 @@ export type AnalysisInputs = {
   description: string;
   type: IncidentType | null;
   city: string | null;
+  /**
+   * When it happened, if the person set it. Undefined in records made
+   * before "When it happened" existed: not compared.
+   */
+  time?: string | null;
 };
 
 export function inputsOf(incident: {
   description: string | null;
   type: IncidentType | null;
   location: { city: string | null } | null;
+  occurredAt: string;
+  occurredAtSource: "evidence" | "person";
   media: { id: string }[];
   voiceNote: { id: string } | null;
 }): AnalysisInputs {
@@ -29,6 +36,7 @@ export function inputsOf(incident: {
     description: (incident.description ?? "").trim(),
     type: incident.type,
     city: incident.location?.city ?? null,
+    time: incident.occurredAtSource === "person" ? incident.occurredAt : null,
   };
 }
 
@@ -50,7 +58,10 @@ export function inputChanges(
     removed: [...before].filter((id) => !current.has(id)).length,
     detailsEdited:
       !!sent &&
-      (sent.description !== now.description || sent.type !== now.type || sent.city !== now.city),
+      (sent.description !== now.description ||
+        sent.type !== now.type ||
+        sent.city !== now.city ||
+        (sent.time !== undefined && sent.time !== now.time)),
   };
 }
 
@@ -66,6 +77,8 @@ export function parseInputs(raw: string | null | undefined): AnalysisInputs | nu
       description: v.description,
       type: (v.type ?? null) as IncidentType | null,
       city: typeof v.city === "string" ? v.city : null,
+      time:
+        typeof v.time === "string" ? v.time : v.time === null ? null : undefined,
     };
   } catch {
     return null;

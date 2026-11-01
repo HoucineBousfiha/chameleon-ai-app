@@ -168,7 +168,7 @@ export function processQueue(getToken: () => Promise<string | null>): Promise<Qu
         }
         // Never more than the cost shown when it was asked for: a higher
         // one (more evidence added since) stops it, and the person is told.
-        const { result } = await requestAnalysis(
+        const { result, retryAfterS } = await requestAnalysis(
           incident,
           getToken,
           pending.language,
@@ -184,6 +184,18 @@ export function processQueue(getToken: () => Promise<string | null>): Promise<Qu
         if (result === "payment-required" || result === "cost-changed") {
           await cancelPending(incident.id);
           outcomes.push({ kind: "needs-credits", incidentId: incident.id });
+          continue;
+        }
+        // The day's AI ceiling: it waits until it opens, no attempt used.
+        if (result === "daily-limit") {
+          await db.runAsync(
+            `UPDATE pending_analyses SET next_attempt_at = ?, last_error = ?
+              WHERE incident_id = ?`,
+            new Date(Date.now() + (retryAfterS ?? 3600) * 1000).toISOString(),
+            result,
+            incident.id,
+          );
+          notify();
           continue;
         }
         // Lost the connection on the way: waits for it again, no attempt used.

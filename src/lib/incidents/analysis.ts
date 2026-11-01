@@ -2,7 +2,11 @@ import { File, UploadType } from "expo-file-system";
 
 import type { AppLanguage } from "@/i18n/languages";
 import { apiFetch } from "@/lib/api";
-import type { CostChanged, PaymentRequired } from "@/lib/billing/model";
+import type {
+  CostChanged,
+  DailyLimit,
+  PaymentRequired,
+} from "@/lib/billing/model";
 import {
   encryptLegacyEvidence,
   getIncident,
@@ -41,6 +45,7 @@ import { dataKeyOf } from "@/lib/vault/vault";
  * queued: no connection (or no Wi-Fi for a video); it's sent later.
  * payment-required: no free analysis or credits left (the server said so).
  * cost-changed: it would cost more than the person was shown.
+ * daily-limit: the account reached the day's AI ceiling; open again later.
  */
 export type AnalysisRequestResult =
   | "requested"
@@ -48,7 +53,8 @@ export type AnalysisRequestResult =
   | "signed-out"
   | "failed"
   | "payment-required"
-  | "cost-changed";
+  | "cost-changed"
+  | "daily-limit";
 
 /** The outcome, and for a queued run its version (to wait for it on screen). */
 export type AnalysisRequestOutcome = {
@@ -58,6 +64,8 @@ export type AnalysisRequestOutcome = {
   payment?: PaymentRequired;
   /** With cost-changed: what it costs now. */
   cost?: number;
+  /** With daily-limit: seconds until AI features open again. */
+  retryAfterS?: number;
 };
 
 /**
@@ -116,6 +124,7 @@ function manifest(
     type: incident.type,
     description: incident.description,
     occurredAt: incident.occurredAt,
+    occurredAtSource: incident.occurredAtSource,
     // The city only: coordinates and the street address stay on the phone.
     city: incident.location?.city ?? null,
     language,
@@ -356,6 +365,12 @@ export async function requestAnalysis(
       const changed = (await started.json().catch(() => null)) as CostChanged | null;
       if (changed?.error === "cost_changed") {
         return { result: "cost-changed", version: null, cost: changed.cost };
+      }
+    }
+    if (started.status === 429) {
+      const limit = (await started.json().catch(() => null)) as DailyLimit | null;
+      if (limit?.error === "daily_limit") {
+        return { result: "daily-limit", version: null, retryAfterS: limit.retryAfterS };
       }
     }
     if (started.status !== 202) return outcome("failed");

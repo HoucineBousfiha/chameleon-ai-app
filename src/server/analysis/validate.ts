@@ -74,6 +74,8 @@ const MAX_OBSERVATIONS = 40;
 const MAX_LIST = 12;
 const MAX_SEGMENTS = 200;
 const MAX_QUESTIONS = 3;
+const MAX_CHOICES = 4;
+const CHOICE_MAX_LENGTH = 60;
 const TEXT_MAX = 800;
 const SUMMARY_MAX = 2000;
 /** Slack for rounding at the end of a recording. */
@@ -295,12 +297,23 @@ export function validateAnalysis(
     });
   }
 
-  const followUpQuestions: FollowUpQuestion[] = texts(
-    (Array.isArray(raw.followUpQuestions) ? raw.followUpQuestions : []).map(
-      (q: unknown) => (isObject(q) ? q.question : q),
-    ),
-    MAX_QUESTIONS,
-  ).map((question, i) => ({ id: `Q${i + 1}`, question }));
+  const followUpQuestions: FollowUpQuestion[] = [];
+  const asked = new Set<string>();
+  for (const q of Array.isArray(raw.followUpQuestions) ? raw.followUpQuestions : []) {
+    if (followUpQuestions.length >= MAX_QUESTIONS) break;
+    const question = text(isObject(q) ? q.question : q);
+    if (!question || asked.has(question)) continue;
+    asked.add(question);
+    // Short taps, or none: one lone choice isn't a choice.
+    const choices = texts(isObject(q) ? q.choices : null, MAX_CHOICES).filter(
+      (c) => c.length <= CHOICE_MAX_LENGTH,
+    );
+    followUpQuestions.push({
+      id: `Q${followUpQuestions.length + 1}`,
+      question,
+      choices: choices.length >= 2 ? choices : [],
+    });
+  }
 
   const category = isObject(raw.category) ? raw.category : {};
   const account = isObject(raw.userAccount) ? raw.userAccount : {};

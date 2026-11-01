@@ -2,10 +2,16 @@ import { router } from "expo-router";
 import type { TFunction } from "i18next";
 import { Alert } from "react-native";
 
-import type { CostChanged, PaymentRequired } from "@/lib/billing/model";
+import type {
+  CostChanged,
+  DailyLimit,
+  PaymentRequired,
+} from "@/lib/billing/model";
+import { showToast } from "@/lib/toast";
 
-// What every paid AI feature does when the server says no (402) or that it
-// costs more than shown (409): the same screens and the same question.
+// What every paid AI feature does when the server says no (402), that it
+// costs more than shown (409) or that the day's AI ceiling is reached
+// (429): the same screens, the same question and the same notice.
 
 /** No plan: the paywall. Subscribed but out of credits: wait or buy a pack. */
 export function openPayment(reason: PaymentRequired["reason"]) {
@@ -28,22 +34,36 @@ export function confirmCost(t: TFunction, cost: number) {
   );
 }
 
+/**
+ * The day's AI ceiling was reached: a "not yet" with nothing to decide, so
+ * an info toast (AGENTS.md rule 6), with about how long until it opens.
+ */
+export function showDailyLimit(t: TFunction, retryAfterS: number) {
+  const hours = Math.max(1, Math.ceil(retryAfterS / 3600));
+  showToast(t("billing.dailyLimit", { hours }), "info");
+}
+
 /** A paid request's answer: started, or why not. */
 export type PaidOutcome<T> =
   | { result: "ok"; value: T }
   | { result: "payment-required"; payment: PaymentRequired }
   | { result: "cost-changed"; cost: number }
+  | { result: "daily-limit"; retryAfterS: number }
   | { result: "failed"; status: number | null };
 
-/** Reads a 402 / 409 billing answer; null when it's something else. */
+/** Reads a 402 / 409 / 429 billing answer; null when it's something else. */
 export async function paymentAnswer(
   response: Response,
 ): Promise<PaidOutcome<never> | null> {
-  if (response.status !== 402 && response.status !== 409) return null;
+  if (![402, 409, 429].includes(response.status)) return null;
   const body = (await response.clone().json().catch(() => null)) as
     | PaymentRequired
     | CostChanged
+    | DailyLimit
     | null;
+  if (response.status === 429 && body?.error === "daily_limit") {
+    return { result: "daily-limit", retryAfterS: body.retryAfterS };
+  }
   if (response.status === 402 && body?.error === "payment_required") {
     return { result: "payment-required", payment: body };
   }
@@ -70,5 +90,6 @@ export async function payAndSend<T>(
     outcome = await send(outcome.cost);
   }
   if (outcome.result === "payment-required") openPayment(outcome.payment.reason);
+  if (outcome.result === "daily-limit") showDailyLimit(t, outcome.retryAfterS);
   return outcome;
 }

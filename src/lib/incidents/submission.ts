@@ -22,6 +22,7 @@ import type {
   EvidenceKind,
   EvidenceOrigin,
   IncidentType,
+  OccurredAtSource,
 } from "@/lib/incidents/model";
 import type { RegionHints } from "@/lib/region/resolve";
 import type { ServerIncidentStatus } from "@/lib/reports/model";
@@ -62,6 +63,8 @@ export type SubmissionRequest = {
   type: IncidentType | null;
   description: string | null;
   occurredAt: string;
+  /** Absent from older builds: the evidence's. */
+  occurredAtSource?: OccurredAtSource;
   city: string | null;
   /** The app language: the report is written in it. */
   language: AppLanguage;

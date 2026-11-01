@@ -49,6 +49,7 @@ export async function exportMyData(
         type: incident.type,
         description: incident.description,
         occurredAt: incident.occurredAt,
+        occurredAtSource: incident.occurredAtSource,
         location: incident.location,
         sentForAnalysisAt: incident.analysisRequestedAt,
         evidence: evidence.map((e) => ({

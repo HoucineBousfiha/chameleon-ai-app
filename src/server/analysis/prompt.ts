@@ -3,6 +3,7 @@ import {
   INCIDENT_TYPES,
   isDated,
   type IncidentType,
+  type OccurredAtSource,
 } from "@/lib/incidents/model";
 import {
   CONFIDENCES,
@@ -77,6 +78,7 @@ WHAT TO REPORT
 - missingInformation: important facts that can't be established from what is provided.
 - limitations: quality and coverage problems: blur, darkness, shaking, distance, obstruction, noise, overlapping voices, a recording that starts after or ends before the event, conflicting observations, unknown or uncertain location.
 - followUpQuestions: at most 3 short questions, only for information that matters and that the person can likely answer. An empty list when the evidence and account are enough.
+- followUpQuestions[].choices: 2 to 4 short answers the person is likely to give (a few words each), when the question has a small set of natural answers: yes / no / I don't know, a time of day, how many people, which side. An empty list when it needs the person's own words. A choice never names anyone, never suggests who is at fault, and never contradicts the evidence.
 - category: the closest of the given categories, "unknown" when the evidence supports none. The person's choice is a hint only. confidence "low" when unsure.
 - evidenceQuality: how useful the evidence is overall. When it shows nothing relevant or is unusable, use "insufficient" and keep observations empty. An empty list is always better than an invented finding.
 - Do not give advice, next steps, legal information, procedures, or authorities or professionals to contact. That is not part of this report.
@@ -233,8 +235,11 @@ export const ANALYSIS_RESPONSE_SCHEMA = {
       maxItems: 3,
       items: {
         type: "object",
-        required: ["question"],
-        properties: { question: { type: "string" } },
+        required: ["question", "choices"],
+        properties: {
+          question: { type: "string" },
+          choices: { type: "array", maxItems: 4, items: { type: "string" } },
+        },
       },
     },
   },
@@ -245,6 +250,8 @@ export type PromptInput = {
   region: IncidentRegion;
   typeHint: IncidentType | null;
   occurredAt: string;
+  /** Absent: from the evidence. */
+  occurredAtSource?: OccurredAtSource;
   city: string | null;
   description: string | null;
   answers: FollowUpAnswer[];
@@ -292,9 +299,12 @@ export function buildContents(input: PromptInput): Part[] {
   const lines: string[] = [
     `Incident categories: ${INCIDENT_TYPES.join(", ")}.`,
     `Category chosen by the person (a hint): ${input.typeHint ?? "none"}.`,
-    // Only undated library files (a voice note is recorded afterwards):
-    // the incident's start is just when they were added.
-    input.evidence.some((e) => e.kind !== "voice" && isDated(e.origin))
+    // A time the person gave is their account, like the description.
+    // Otherwise only undated library files (a voice note is recorded
+    // afterwards) mean the incident's start is just when they were added.
+    input.occurredAtSource === "person"
+      ? `Started (as given by the person, not a capture time): ${input.occurredAt}.`
+      : input.evidence.some((e) => e.kind !== "voice" && isDated(e.origin))
       ? `Started (earliest dated evidence): ${input.occurredAt}.`
       : input.evidence.some((e) => e.origin === "library_undated")
         ? "Started: unknown (the photos and videos came from the photo library without a date)."

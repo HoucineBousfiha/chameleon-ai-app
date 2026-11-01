@@ -3,12 +3,14 @@ import type {
   EvidenceKind,
   EvidenceOrigin,
   IncidentType,
+  OccurredAtSource,
 } from "@/lib/incidents/model";
 import { isAppLanguage } from "@/i18n/languages";
 import {
   EVIDENCE_KINDS,
   INCIDENT_TYPES,
   isEvidenceOrigin,
+  isOccurredAtSource,
 } from "@/lib/incidents/model";
 
 // What a new device receives to restore a person's incidents: metadata
@@ -39,6 +41,7 @@ export type RestorableIncident = {
   type: IncidentType | null;
   description: string | null;
   occurredAt: string;
+  occurredAtSource: OccurredAtSource;
   city: string | null;
   language: AppLanguage;
   analysisRequested: boolean;
@@ -87,9 +90,13 @@ export function parseRestorable(v: unknown): RestorableIncident[] | null {
       i.evidence.every(isEvidence),
   );
   if (!ok) return null;
-  // Servers before library imports don't send an origin: recorded in the app.
+  // Servers before library imports don't send an origin: recorded in the
+  // app; before "When it happened", no time source: the evidence's.
   return (v.incidents as RestorableIncident[]).map((i) => ({
     ...i,
+    occurredAtSource: isOccurredAtSource(i.occurredAtSource)
+      ? i.occurredAtSource
+      : "evidence",
     evidence: i.evidence.map((e) => ({
       ...e,
       origin: isEvidenceOrigin(e.origin) ? e.origin : "camera",

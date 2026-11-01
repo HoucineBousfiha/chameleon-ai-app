@@ -5,7 +5,11 @@ import { useTranslation } from "react-i18next";
 import { useLanguage } from "@/i18n";
 import { cachedBilling, refreshBilling } from "@/lib/billing/api";
 import { reportEstimate } from "@/lib/billing/estimate";
-import { confirmCost, openPayment } from "@/lib/billing/payment";
+import {
+  confirmCost,
+  openPayment,
+  showDailyLimit,
+} from "@/lib/billing/payment";
 import {
   requestAnalysis,
   type AnalysisProgress,
@@ -106,6 +110,11 @@ export function useSendAnalysis() {
           await cancelPending(incident.id);
           void refreshBilling(() => getToken());
           openPayment(outcome.payment?.reason ?? "subscription_required");
+          return outcome;
+        }
+        if (outcome.result === "daily-limit") {
+          await cancelPending(incident.id);
+          showDailyLimit(t, outcome.retryAfterS ?? 3600);
           return outcome;
         }
         if (outcome.result === "requested") {

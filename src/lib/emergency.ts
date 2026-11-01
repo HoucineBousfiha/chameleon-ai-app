@@ -19,7 +19,16 @@ export const EMERGENCY_SERVICES = [
   "gendarmerie",
   "ambulance",
   "fire",
+  "medical",
 ] as const;
+/**
+ * What the web research may return. "medical" (a medical-regulation line
+ * such as Morocco's SAMU, beside the ambulance number) is only ever set in
+ * a reviewed list.
+ */
+export const RESEARCHED_SERVICES = EMERGENCY_SERVICES.filter(
+  (s) => s !== "medical",
+);
 export type EmergencyService = (typeof EMERGENCY_SERVICES)[number];
 
 export type EmergencyNumber = { service: EmergencyService; number: string };
@@ -30,11 +39,16 @@ export const EMERGENCY_NUMBER_PATTERN = /^[0-9]{2,6}$/;
 export const REVIEWED_EMERGENCY_NUMBERS: Readonly<
   Record<string, readonly EmergencyNumber[]>
 > = {
+  // Checked against the French embassy in Morocco's emergency page
+  // (ma.diplomatie.gouv.fr/fr/urgence, 2026-11-01): police 19 (or 112),
+  // gendarmerie 177, Protection civile (fire and ambulance) 15, SAMU 141.
+  // No official source gives 150, which earlier lists had for fire.
   MA: [
     { service: "police", number: "19" },
     { service: "gendarmerie", number: "177" },
     { service: "ambulance", number: "15" },
-    { service: "fire", number: "150" },
+    { service: "fire", number: "15" },
+    { service: "medical", number: "141" },
   ],
 };
 
@@ -51,6 +65,7 @@ export const EMERGENCY_LABELS = [
   "gendarmerie",
   "ambulance",
   "rescue",
+  "medical",
   "fire",
   "general",
 ] as const;

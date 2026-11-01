@@ -1,6 +1,7 @@
 import type {
   BillingStatus,
   CostChanged,
+  DailyLimit,
   LedgerItem,
   MediaSummary,
   Operation,
@@ -9,6 +10,7 @@ import type {
 import { guidanceCost, reportCost } from "@/lib/billing/model";
 import {
   CREDIT_PACKS,
+  DAILY_CREDIT_CEILING,
   OFFERINGS,
   PLANS,
   PRICING,
@@ -296,7 +298,34 @@ export type AuthorizeInput = {
 export type AuthorizeResult =
   | { kind: "ok"; chargeId: string; funding: Funding; cost: number }
   | { kind: "payment_required"; body: PaymentRequired }
-  | { kind: "cost_changed"; body: CostChanged };
+  | { kind: "cost_changed"; body: CostChanged }
+  | { kind: "daily_limit"; body: DailyLimit };
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Null when `cost` more fits under the day's ceiling; otherwise how long
+ * until enough of the last 24 hours' spending has rolled off for it.
+ */
+export function dailyLimitWait(
+  spent: { cost: number; createdAt: string }[],
+  cost: number,
+  now: Date,
+  ceiling: number = DAILY_CREDIT_CEILING,
+): number | null {
+  const total = spent.reduce((sum, c) => sum + c.cost, 0);
+  let over = total + cost - ceiling;
+  if (over <= 0) return null;
+  for (const charge of spent) {
+    over -= charge.cost;
+    if (over <= 0) {
+      const opensAt = Date.parse(charge.createdAt) + DAY_MS;
+      return Math.max(1, Math.ceil((opensAt - now.getTime()) / 1000));
+    }
+  }
+  // Larger than the whole ceiling on its own: never in practice.
+  return DAY_MS / 1000;
+}
 
 export function operationCost(input: AuthorizeInput): number {
   switch (input.operation) {
@@ -348,11 +377,23 @@ export async function authorizeOperation(
   }
   // The free analysis is one per account and one per email address: it's
   // only offered with the account's verified addresses, read fresh.
+  const now = deps.now();
+  // The day's ceiling. A charge that already exists is a retry of a run
+  // already counted: the store answers it as before.
+  if (!(await deps.store.getCharge(chargeId))) {
+    const spent = await deps.store.spentSince(
+      input.userId,
+      new Date(now.getTime() - DAY_MS),
+    );
+    const retryAfterS = dailyLimitWait(spent, cost, now);
+    if (retryAfterS !== null) {
+      return { kind: "daily_limit", body: { error: "daily_limit", retryAfterS } };
+    }
+  }
   const useTrial = input.operation === "analysis" && account.trialStatus !== "consumed";
   const identity = useTrial
     ? await deps.identity.trialIdentity(input.userId, true)
     : null;
-  const now = deps.now();
   const funding = await deps.store.authorize({
     chargeId,
     userId: input.userId,
