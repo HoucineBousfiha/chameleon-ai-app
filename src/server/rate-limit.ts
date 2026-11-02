@@ -32,6 +32,8 @@ export const LIMITS = {
   onboardingAiAll: { name: "onboarding-ai-all", max: 3000, windowS: 60 * 60 },
   /** What the plans include, before there's an account, per connection. */
   billingCatalog: { name: "billing-catalog", max: 60, windowS: 60 },
+  /** The rate behind a price estimate, before there's an account, per connection. */
+  billingExchangeRate: { name: "billing-exchange-rate", max: 60, windowS: 60 },
   /** Refreshing purchases from RevenueCat (after a purchase or restore), per account. */
   billingSync: { name: "billing-sync", max: 30, windowS: 10 * 60 },
 } as const satisfies Record<string, LimitPolicy>;

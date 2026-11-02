@@ -189,3 +189,17 @@ export function mediaOf(evidence: { kind: string; durationMs: number | null }[])
 export function baseProductId(productId: string): string {
   return productId.split(":")[0];
 }
+
+/** GET /api/billing/exchange-rate: 1 `from` = `rate` `to`, as of a day. */
+export type ExchangeRate = { from: string; to: string; rate: number; asOf: string };
+
+/** An amount converted for an estimate: rounded, so it doesn't look exact. */
+export function estimateInCurrency(amount: number, rate: number, currency: string, locale: string): string {
+  const value = amount * rate;
+  return new Intl.NumberFormat(locale, {
+    style: "currency",
+    currency,
+    minimumFractionDigits: 0,
+    maximumFractionDigits: value >= 10 ? 0 : 2,
+  }).format(value);
+}

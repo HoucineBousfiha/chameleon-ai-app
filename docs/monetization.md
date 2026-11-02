@@ -8,7 +8,9 @@ The spec is in [writing-block.md](writing-block.md). The plan checklist is PLAN.
 - RevenueCat handles purchases and paywalls. **Our backend is the only authority** for the free analysis, credit balances, charges and refunds.
 - The app never decides access or credits. It shows what `GET /api/billing` returns. After a purchase it calls `POST /api/billing/sync`, and the server re-reads the customer from RevenueCat's REST API with the secret key.
 - Recording, saved evidence, existing reports (reading them), checklists, PDF export, places nearby and emergency numbers **never need credits**. Every AI feature does: the report, its updates, Next steps and each written document.
-- Prices always come from the store, in the person's currency. The app never hardcodes a price.
+- Prices always come from the store, in the currency of the person's store account. The app never hardcodes a price, and never replaces the store's price with a converted one.
+- **Estimate in the local currency:** when the store's currency differs from that of the app's country (the one picked in Settings → Region, else the detected one; `src/lib/billing/country-currency.ts`), the price gets a second, smaller "≈ 20 MAD" next to it (paywall, first-launch paywall, credit packs). It's for reading only: the store's price is what's charged. Rates come through `GET /api/billing/exchange-rate` (`src/server/billing/exchange-rates.ts`, daily rates, cached 6 hours). If the rate is unavailable or over 7 days old, the estimate is simply not shown, and the paywall never waits more than 2.5 s for it.
+- **Which currency the store charges:** the Test Store has one fixed USD price per product. Google Play charges in MAD in Morocco, using the prices in Play Console. The App Store lists Morocco under "Rest of World / USD", so people there are billed in USD and see the estimate.
 
 ## Products and rules
 
@@ -61,7 +63,7 @@ Deleting the account and signing up again, or using a variant of the same addres
 - **Account deletion** removes all billing data except the consumed fingerprints. Those are kept with the account id removed (`user_id = null`). The delete sheet says so in all four languages.
 - **Throwaway mailboxes** (a list of common disposable domains, including their subdomains) and accounts with no verified address get no free analysis: Plan & credits shows "Not available for this email", and the paywall opens instead.
 - **Limit:** a genuinely different address (a new Gmail account, Apple's "Hide My Email" relay for a different Apple ID) is a different person to us. Device-level limits (App Attest, Play Integrity) would be the next step.
-- The paywall appears when the person next asks for paid AI, and once at the end of the first-launch journey (`src/components/onboarding/journey/first-paywall.tsx`), where the free report is one tap away and buying is the only thing that asks for an account. It never appears on later launches or while recording. Prices and rules there come from the store and the public `GET /api/billing/catalog`.
+- The paywall appears when the person next asks for paid AI, and once at the end of the first-launch journey (`src/components/onboarding/journey/first-paywall.tsx`), where the free report is the main action, with its own button, and buying is the only thing that asks for an account. It never appears on later launches or while recording. Prices and rules there come from the store and the public `GET /api/billing/catalog`.
 
 ### Allowance periods
 

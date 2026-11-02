@@ -1,5 +1,6 @@
 import { Image } from "expo-image";
 import { SymbolView } from "expo-symbols";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, View } from "react-native";
 
@@ -26,7 +27,6 @@ export function LastCapture({
   disabled: boolean;
   onPress: () => void;
 }) {
-  const { t } = useTranslation();
   const { palette } = usePalette();
   // Stored encrypted: shown from this session's readable copy.
   const { uri } = useEvidenceFile(capture?.item);
@@ -35,6 +35,40 @@ export function LastCapture({
   // Same width as the flip button's slot, so the shutter stays centred.
   if (!capture) return <View className="w-[60px]" />;
 
+  return (
+    <LastCaptureFrame count={count} disabled={disabled} onPress={onPress}>
+      <Image
+        source={capture.kind === "video" ? thumbnail : uri ? { uri } : null}
+        // expo-image takes no className: border in style.
+        style={{
+          width: 50,
+          height: 50,
+          borderRadius: 14,
+          borderWidth: 2,
+          borderColor: palette.onElectric,
+        }}
+        contentFit="cover"
+        transition={150}
+        accessible={false}
+      />
+    </LastCaptureFrame>
+  );
+}
+
+/** The button around the thumbnail: the count on it, "Done" under it. */
+export function LastCaptureFrame({
+  count,
+  disabled,
+  onPress,
+  children,
+}: {
+  count: number;
+  disabled: boolean;
+  onPress: () => void;
+  children: ReactNode;
+}) {
+  const { t } = useTranslation();
+  const { palette } = usePalette();
   return (
     <Pressable
       accessibilityRole="button"
@@ -46,20 +80,7 @@ export function LastCapture({
       style={disabled ? { opacity: 0.5 } : undefined}
     >
       <View>
-        <Image
-          source={capture.kind === "video" ? thumbnail : uri ? { uri } : null}
-          // expo-image takes no className: border in style.
-          style={{
-            width: 50,
-            height: 50,
-            borderRadius: 14,
-            borderWidth: 2,
-            borderColor: palette.onElectric,
-          }}
-          contentFit="cover"
-          transition={150}
-          accessible={false}
-        />
+        {children}
         <View className="absolute -end-1.5 -top-1.5 h-6 min-w-6 items-center justify-center rounded-full bg-electric px-1.5">
           <AppText
             weight="bold"

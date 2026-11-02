@@ -2,7 +2,7 @@ import { router } from "expo-router";
 import { SymbolView, type SymbolViewProps } from "expo-symbols";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, View } from "react-native";
+import { Platform, Pressable, View } from "react-native";
 import Animated, {
   cancelAnimation,
   useAnimatedProps,
@@ -97,7 +97,7 @@ export function ReviewStep({ onNext }: StepProps) {
       body={t("onboarding.journey.review.body")}
       footer={
         <>
-          <PrimaryButton label={t("onboarding.journey.review.rate")} busy={busy} onPress={() => void rate()} />
+          <PrimaryButton label={t(Platform.OS === "android" ? "onboarding.journey.review.rate.android" : "onboarding.journey.review.rate.ios")} busy={busy} onPress={() => void rate()} />
           <QuietButton label={t("onboarding.journey.notNow")} onPress={onNext} />
         </>
       }
@@ -352,7 +352,7 @@ const RING_R = 46;
 const RING_LEN = 2 * Math.PI * RING_R;
 const PAUSE_AFTER_SEAL_MS = 900;
 
-/** The commitment before the paywall: hold a fingerprint to seal it. */
+/** The commitment before the paywall: press and hold to confirm it. */
 export function CommitStep({ onNext }: StepProps) {
   const { t } = useTranslation();
   const { palette } = usePalette();
@@ -446,7 +446,7 @@ export function CommitStep({ onNext }: StepProps) {
                 <SymbolView name={{ ios: "checkmark.seal.fill", android: "verified" }} size={42} tintColor={palette.success} />
               </Animated.View>
             ) : (
-              <SymbolView name={{ ios: "touchid", android: "fingerprint" }} size={42} tintColor={palette.electric} />
+              <SymbolView name={{ ios: "hand.tap.fill", android: "touch_app" }} size={38} tintColor={palette.electric} />
             )}
           </Animated.View>
         </Pressable>

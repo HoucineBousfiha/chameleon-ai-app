@@ -1,6 +1,6 @@
 import { router } from "expo-router";
 import { SymbolView, type SymbolViewProps } from "expo-symbols";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, View } from "react-native";
 import Animated, { FadeIn, useAnimatedStyle, ZoomOut } from "react-native-reanimated";
@@ -15,18 +15,13 @@ import {
 } from "@/components/onboarding/journey/kit";
 import { AppText } from "@/components/ui/app-text";
 import { PrimaryButton } from "@/components/ui/primary-button";
-import { Skeleton, SkeletonScreen } from "@/components/ui/skeleton";
 import { useLanguage } from "@/i18n";
-import { entryIcon, entryTitle } from "@/lib/emergency-presentation";
 import { haptic } from "@/lib/haptics";
-import { countryName } from "@/lib/region/country-names";
-import { useEmergencyInfo } from "@/lib/region/detect";
 import { usePalette } from "@/theme/use-palette";
 
-export type StepProps = { onNext: () => void };
+export type StepProps = { onNext: () => void; onBack: () => void };
 
-// The first three screens frame the problem, the answer, and something real
-// right away: the emergency numbers for where the person is.
+// The first two screens say the problem, then what the app does about it.
 
 /** Where each question floats around the mascot, as parts of the scene. */
 const BUBBLES = [
@@ -130,149 +125,50 @@ export function MomentStep({ onNext }: StepProps) {
   );
 }
 
-const PROMISE: { key: "proof" | "clarity" | "steps"; icon: SymbolViewProps["name"] }[] = [
-  { key: "proof", icon: { ios: "touchid", android: "fingerprint" } },
-  { key: "clarity", icon: { ios: "sparkles", android: "auto_awesome" } },
-  { key: "steps", icon: { ios: "checklist", android: "checklist" } },
+const PROMISE: { key: "record" | "understand" | "act"; icon: SymbolViewProps["name"] }[] = [
+  { key: "record", icon: { ios: "video.fill", android: "videocam" } },
+  { key: "understand", icon: { ios: "sparkles", android: "auto_awesome" } },
+  { key: "act", icon: { ios: "checklist", android: "checklist" } },
 ];
-const PROMISE_BEAT_MS = 2600;
 
-/** Answer: the three things the moment turns into, lit in turn; tap to stay on one. */
+/** What the app does, in the three steps the practice then walks through. */
 export function PromiseStep({ onNext }: StepProps) {
   const { t } = useTranslation();
   const { palette } = usePalette();
+  const { locale } = useLanguage();
   const size = useSceneSize();
-  const [active, setActive] = useState(0);
-  const [held, setHeld] = useState(false);
-
-  useEffect(() => {
-    if (held) return;
-    const id = setInterval(() => setActive((i) => (i + 1) % PROMISE.length), PROMISE_BEAT_MS);
-    return () => clearInterval(id);
-  }, [held]);
-
-  const { key: activeKey } = PROMISE[active];
+  const number = new Intl.NumberFormat(locale);
   return (
     <StepFrame
-      scene={<MascotScene name="camera" size={size * 0.9} />}
+      scene={<MascotScene name="camera" size={size * 0.62} />}
       title={t("onboarding.journey.promise.title")}
       body={t("onboarding.journey.promise.body")}
-      footer={<PrimaryButton label={t("onboarding.next")} forward onPress={onNext} />}
+      footer={<PrimaryButton label={t("onboarding.journey.promise.cta")} forward onPress={onNext} />}
     >
-      {/* Three fixed tiles and a caption with its space kept: as they take turns,
-          nothing on the screen moves. */}
-      <Rise order={3}>
-        <View className="mt-4 flex-row gap-2">
-          {PROMISE.map(({ key, icon }, i) => {
-            const on = i === active;
-            return (
-              <Pressable
-                key={key}
-                accessibilityRole="button"
-                accessibilityState={{ selected: on }}
-                onPress={() => {
-                  haptic.tick();
-                  setHeld(true);
-                  setActive(i);
-                }}
-                className={`flex-1 items-center rounded-[18px] border px-1.5 py-2.5 ${
-                  on
-                    ? "border-electric bg-sheet dark:border-electric-dark dark:bg-sheet-dark"
-                    : "border-line bg-surface dark:border-line-dark dark:bg-surface-dark"
-                }`}
-              >
-                <View
-                  className={`h-10 w-10 items-center justify-center rounded-full ${
-                    on ? "bg-electric dark:bg-electric-dark" : "bg-select dark:bg-select-dark"
-                  }`}
-                >
-                  <SymbolView name={icon} size={20} tintColor={on ? palette.onElectric : palette.electric} />
+      <View className="mt-4">
+        {PROMISE.map(({ key, icon }, i) => (
+          <Rise key={key} order={3 + i}>
+            <View className="flex-row gap-3">
+              <View className="items-center">
+                <View className="h-10 w-10 items-center justify-center rounded-full bg-electric dark:bg-electric-dark">
+                  <SymbolView name={icon} size={19} tintColor={palette.onElectric} />
                 </View>
-                <AppText
-                  weight="bold"
-                  numberOfLines={2}
-                  className="mt-1.5 text-center text-[13px] leading-[17px] text-ink dark:text-ink-dark"
-                >
-                  {t(`onboarding.journey.promise.${key}.title`)}
+                {i < PROMISE.length - 1 ? (
+                  <View className="w-0.5 flex-1 bg-electric opacity-25 dark:bg-electric-dark" />
+                ) : null}
+              </View>
+              <View className="flex-1 pb-4">
+                <AppText weight="bold" className="text-[17px] leading-[22px] text-ink dark:text-ink-dark" style={{ textAlign: "left" }}>
+                  {`${number.format(i + 1)}. ${t(`onboarding.journey.promise.${key}.title`)}`}
                 </AppText>
-              </Pressable>
-            );
-          })}
-        </View>
-        <View className="mt-2.5 min-h-[62px]">
-          <Animated.View key={activeKey} entering={FadeIn.duration(240)}>
-            <AppText
-              className="text-center text-[15px] leading-[20px] text-muted dark:text-muted-dark"
-              accessibilityLiveRegion="polite"
-            >
-              {t(`onboarding.journey.promise.${activeKey}.body`)}
-            </AppText>
-          </Animated.View>
-        </View>
-      </Rise>
+                <AppText className="mt-0.5 text-[14px] leading-[20px] text-muted dark:text-muted-dark" style={{ textAlign: "left" }}>
+                  {t(`onboarding.journey.promise.${key}.body`)}
+                </AppText>
+              </View>
+            </View>
+          </Rise>
+        ))}
+      </View>
     </StepFrame>
   );
 }
-
-const SHOWN_NUMBERS = 3;
-
-/** Something real in the first seconds: this country's emergency numbers. */
-export function WorldStep({ onNext }: StepProps) {
-  const { t } = useTranslation();
-  const { palette } = usePalette();
-  const { language } = useLanguage();
-  const size = useSceneSize();
-  const info = useEmergencyInfo();
-  const country = info.country ? countryName(info.country, language) : null;
-
-  return (
-    <StepFrame
-      scene={<MascotScene name="globe" size={size} />}
-      title={
-        country
-          ? t("onboarding.journey.world.titleKnown", { country })
-          : t("onboarding.journey.world.titleUnknown")
-      }
-      body={t("onboarding.journey.world.body")}
-      footer={<PrimaryButton label={t("onboarding.next")} forward onPress={onNext} />}
-    >
-      {info.loading ? (
-        <SkeletonScreen>
-          <View className="mt-4 flex-row gap-2.5">
-            {Array.from({ length: SHOWN_NUMBERS }, (_, i) => (
-              <View key={i} className="flex-1">
-                <Skeleton height={92} radius={18} />
-              </View>
-            ))}
-          </View>
-        </SkeletonScreen>
-      ) : (
-        <View className="mt-4 flex-row gap-2.5">
-          {info.strip.slice(0, SHOWN_NUMBERS).map((entry, i) => (
-            <Rise key={entry.id} order={3 + i} style={{ flex: 1 }}>
-              {/* Shown, not dialled: a stray tap here must never call anyone. */}
-              <View
-                accessible
-                className="items-center rounded-[18px] border border-line bg-sheet px-1.5 py-3 dark:border-line-dark dark:bg-sheet-dark"
-              >
-                <SymbolView name={entryIcon(entry)} size={19} tintColor={palette.danger} />
-                <AppText weight="extrabold" className="mt-1.5 text-[22px] text-ink dark:text-ink-dark">
-                  {entry.number}
-                </AppText>
-                <AppText numberOfLines={1} className="mt-0.5 text-[12px] text-muted dark:text-muted-dark">
-                  {entryTitle(t, entry)}
-                </AppText>
-              </View>
-            </Rise>
-          ))}
-        </View>
-      )}
-      <Rise order={7}>
-        <AppText className="mt-3 text-center text-[13px] text-muted dark:text-muted-dark">
-          {t("onboarding.journey.world.note")}
-        </AppText>
-      </Rise>
-    </StepFrame>
-  );
-}
-

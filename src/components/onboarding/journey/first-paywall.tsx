@@ -18,11 +18,12 @@ import {
   PlanSwitch,
   type PlanOption,
 } from "@/components/billing/paywall-parts";
-import { QuietButton } from "@/components/onboarding/journey/kit";
 import { StatusPanel } from "@/components/report/report-parts";
 import { AppText } from "@/components/ui/app-text";
+import { PrimaryButton } from "@/components/ui/primary-button";
 import { useGetToken } from "@/lib/auth/use-get-token";
 import { fetchBillingCatalog, refreshBilling, syncBilling } from "@/lib/billing/api";
+import { prepareLocalPrice } from "@/lib/billing/local-price";
 import {
   baseProductId,
   type BillingStatus,
@@ -46,8 +47,8 @@ import { usePalette } from "@/theme/use-palette";
 // pieces (src/app/paywall.tsx), plus the free report. Same plans, prices and rules
 // (docs/monetization.md): prices come from the store, what a plan
 // includes from the server, and buying needs an account, so that's asked for
-// only when someone actually buys. Leaving is as easy as paying: the free report
-// is a real offer, and it's one tap away.
+// only when someone actually buys. The free report is the main way forward, so
+// it comes first with its own button; the plans are the other choice.
 
 type State =
   | { kind: "loading" }
@@ -60,22 +61,40 @@ function finish() {
   finishOnboarding();
 }
 
-/** Today, then later: what happens when, with no surprise in it. */
-function FreeFirst({ free }: { free: boolean }) {
+/** The free report: what it is, that it needs no card, and the way to start it. */
+function FreeOffer({ onStart }: { onStart: () => void }) {
   const { t } = useTranslation();
   const { palette } = usePalette();
-  if (!free) return null;
   return (
-    <View className="mt-4 flex-row items-start gap-3 rounded-[18px] bg-success-soft p-3.5 dark:bg-success-soft-dark">
-      <SymbolView name={{ ios: "gift.fill", android: "redeem" }} size={24} tintColor={palette.success} />
-      <View className="flex-1">
-        <AppText weight="bold" className="text-[15px] text-ink dark:text-ink-dark" style={{ textAlign: "left" }}>
-          {t("onboarding.journey.paywall.freeTitle")}
-        </AppText>
-        <AppText className="mt-0.5 text-[13px] leading-[18px] text-muted dark:text-muted-dark" style={{ textAlign: "left" }}>
-          {t("onboarding.journey.paywall.freeBody")}
-        </AppText>
+    <View className="mt-3 rounded-[22px] border border-success bg-success-soft p-3.5 dark:border-success-dark dark:bg-success-soft-dark">
+      <View className="flex-row items-start gap-3">
+        <SymbolView name={{ ios: "gift.fill", android: "redeem" }} size={26} tintColor={palette.success} />
+        <View className="flex-1">
+          <AppText weight="bold" className="text-[17px] leading-[22px] text-ink dark:text-ink-dark" style={{ textAlign: "left" }}>
+            {t("onboarding.journey.paywall.freeTitle")}
+          </AppText>
+          <AppText className="mt-0.5 text-[14px] leading-[19px] text-muted dark:text-muted-dark" style={{ textAlign: "left" }}>
+            {t("onboarding.journey.paywall.freeBody")}
+          </AppText>
+        </View>
       </View>
+      <View className="mt-3">
+        <PrimaryButton label={t("onboarding.journey.paywall.startFree")} onPress={onStart} />
+      </View>
+    </View>
+  );
+}
+
+/** Between the free report and the plans: the plans are the other choice. */
+function OrPlans() {
+  const { t } = useTranslation();
+  return (
+    <View className="mt-3 flex-row items-center gap-3">
+      <View className="h-px flex-1 bg-line dark:bg-line-dark" />
+      <AppText weight="medium" className="text-[13px] text-muted dark:text-muted-dark">
+        {t("onboarding.journey.paywall.orPlan")}
+      </AppText>
+      <View className="h-px flex-1 bg-line dark:bg-line-dark" />
     </View>
   );
 }
@@ -110,6 +129,7 @@ export function FirstPaywall() {
       .filter((p): p is PlanOption => !!p.pkg)
       // Yearly first.
       .sort((a, b) => (a.info.plan === "yearly" ? -1 : b.info.plan === "yearly" ? 1 : 0));
+    await prepareLocalPrice(plans[0]?.pkg.product.currencyCode);
     if (plans.length === 0) return { kind: "unavailable" };
     return { kind: "ready", plans, status };
   }, [getToken, userId]);
@@ -215,28 +235,35 @@ export function FirstPaywall() {
         showsVerticalScrollIndicator={false}
         showsHorizontalScrollIndicator={false}
         bounces={false}
-        contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, 16) + 8 }}
+        contentContainerStyle={{ flexGrow: 1, paddingBottom: Math.max(insets.bottom, 16) + 4 }}
       >
         <Hero />
 
-        <View className="px-4 pt-5">
+        <View className={`flex-1 px-4 ${free ? "pt-3" : "pt-5"}`}>
           <AppText
             weight="extrabold"
             accessibilityRole="header"
-            className="text-center text-[32px] leading-[37px] text-ink dark:text-ink-dark"
+            className={`text-center text-ink dark:text-ink-dark ${free ? "text-[28px] leading-[33px]" : "text-[32px] leading-[37px]"}`}
             style={{ letterSpacing: -0.8 }}
           >
             {t("billing.paywall.title")}
           </AppText>
-          <AppText className="mt-2 text-center text-[16px] leading-[22px] text-muted dark:text-muted-dark">
+          <AppText className={`text-center text-muted dark:text-muted-dark ${free ? "mt-1 text-[15px] leading-[20px]" : "mt-2 text-[16px] leading-[22px]"}`}>
             {t("billing.paywall.subtitle")}
           </AppText>
-
-          <FeatureGrid />
-          <FreeFirst free={free} />
+          {/* With the free report on offer it comes first, with its own button, and
+              everything fits on one screen. The features were just practised. */}
+          {free ? (
+            <>
+              <FreeOffer onStart={finish} />
+              <OrPlans />
+            </>
+          ) : (
+            <FeatureGrid />
+          )}
 
           {state.kind === "loading" ? (
-            <PlansSkeleton />
+            <PlansSkeleton compact={free} />
           ) : state.kind !== "ready" ? (
             <StatusPanel
               icon={{ ios: "creditcard", android: "credit_card" }}
@@ -262,6 +289,7 @@ export function FirstPaywall() {
             <>
               {plans.length > 1 ? (
                 <PlanSwitch
+                  compact={free}
                   plans={plans}
                   chosen={shown?.info.plan ?? null}
                   onPick={(plan) => {
@@ -270,10 +298,20 @@ export function FirstPaywall() {
                   }}
                 />
               ) : null}
-              {shown ? <PlanCard option={shown} plans={plans} current={false} /> : null}
+              {shown ? <PlanCard compact={free} option={shown} plans={plans} current={false} /> : null}
               {/* Its numbers are the account's: offered once there is one. */}
-              {userId ? <CreditsInfoButton /> : null}
-              <ContinueButton disabled={busy === "restore"} busy={busy === "buy"} onPress={onContinue} />
+              {userId && !free ? <CreditsInfoButton /> : null}
+              <ContinueButton
+                secondary={free}
+                label={
+                  free && shown
+                    ? t("onboarding.journey.paywall.continueWith", { plan: t(`billing.plan.${shown.info.plan}`) })
+                    : undefined
+                }
+                disabled={busy === "restore"}
+                busy={busy === "buy"}
+                onPress={onContinue}
+              />
               {userId ? null : (
                 <AppText className="mt-1.5 text-center text-[12.5px] text-muted dark:text-muted-dark">
                   {t("onboarding.journey.paywall.accountNote")}
@@ -282,12 +320,9 @@ export function FirstPaywall() {
             </>
           )}
 
-          {/* The free report is a real offer, one tap away. Without one, the X closes. */}
-          {free ? (
-            <QuietButton label={t("onboarding.journey.paywall.startFree")} tone="electric" onPress={finish} />
-          ) : null}
-
-          <Footer busy={busy} onRestore={onRestore} showCredits={false} />
+          <View className="mt-auto">
+            <Footer busy={busy} onRestore={onRestore} showCredits={false} />
+          </View>
         </View>
       </ScrollView>
 

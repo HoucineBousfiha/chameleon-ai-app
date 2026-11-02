@@ -37,6 +37,7 @@ import { StatusPanel } from "@/components/report/report-parts";
 import { AppText } from "@/components/ui/app-text";
 import { useGetToken } from "@/lib/auth/use-get-token";
 import { refreshBilling, syncBilling } from "@/lib/billing/api";
+import { prepareLocalPrice } from "@/lib/billing/local-price";
 import { baseProductId, type BillingStatus, type Plan } from "@/lib/billing/model";
 import {
   buyPackage,
@@ -82,6 +83,7 @@ export default function PaywallScreen() {
       .filter((p): p is PlanOption => !!p.pkg)
       // Yearly first.
       .sort((a, b) => (a.info.plan === "yearly" ? -1 : b.info.plan === "yearly" ? 1 : 0));
+    await prepareLocalPrice(plans[0]?.pkg.product.currencyCode);
     return plans.length ? { kind: "ready", plans, status } : { kind: "unavailable" };
   }, [getToken, userId]);
 

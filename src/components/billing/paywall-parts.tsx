@@ -319,10 +319,13 @@ export function PlanSwitch({
   plans,
   chosen,
   onPick,
+  compact = false,
 }: {
   plans: PlanOption[];
   chosen: Plan | null;
   onPick: (plan: Plan) => void;
+  /** Tighter, for a screen that has to fit everything without scrolling. */
+  compact?: boolean;
 }) {
   const { t } = useTranslation();
   const { locale } = useLanguage();
@@ -330,7 +333,7 @@ export function PlanSwitch({
   return (
     <View
       accessibilityRole="radiogroup"
-      className="mt-6 flex-row self-center rounded-full border border-line bg-sheet p-1 dark:border-line-dark dark:bg-sheet-dark"
+      className={`${compact ? "mt-2.5" : "mt-6"} flex-row self-center rounded-full border border-line bg-sheet p-1 dark:border-line-dark dark:bg-sheet-dark`}
       style={{ width: "78%" }}
     >
       {plans.map(({ info }) => {
@@ -345,7 +348,7 @@ export function PlanSwitch({
             accessibilityRole="radio"
             accessibilityState={{ checked: on }}
             onPress={() => onPick(info.plan)}
-            className={`h-11 flex-1 flex-row items-center justify-center gap-1.5 rounded-full ${
+            className={`${compact ? "h-9" : "h-11"} flex-1 flex-row items-center justify-center gap-1.5 rounded-full ${
               on ? "bg-electric dark:bg-electric-dark" : ""
             }`}
           >
@@ -381,10 +384,12 @@ export function PlanCard({
   option,
   plans,
   current,
+  compact = false,
 }: {
   option: PlanOption;
   plans: PlanOption[];
   current: boolean;
+  compact?: boolean;
 }) {
   const { t } = useTranslation();
   const { palette } = usePalette();
@@ -395,6 +400,7 @@ export function PlanCard({
   const saving = yearly ? yearlySaving(plans) : 0;
 
   const unit = yearly ? t("billing.paywall.unitYear") : t("billing.paywall.unitWeek");
+  const localPrice = format.localPrice(product);
   const allowance = t(`billing.paywall.allowance.${info.period}`, {
     amount: format.count(info.allowance),
   });
@@ -413,10 +419,10 @@ export function PlanCard({
   return (
     <View
       accessible
-      accessibilityLabel={[t(`billing.plan.${info.plan}`), `${product.priceString} ${unit}`, perWeek, allowance, tag]
+      accessibilityLabel={[t(`billing.plan.${info.plan}`), `${product.priceString} ${unit}`, localPrice, perWeek, allowance, tag]
         .filter(Boolean)
         .join(", ")}
-      className="mt-4 flex-row items-center gap-3 self-stretch rounded-[22px] border-2 border-electric bg-sheet px-4 py-3.5 dark:border-electric-dark dark:bg-sheet-dark"
+      className={`${compact ? "mt-2.5 min-h-[78px] py-2.5" : "mt-4 py-3.5"} flex-row items-center gap-3 self-stretch rounded-[22px] border-2 border-electric bg-sheet px-4 dark:border-electric-dark dark:bg-sheet-dark`}
       style={{
         shadowColor: palette.electric,
         shadowOpacity: 0.16,
@@ -440,6 +446,11 @@ export function PlanCard({
           <AppText weight="medium" className="text-[14px] text-muted dark:text-muted-dark">
             {unit}
           </AppText>
+          {localPrice ? (
+            <AppText weight="medium" className="text-[14px] text-muted dark:text-muted-dark">
+              {localPrice}
+            </AppText>
+          ) : null}
         </View>
         {perWeek ? (
           <AppText className="text-[13px] text-muted dark:text-muted-dark" style={{ textAlign: "left" }}>
@@ -510,38 +521,59 @@ export function ContinueButton({
   disabled,
   busy,
   onPress,
+  label,
+  secondary = false,
 }: {
   disabled: boolean;
   busy: boolean;
   onPress: () => void;
+  /** Defaults to "Continue". */
+  label?: string;
+  /** Outlined, when another button on the screen is the main one. */
+  secondary?: boolean;
 }) {
   const { t } = useTranslation();
   const { palette } = usePalette();
   const { rtl } = useLanguage();
+  const text = label ?? t("billing.paywall.continue");
+  const tint = secondary ? palette.electric : palette.onElectric;
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={t("billing.paywall.continue")}
+      accessibilityLabel={text}
       accessibilityState={{ disabled: disabled || busy, busy }}
       disabled={disabled || busy}
       onPress={onPress}
-      className="mt-4 h-[58px] items-center justify-center rounded-full bg-electric active:opacity-85 dark:bg-electric-dark"
+      className={
+        secondary
+          ? "mt-2.5 h-[50px] items-center justify-center rounded-full border-2 border-electric active:opacity-70 dark:border-electric-dark"
+          : "mt-4 h-[58px] items-center justify-center rounded-full bg-electric active:opacity-85 dark:bg-electric-dark"
+      }
       style={[
         disabled ? { opacity: 0.4 } : null,
-        {
-          shadowColor: palette.electric,
-          shadowOpacity: 0.3,
-          shadowRadius: 16,
-          shadowOffset: { width: 0, height: 8 },
-          elevation: 5,
-        },
+        secondary
+          ? null
+          : {
+              shadowColor: palette.electric,
+              shadowOpacity: 0.3,
+              shadowRadius: 16,
+              shadowOffset: { width: 0, height: 8 },
+              elevation: 5,
+            },
       ]}
     >
       <Pulse active={busy} className="flex-row items-center gap-2.5">
-        <AppText weight="bold" className="text-[19px] text-on-electric dark:text-on-electric-dark">
-          {t("billing.paywall.continue")}
+        <AppText
+          weight="bold"
+          className={
+            secondary
+              ? "text-[16px] text-electric dark:text-electric-dark"
+              : "text-[19px] text-on-electric dark:text-on-electric-dark"
+          }
+        >
+          {text}
         </AppText>
-        <ChevronForwardIcon size={16} color={palette.onElectric} rtl={rtl} />
+        <ChevronForwardIcon size={secondary ? 14 : 16} color={tint} rtl={rtl} />
       </Pulse>
     </Pressable>
   );
@@ -604,17 +636,17 @@ export function Footer({
 }
 
 /** The plans' shape while they load: switch, one card, button. */
-export function PlansSkeleton() {
+export function PlansSkeleton({ compact = false }: { compact?: boolean }) {
   return (
     <SkeletonScreen>
-      <View className="mt-6 items-center">
-        <Skeleton width="78%" height={52} radius={26} />
+      <View className={`${compact ? "mt-2.5" : "mt-6"} items-center`}>
+        <Skeleton width="78%" height={compact ? 44 : 52} radius={26} />
       </View>
-      <View className="mt-4">
-        <Skeleton height={76} radius={22} />
+      <View className={compact ? "mt-2.5" : "mt-4"}>
+        <Skeleton height={compact ? 88 : 76} radius={22} />
       </View>
-      <View className="mt-6">
-        <Skeleton height={58} radius={29} />
+      <View className={compact ? "mt-2.5" : "mt-6"}>
+        <Skeleton height={compact ? 50 : 58} radius={29} />
       </View>
     </SkeletonScreen>
   );

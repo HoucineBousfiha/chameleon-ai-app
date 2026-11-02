@@ -157,7 +157,14 @@ function useWave(period: number, running: boolean) {
 }
 
 /** `maxHeight`: the space Home leaves it; the eye shrinks to fit small phones. */
-export function RecordButton({ maxHeight }: { maxHeight?: number }) {
+export function RecordButton({
+  maxHeight,
+  onOpen,
+}: {
+  maxHeight?: number;
+  /** Instead of opening the camera (the onboarding's practice). */
+  onOpen?: () => void;
+}) {
   const { t } = useTranslation();
   const { palette, scheme } = usePalette();
   const { width: windowWidth } = useWindowDimensions();
@@ -281,7 +288,8 @@ export function RecordButton({ maxHeight }: { maxHeight?: number }) {
   };
   const open = (mode: Mode) => {
     haptic.tick();
-    router.push(`/record?mode=${mode}` as Href);
+    if (onOpen) onOpen();
+    else router.push(`/record?mode=${mode}` as Href);
   };
 
   const center = { x: cx, y: cy };
