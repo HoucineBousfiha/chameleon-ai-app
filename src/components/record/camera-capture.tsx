@@ -1,23 +1,24 @@
 import { CameraView, type CameraType } from "expo-camera";
 import { Paths } from "expo-file-system";
 import { useKeepAwake } from "expo-keep-awake";
-import { SymbolView, type SymbolViewProps } from "expo-symbols";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { AppState, Pressable, StyleSheet, View } from "react-native";
+import { AppState, StyleSheet, View } from "react-native";
 import { GestureDetector, usePinchGesture } from "react-native-gesture-handler";
 import { useSharedValue } from "react-native-reanimated";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scheduleOnRN } from "react-native-worklets";
 
-import { EmergencyStrip } from "@/components/emergency/emergency-strip";
-import { CaptureTips } from "@/components/record/capture-tips";
+import {
+  CameraChrome,
+  MAX_VIDEO_SECONDS,
+  RoundButton,
+  type CameraNotice,
+} from "@/components/record/camera-chrome";
 import {
   LastCapture,
   type LastCaptureInfo,
 } from "@/components/record/last-capture";
 import { useSceneLocation } from "@/lib/scene-location";
-import { AppText } from "@/components/ui/app-text";
 import { Pulse } from "@/components/ui/skeleton";
 import { useLibraryImport } from "@/lib/incidents/import-media";
 import type { RecordMode } from "@/lib/fast-access/links";
@@ -36,10 +37,7 @@ import { Sentry } from "@/lib/sentry";
 import { usePalette } from "@/theme/use-palette";
 
 type Mode = RecordMode;
-type Notice = "saved" | "failed" | "limit" | null;
 
-// Free plan (PLAN.md): 60 s clips. Pro (5 min) comes with RevenueCat.
-const MAX_VIDEO_SECONDS = 60;
 /** The timer turns red and the phone buzzes this long before the limit. */
 const WARN_BEFORE_END_S = 10;
 const NOTICE_MS = 1800;
@@ -48,13 +46,6 @@ const LIMIT_NOTICE_MS = 4500;
 const LOW_STORAGE_BYTES = 500 * 1024 * 1024;
 /** How fast a pinch zooms (share of the camera's max zoom per 1× pinch). */
 const PINCH_ZOOM_SPEED = 0.4;
-
-function formatElapsed(ms: number) {
-  const total = Math.floor(ms / 1000);
-  const m = String(Math.floor(total / 60)).padStart(2, "0");
-  const s = String(total % 60).padStart(2, "0");
-  return `${m}:${s}`;
-}
 
 function hasLowStorage() {
   try {
@@ -102,7 +93,6 @@ export function CameraCapture({
 }) {
   useKeepAwake();
   const { t } = useTranslation();
-  const insets = useSafeAreaInsets();
   const { palette } = usePalette();
   const camera = useRef<CameraView>(null);
   const sceneLocation = useSceneLocation();
@@ -120,7 +110,7 @@ export function CameraCapture({
   const [saving, setSaving] = useState(false);
   const [savedCount, setSavedCount] = useState(0);
   const [lastCapture, setLastCapture] = useState<LastCaptureInfo | null>(null);
-  const [notice, setNotice] = useState<Notice>(null);
+  const [notice, setNotice] = useState<CameraNotice>(null);
   const [tipsOpen, setTipsOpen] = useState(false);
   const [lowStorage] = useState(hasLowStorage);
   if (linkedMode !== initialMode) {
@@ -328,17 +318,6 @@ export function CameraCapture({
     }
   };
 
-  const shutterLabel =
-    mode === "photo"
-      ? t("record.takePhoto")
-      : recording
-        ? t("record.stopRecording")
-        : t("record.startRecording");
-
-  const elapsed = formatElapsed(elapsedMs);
-  const limit = formatElapsed(MAX_VIDEO_SECONDS * 1000);
-  // Below the two stacked buttons (light, tips) on the right.
-  const topBarBottom = insets.top + 8 + 44 * 2 + 12;
 
   return (
     <View className="flex-1" style={{ backgroundColor: palette.camera }}>
@@ -363,181 +342,22 @@ export function CameraCapture({
         <View style={StyleSheet.absoluteFill} />
       </GestureDetector>
 
-      {/* Top: close · recording timer · light, with tips under it */}
-      <View
-        className="flex-row items-start px-4"
-        style={{ paddingTop: insets.top + 8 }}
-      >
-        <RoundButton
-          icon={{ ios: "xmark", android: "close" }}
-          label={t("record.close")}
-          onPress={close}
-        />
-        <View className="h-11 flex-1 items-center justify-center">
-          {recording ? (
-            <View
-              accessible
-              accessibilityLabel={t("record.elapsedOf", {
-                time: elapsed,
-                max: limit,
-              })}
-              className={`flex-row items-center gap-2 rounded-full px-3.5 py-1.5 ${
-                ending ? "bg-danger" : "bg-scrim"
-              }`}
-            >
-              <View
-                className={`h-2.5 w-2.5 rounded-full ${
-                  ending ? "bg-on-electric" : "bg-danger"
-                }`}
-              />
-              <AppText
-                weight="semibold"
-                script="latin"
-                className="text-[15px] text-on-electric"
-              >
-                {`${elapsed} / ${limit}`}
-              </AppText>
-            </View>
-          ) : mode === "video" && !hasMicrophone ? (
-            <View className="flex-row items-center gap-1.5 rounded-full bg-scrim px-3 py-1.5">
-              <SymbolView
-                name={{ ios: "mic.slash.fill", android: "mic_off" }}
-                size={13}
-                tintColor={palette.onElectric}
-              />
-              <AppText className="text-[13px] text-on-electric">
-                {t("record.noSound")}
-              </AppText>
-            </View>
-          ) : null}
-        </View>
-        <View className="gap-3">
-          <RoundButton
-            icon={
-              light
-                ? { ios: "bolt.fill", android: "flash_on" }
-                : { ios: "bolt.slash.fill", android: "flash_off" }
-            }
-            label={light ? t("record.lightOff") : t("record.lightOn")}
-            onPress={() => setLight((on) => !on)}
-          />
-          <RoundButton
-            icon={{ ios: "lightbulb", android: "lightbulb" }}
-            label={t("record.tips.title")}
-            onPress={() => setTipsOpen(true)}
-          />
-        </View>
-      </View>
-
-      {/* Anything that needs attention: storage, saving, saved, limit. */}
-      <View className="mt-3 items-center gap-2 px-4" pointerEvents="none">
-        {lowStorage ? (
-          <View className="flex-row items-center gap-1.5 rounded-full bg-danger px-3 py-1.5">
-            <SymbolView
-              name={{
-                ios: "externaldrive.badge.exclamationmark",
-                android: "sd_card_alert",
-              }}
-              size={13}
-              tintColor={palette.onElectric}
-            />
-            <AppText className="text-[13px] text-on-electric">
-              {t("record.lowStorage")}
-            </AppText>
-          </View>
-        ) : null}
-        {saving || notice ? (
-          <View
-            accessibilityLiveRegion="polite"
-            className={`max-w-[92%] rounded-full px-4 py-2 ${
-              notice === "failed" ? "bg-danger" : "bg-scrim"
-            }`}
-          >
-            <AppText
-              weight="semibold"
-              className="text-center text-[14px] text-on-electric"
-            >
-              {saving && notice !== "limit"
-                ? t("record.saving")
-                : notice === "limit"
-                  ? t("record.limitReached", { limit })
-                  : notice === "saved"
-                    ? t("record.saved")
-                    : t("record.saveFailed")}
-            </AppText>
-          </View>
-        ) : null}
-      </View>
-
-      <View className="flex-1" />
-
-      {/* Bottom: zoom · mode · controls · emergency numbers */}
-      <View
-        className="px-4"
-        style={{ paddingBottom: Math.max(insets.bottom, 12) }}
-      >
-        {zoom > 0.01 ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t("record.zoomReset")}
-            onPress={() => {
-              haptic.tick();
-              setZoom(0);
-            }}
-            className="mb-3 h-9 flex-row items-center gap-1.5 self-center rounded-full bg-scrim px-3.5 active:opacity-70"
-          >
-            <SymbolView
-              name={{
-                ios: "arrow.down.right.and.arrow.up.left",
-                android: "zoom_out",
-              }}
-              size={13}
-              tintColor={palette.onElectric}
-            />
-            <AppText
-              weight="semibold"
-              script="latin"
-              className="text-[14px] text-on-electric"
-            >
-              1×
-            </AppText>
-          </Pressable>
-        ) : null}
-
-        <View className="mb-4 flex-row self-center rounded-full bg-scrim p-1">
-          {(["video", "photo"] as const).map((option) => {
-            const selected = option === mode;
-            return (
-              <Pressable
-                key={option}
-                accessibilityRole="radio"
-                accessibilityState={{ checked: selected, disabled: recording }}
-                disabled={recording}
-                onPress={() => {
-                  if (option !== mode) haptic.tick();
-                  setMode(option);
-                }}
-                className={`rounded-full px-5 py-1.5 ${
-                  selected ? "bg-electric" : ""
-                }`}
-              >
-                <AppText
-                  weight="semibold"
-                  className="text-[15px] text-on-electric"
-                >
-                  {t(
-                    option === "video"
-                      ? "record.modeVideo"
-                      : "record.modePhoto",
-                  )}
-                </AppText>
-              </Pressable>
-            );
-          })}
-        </View>
-
-        <View className="mb-5 flex-row items-center justify-between px-4">
-          {lastCapture ? (
+      <CameraChrome
+        mode={mode}
+        recording={recording}
+        elapsedMs={elapsedMs}
+        ending={ending}
+        hasMicrophone={hasMicrophone}
+        light={light}
+        lowStorage={lowStorage}
+        saving={saving}
+        notice={notice}
+        zoomed={zoom > 0.01}
+        shutterDisabled={!ready || saving || gallery.busy}
+        tipsOpen={tipsOpen}
+        flipDisabled={recording}
+        leading={
+          lastCapture ? (
             <LastCapture
               capture={lastCapture}
               count={savedCount}
@@ -557,106 +377,20 @@ export function CameraCapture({
                 />
               </Pulse>
             </View>
-          )}
-          <Shutter
-            mode={mode}
-            recording={recording}
-            disabled={!ready || saving || gallery.busy}
-            label={shutterLabel}
-            onPress={onShutter}
-          />
-          <View className="w-[60px] items-center">
-            <RoundButton
-              icon={{ ios: "camera.rotate", android: "cameraswitch" }}
-              label={t("record.flipCamera")}
-              // Flipping during a recording would end it.
-              disabled={recording}
-              onPress={() => {
-                haptic.tick();
-                setZoom(0);
-                setFacing((current) => (current === "back" ? "front" : "back"));
-              }}
-            />
-          </View>
-        </View>
-
-        <EmergencyStrip screen="record" />
-      </View>
-
-      {tipsOpen ? (
-        <CaptureTips
-          top={topBarBottom + 12}
-          onClose={() => setTipsOpen(false)}
-        />
-      ) : null}
+          )
+        }
+        onClose={close}
+        onToggleLight={() => setLight((on) => !on)}
+        onOpenTips={() => setTipsOpen(true)}
+        onCloseTips={() => setTipsOpen(false)}
+        onResetZoom={() => setZoom(0)}
+        onSelectMode={setMode}
+        onShutter={onShutter}
+        onFlip={() => {
+          setZoom(0);
+          setFacing((current) => (current === "back" ? "front" : "back"));
+        }}
+      />
     </View>
-  );
-}
-
-function RoundButton({
-  icon,
-  label,
-  hint,
-  onPress,
-  disabled,
-  busy = false,
-}: {
-  icon: SymbolViewProps["name"];
-  label: string;
-  hint?: string;
-  onPress: () => void;
-  disabled?: boolean;
-  /** Its action is running: not pressable, but not dimmed (it pulses). */
-  busy?: boolean;
-}) {
-  const { palette } = usePalette();
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityHint={hint}
-      accessibilityState={{ disabled: disabled || busy, busy }}
-      disabled={disabled || busy}
-      hitSlop={6}
-      onPress={onPress}
-      className="h-11 w-11 items-center justify-center rounded-full bg-scrim active:opacity-70"
-      style={disabled ? { opacity: 0.4 } : undefined}
-    >
-      <SymbolView name={icon} size={20} tintColor={palette.onElectric} />
-    </Pressable>
-  );
-}
-
-function Shutter({
-  mode,
-  recording,
-  disabled,
-  label,
-  onPress,
-}: {
-  mode: Mode;
-  recording: boolean;
-  disabled: boolean;
-  label: string;
-  onPress: () => void;
-}) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ disabled }}
-      disabled={disabled}
-      onPress={onPress}
-      className="h-[80px] w-[80px] items-center justify-center rounded-full border-4 border-on-electric active:opacity-80"
-      style={disabled ? { opacity: 0.5 } : undefined}
-    >
-      {mode === "photo" ? (
-        <View className="h-[62px] w-[62px] rounded-full bg-on-electric" />
-      ) : recording ? (
-        <View className="h-[30px] w-[30px] rounded-[8px] bg-danger" />
-      ) : (
-        <View className="h-[62px] w-[62px] rounded-full bg-danger" />
-      )}
-    </Pressable>
   );
 }

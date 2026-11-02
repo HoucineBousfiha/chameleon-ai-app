@@ -1,16 +1,14 @@
+import { router } from "expo-router";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 
 import { DisclaimerContent } from "@/components/onboarding/disclaimer-content";
-import {
-  trackOnboardingFinished,
-  trackStepViewed,
-} from "@/lib/events/onboarding";
-import { acceptDisclaimer } from "@/lib/launch/launch-flow";
+import { trackDisclaimerAccepted, trackStepViewed } from "@/lib/events/onboarding";
+import { recordDisclaimerAcceptance } from "@/lib/launch/launch-flow";
+import { goToStep } from "@/lib/onboarding/journey";
 
-// The last onboarding step, shown as a bottom sheet over "We'll guide you".
-// Sliding to confirm records the accepted version and finishes onboarding;
-// the root layout then swaps to Home and this sheet goes with the onboarding stack.
+// A bottom sheet over the journey's summary. Sliding to confirm records the
+// accepted version; the journey goes on, upfront about the price.
 export default function DisclaimerSheet() {
   const { t } = useTranslation();
 
@@ -22,9 +20,10 @@ export default function DisclaimerSheet() {
     <DisclaimerContent
       title={t("onboarding.guide.disclaimerTitle")}
       onConfirm={() => {
-        // Queue the events first: accepting unmounts onboarding.
-        trackOnboardingFinished();
-        acceptDisclaimer();
+        trackDisclaimerAccepted();
+        recordDisclaimerAcceptance();
+        goToStep("paid");
+        router.back();
       }}
     />
   );

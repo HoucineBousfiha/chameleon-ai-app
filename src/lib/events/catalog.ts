@@ -29,9 +29,30 @@ import {
 
 export const ONBOARDING_STEPS = [
   "language",
-  "capture",
+  // Screens of earlier builds, which still send them.
   "guide",
+  "world",
+  "lock",
   "disclaimer",
+  // The first-launch journey.
+  "moment",
+  "promise",
+  "worries",
+  "hardest",
+  "history",
+  "mirror",
+  "home",
+  "capture",
+  "details",
+  "analyzing",
+  "report",
+  "plan",
+  "access",
+  "review",
+  "summary",
+  "paid",
+  "commit",
+  "paywall",
 ] as const;
 export type OnboardingStep = (typeof ONBOARDING_STEPS)[number];
 

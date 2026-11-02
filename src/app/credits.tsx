@@ -20,6 +20,7 @@ import { Pulse, Skeleton, SkeletonScreen } from "@/components/ui/skeleton";
 import { useGetToken } from "@/lib/auth/use-get-token";
 import { syncBilling, useBilling } from "@/lib/billing/api";
 import { useBillingFormat } from "@/lib/billing/format";
+import { prepareLocalPrice } from "@/lib/billing/local-price";
 import { baseProductId, type BillingStatus } from "@/lib/billing/model";
 import {
   buyPackage,
@@ -68,6 +69,7 @@ export default function CreditsScreen() {
       }))
       .filter((p): p is Pack => !!p.pkg)
       .sort((a, b) => a.credits - b.credits);
+    await prepareLocalPrice(list[0]?.pkg.product.currencyCode);
     return list.length ? { kind: "ready", packs: list } : { kind: "unavailable" };
   }, [userId]);
   const loadPacks = useCallback(
@@ -190,6 +192,7 @@ export default function CreditsScreen() {
           <View className="overflow-hidden rounded-[18px] border border-line bg-sheet dark:border-line-dark dark:bg-sheet-dark">
             {packs.packs.map((pack, i) => {
               const busy = buying === pack.pkg.identifier;
+              const localPrice = format.localPrice(pack.pkg.product);
               return (
                 <View key={pack.pkg.identifier}>
                   {i > 0 ? <View className="ms-4 h-px bg-line dark:bg-line-dark" /> : null}
@@ -201,10 +204,17 @@ export default function CreditsScreen() {
                       <AppText className="mt-0.5 text-[13px] text-muted dark:text-muted-dark" style={{ textAlign: "left" }}>
                         {t("billing.credits.packDetail")}
                       </AppText>
+                      {localPrice ? (
+                        <AppText className="text-[13px] text-muted dark:text-muted-dark" style={{ textAlign: "left" }}>
+                          {localPrice}
+                        </AppText>
+                      ) : null}
                     </View>
                     <Pressable
                       accessibilityRole="button"
-                      accessibilityLabel={`${t("billing.credits.pack", { count: format.count(pack.credits) })}, ${pack.pkg.product.priceString}`}
+                      accessibilityLabel={[t("billing.credits.pack", { count: format.count(pack.credits) }), pack.pkg.product.priceString, localPrice]
+                        .filter(Boolean)
+                        .join(", ")}
                       accessibilityState={{ busy, disabled: buying !== null }}
                       disabled={buying !== null}
                       onPress={() => void buy(pack)}

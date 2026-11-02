@@ -121,6 +121,11 @@ export async function readyFor(userId: string): Promise<boolean> {
   return identity === userId;
 }
 
+/** Ready to show prices before there's an account (buying still needs one). */
+export function readyToBrowse(): boolean {
+  return configure(identity);
+}
+
 /** One offering by id, or null (never another one in its place). */
 export async function getOffering(id: string): Promise<PurchasesOffering | null> {
   try {

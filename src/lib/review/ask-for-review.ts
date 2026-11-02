@@ -38,6 +38,23 @@ function asks(): number[] {
   }
 }
 
+/**
+ * The person pressed "Rate" (the first-launch journey): ask now, without the
+ * rules above, since they asked for it. Counts as an ask, so the prompt doesn't
+ * come back soon. The system still decides whether it appears.
+ */
+export async function askForReviewNow() {
+  const StoreReview = load();
+  if (!StoreReview) return;
+  try {
+    if (!(await StoreReview.hasAction())) return;
+    preferences.set(KEYS.asks, JSON.stringify([...asks(), Date.now()]));
+    await StoreReview.requestReview();
+  } catch {
+    // No store on this device (simulator, sideloaded build): nothing to do.
+  }
+}
+
 /** Remembered at launch, so "the first days" can be told apart. */
 export function noteAppUse(now = Date.now()) {
   if (!preferences.get(KEYS.firstSeen))

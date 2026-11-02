@@ -117,6 +117,11 @@ export default function SettingsScreen() {
 
         <SettingsSection title={t("settings.help")}>
           <SettingsRow
+            icon={{ ios: "bolt.fill", android: "bolt" }}
+            label={t("fastAccess.guide.row")}
+            onPress={() => router.push("/settings/fast-access")}
+          />
+          <SettingsRow
             icon={{ ios: "questionmark.circle.fill", android: "help" }}
             label={t("help.row")}
             onPress={() => router.push("/settings/help")}

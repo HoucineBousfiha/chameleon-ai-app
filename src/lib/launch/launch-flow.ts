@@ -5,6 +5,7 @@ import { useSyncExternalStore } from "react";
 
 import { isAppLanguage, type AppLanguage } from "@/i18n/languages";
 import { DISCLAIMER_VERSION } from "@/lib/disclaimer";
+import { clearJourney } from "@/lib/onboarding/journey";
 import { preferences } from "@/lib/storage";
 
 export type LaunchFlow = "first" | "home";
@@ -60,15 +61,26 @@ export function saveLanguage(language: AppLanguage) {
   preferences.set(KEYS.language, language);
 }
 
-/**
- * The last onboarding step: records which disclaimer was accepted, and when,
- * then finishes onboarding.
- */
-export function acceptDisclaimer(now: Date = new Date()) {
+/** Records which disclaimer was accepted, and when. Onboarding goes on. */
+export function recordDisclaimerAcceptance(now: Date = new Date()) {
   preferences.set(KEYS.disclaimerVersion, String(DISCLAIMER_VERSION));
   preferences.set(KEYS.disclaimerAcceptedAt, now.toISOString());
+}
+
+/** The end of the journey: Home from now on. Needs the disclaimer accepted. */
+export function finishOnboarding(now: Date = new Date()) {
   preferences.set(KEYS.onboardingCompletedAt, now.toISOString());
+  clearJourney();
   setFlow("home");
+}
+
+/**
+ * Accepting before saving a capture made during onboarding: that also ends
+ * onboarding, since the person is already using the app.
+ */
+export function acceptDisclaimer(now: Date = new Date()) {
+  recordDisclaimerAcceptance(now);
+  finishOnboarding(now);
 }
 
 /** The disclaimer version accepted on this device, and when (null: none). */
@@ -87,8 +99,7 @@ export function needsDisclaimerUpdate(): boolean {
 
 /** Accepting the current text again, after it changed (onboarding stays done). */
 export function acceptUpdatedDisclaimer(now: Date = new Date()) {
-  preferences.set(KEYS.disclaimerVersion, String(DISCLAIMER_VERSION));
-  preferences.set(KEYS.disclaimerAcceptedAt, now.toISOString());
+  recordDisclaimerAcceptance(now);
 }
 
 /**
@@ -115,5 +126,6 @@ export function resetOnboarding() {
   preferences.remove(KEYS.disclaimerVersion);
   preferences.remove(KEYS.disclaimerAcceptedAt);
   preferences.remove(KEYS.onboardingStartedAt);
+  clearJourney();
   setFlow("first");
 }

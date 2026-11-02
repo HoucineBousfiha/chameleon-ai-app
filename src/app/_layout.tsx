@@ -150,8 +150,7 @@ function RootLayout() {
                 contentStyle: { backgroundColor: palette.sheet },
               }}
             />
-            {/* "How it works", from Settings and from the onboarding intro
-                screens: outside the guards, so both flows can open it. */}
+            {/* "How it works", from Settings. */}
             <Stack.Screen
               name="demo"
               options={{ presentation: "fullScreenModal" }}
@@ -162,6 +161,20 @@ function RootLayout() {
               name="update-app"
               options={{ presentation: "fullScreenModal" }}
             />
+            {/* Opened when an action needs an account; recording never does.
+                Outside the guards: buying on the first-launch paywall needs it too. */}
+            <Stack.Screen
+              name="sign-in"
+              options={{ presentation: "modal", gestureEnabled: true }}
+            />
+            {/* How AI credits work: from the paywalls and every cost line. */}
+            <Stack.Screen
+              name="credits-info"
+              options={{
+                presentation: "modal",
+                contentStyle: { backgroundColor: palette.sheet },
+              }}
+            />
             {/* Groups add nothing to the URL, so the router's default fallback
                 would resolve back to the blocked "/". Redirect explicitly. */}
             <Stack.Protected guard={flow === "first"} redirectTo="/">
@@ -169,36 +182,24 @@ function RootLayout() {
             </Stack.Protected>
             <Stack.Protected
               guard={flow === "home"}
-              // Killed mid-onboarding after picking a language: resume at the first intro screen.
-              redirectTo={getSavedLanguage() ? "/capture" : "/language"}
+              // Killed mid-onboarding after picking a language: resume the journey.
+              redirectTo={getSavedLanguage() ? "/journey" : "/language"}
             >
               <Stack.Screen name="(app)" />
-              {/* Opened when an action needs an account; recording never does. */}
-              <Stack.Screen
-                name="sign-in"
-                options={{ presentation: "modal", gestureEnabled: true }}
-              />
               <Stack.Screen name="profile" />
               {/* Over Profile: verify the email with a code, then a new password. */}
               <Stack.Screen name="change-password" />
               {/* Plan & credits over Profile (same screen as in Settings). */}
               <Stack.Screen name="plan" />
               {/* Plans (RevenueCat paywall) and AI credit packs: opened by a
-                  paid action or from Plan & credits, never on launch. */}
+                  paid action or from Plan & credits. (The one on first launch
+                  is a step of the journey.) */}
               <Stack.Screen
                 name="paywall"
                 options={{ presentation: "fullScreenModal" }}
               />
               <Stack.Screen
                 name="credits"
-                options={{
-                  presentation: "modal",
-                  contentStyle: { backgroundColor: palette.sheet },
-                }}
-              />
-              {/* How AI credits work: from the paywall and every cost line. */}
-              <Stack.Screen
-                name="credits-info"
                 options={{
                   presentation: "modal",
                   contentStyle: { backgroundColor: palette.sheet },
