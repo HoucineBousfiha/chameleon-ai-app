@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { apiFetch } from "@/lib/api";
 
 // The signed-in person's account preferences, kept on the server
-// (src/app/api/account/preferences+api.ts) so they apply on every device.
+// (src/server/routes/api/account/preferences.ts) so they apply on every device.
 
 type GetToken = () => Promise<string | null>;
 

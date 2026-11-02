@@ -12,10 +12,9 @@ const config = getSentryExpoConfig(__dirname, {
 config.resolver.assetExts.push("wasm");
 
 // Development only: API routes load these big server packages from node_modules
-// instead of bundling them. Each route is its own bundle, and the dev server
-// keeps every one in memory and evaluates it again after any file change, so
-// ~2000 modules per route ran it out of memory. Exports for production still
-// bundle them (`exporting`), since a deployed server has no node_modules.
+// instead of bundling them. The dev server evaluates the API bundle again after
+// any file change, and ~2000 modules ran it out of memory. Exports for production
+// still bundle them (`exporting`), since a deployed server has no node_modules.
 const SERVER_EXTERNALS = [
   "@sentry/node",
   "inngest",

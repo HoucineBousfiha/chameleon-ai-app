@@ -7,6 +7,12 @@
     "icon": "./assets/images/icon.png",
     "scheme": "chameleonaiapp",
     "userInterfaceStyle": "automatic",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/4eb9a6d6-839e-46c4-af9d-97e6b302d13f"
+    },
     "ios": {
       "icon": {
         "light": "./assets/images/icon.png",
@@ -14,6 +20,7 @@
         "tinted": "./assets/images/ios-icon-tinted.png"
       },
       "bundleIdentifier": "com.houcine-expo.chameleon-ai-app",
+      "usesAppleSignIn": true,
       "infoPlist": {
         "CFBundleAllowMixedLocalizations": true,
         "FastAccessAppGroup": "group.com.houcine-expo.chameleon-ai-app"
@@ -157,6 +164,7 @@
         }
       ],
       "@clerk/expo",
+      "expo-apple-authentication",
       "expo-quick-actions",
       "@bacons/apple-targets",
       "./plugins/with-app-shortcuts"

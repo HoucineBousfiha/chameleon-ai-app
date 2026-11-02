@@ -3,7 +3,7 @@ import { useSyncExternalStore } from "react";
 import { apiFetch } from "@/lib/api";
 import { inboxUrl, type InboxNotification } from "@/lib/notifications/model";
 
-// The signed-in person's notification inbox (src/app/api/notifications+api.ts),
+// The signed-in person's notification inbox (src/server/routes/api/notifications.ts),
 // held once for the app: the Settings tab's badge, the Settings row and the
 // Notifications screen all read the same copy. Reading and deleting show at
 // once and are put back if the server refuses (the call returns false).

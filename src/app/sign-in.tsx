@@ -1,12 +1,14 @@
 // Sign in (design/auth-screen-ui.png). Opened when an action needs an account
 // (Analyze, Settings → Sign in); recording never does. One combined flow for
-// new and existing accounts: Apple and Google through Clerk's browser sign-in,
-// or email + password (a new address is verified with a 6-digit code before
-// its password is chosen; a forgotten password is reset the same way; see
-// use-email-auth.ts). Closes itself once signed in. `reason=report`
+// new and existing accounts: Apple through the native sheet on iOS, Google (and
+// Apple on Android) through Clerk's browser sign-in, or email + password (a new
+// address is verified with a 6-digit code before its password is chosen; a
+// forgotten password is reset the same way; see use-email-auth.ts). Closes
+// itself once signed in. `reason=report`
 // (View report while signed out) adds a notice saying why an account is
 // needed; the report opens by itself after sign-in.
-import { useAuth, useSSO } from "@clerk/expo";
+import { useAuth, useClerk, useSSO } from "@clerk/expo";
+import { useSignInWithApple } from "@clerk/expo/apple";
 import { router, useLocalSearchParams } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { useEffect, useState } from "react";
@@ -32,8 +34,17 @@ import { BrandLockup } from "@/components/brand/brand-lockup";
 import { OrganicBackground } from "@/components/splash/organic-background";
 import { AppText } from "@/components/ui/app-text";
 import { PrimaryButton } from "@/components/ui/primary-button";
+import {
+  appleAttemptKey,
+  appleSheetClosed,
+  appleStopReason,
+} from "@/lib/auth/apple";
 import { signInMethods, type SignInMethod } from "@/lib/auth/config";
-import { authErrorKey, type AuthErrorKey } from "@/lib/auth/errors";
+import {
+  authErrorKey,
+  clerkErrorCode,
+  type AuthErrorKey,
+} from "@/lib/auth/errors";
 import { newPasswordProblem } from "@/lib/auth/password";
 import { useEmailAuth, type EmailAuthResult } from "@/lib/auth/use-email-auth";
 import { track } from "@/lib/events/track";
@@ -54,7 +65,9 @@ export default function SignInScreen() {
   const { palette } = usePalette();
   const { isSignedIn } = useAuth();
   const { reason } = useLocalSearchParams<{ reason?: string }>();
+  const clerk = useClerk();
   const { startSSOFlow } = useSSO();
+  const { startAppleAuthenticationFlow } = useSignInWithApple();
   const emailFlow = useEmailAuth();
 
   const [step, setStep] = useState<Step>("options");
@@ -91,6 +104,19 @@ export default function SignInScreen() {
     setErrorKey(null);
     setBusy(method);
     try {
+      if (method === "apple" && Platform.OS === "ios") {
+        const before = appleAttemptKey(clerk.client);
+        const result = await startAppleAuthenticationFlow();
+        if (result.createdSessionId && result.setActive) {
+          await result.setActive({ session: result.createdSessionId });
+          succeeded(method, !!result.signUp?.createdSessionId);
+          return;
+        }
+        // Closed the sheet: not an error, just stay here.
+        if (appleSheetClosed(before, result)) return;
+        fail(new Error(appleStopReason(result)), true);
+        return;
+      }
       const result = await startSSOFlow({
         strategy: method === "apple" ? "oauth_apple" : "oauth_google",
       });
@@ -104,6 +130,9 @@ export default function SignInScreen() {
       if (type === "cancel" || type === "dismiss") return;
       fail(null, true);
     } catch (error) {
+      // Clerk's docs say a closed Apple sheet rejects with this; the installed
+      // hook resolves instead (see apple.ts). Both stay silent.
+      if (clerkErrorCode(error) === "ERR_REQUEST_CANCELED") return;
       fail(error);
     } finally {
       setBusy(null);

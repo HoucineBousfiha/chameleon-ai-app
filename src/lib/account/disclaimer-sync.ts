@@ -3,7 +3,7 @@ import { disclaimerAcceptance } from "@/lib/launch/launch-flow";
 import { preferences } from "@/lib/storage";
 
 // The disclaimer is accepted on the device, before any account exists. At
-// sign-in it's copied to the account (src/app/api/account/disclaimer+api.ts),
+// sign-in it's copied to the account (src/server/routes/api/account/disclaimer.ts),
 // once per account and version; a failed copy is tried again at the next
 // launch or sign-in.
 
